@@ -156,6 +156,16 @@ try {
   check(await until(() => A.ev('__phogiay.app.watchers.size === 1')), 'P3: chủ phòng đếm được 1 người xem');
   await C.ev(`__phogiay.act({ type: 'roll' })`); await sleep(500);
   check(await A.ev(`__phogiay.app.truth.phase === 'roll' && __phogiay.app.truth.turn === 0`), 'P3: khán giả không thao tác được');
+  // P5: chat + biểu cảm
+  await B.ev(`document.getElementById('chat-msg').value = 'Chào cả xóm <b>'; document.querySelector('#chat-form button').click()`);
+  check(await until(() => A.ev(`[...document.querySelectorAll('#chat-log li')].some(li => li.textContent === 'Minh Hai: Chào cả xóm <b>')`), 8000), 'P5: chủ phòng thấy tin chat của khách (chữ thô, không thành HTML)');
+  check(await until(() => C.ev(`document.querySelectorAll('#chat-log li').length === 1`), 8000), 'P5: khán giả cũng thấy tin chat');
+  await C.ev(`document.getElementById('chat-msg').value = 'xem thôi'; document.querySelector('#chat-form button').click()`);
+  check(await until(() => B.ev(`[...document.querySelectorAll('#chat-log li')].some(li => li.textContent === 'Xem (xem): xem thôi')`), 8000), 'P5: khán giả chat được, tên có ghi (xem)');
+  check(await C.ev(`!document.querySelector('[data-act=emote]')`), 'P5: khán giả không có nút biểu cảm');
+  await B.ev(`document.querySelector('[data-act=emote][data-arg=heart]').click()`);
+  check(await until(() => A.ev(`!!document.querySelector('.pc[data-seat="1"] .social-bubble img[src$="heart.png"]')`), 8000), 'P5: biểu cảm hiện trên đầu quân của khách ở máy chủ phòng');
+  await A.shot('online-chat-host.png');
   await B.ev(`__phogiay.act({ type: 'roll' })`); await sleep(800);
   check(await A.ev(`__phogiay.app.truth.turn === 0 && __phogiay.app.truth.phase === 'roll'`), 'online: khách lăn trái lượt bị chặn');
   for (let k = 0; k < 24; k++) {

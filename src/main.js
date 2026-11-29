@@ -80,6 +80,7 @@ function ctx() {
     me, mine: S.winner == null && me === S.turn, mode: app.mode, room: app.room, status: app.status,
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
+    social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen },
   };
 }
 /** Map đang hiện trên màn hình: ván đang chơi, map ở sảnh, hoặc map chọn ở trang đầu. */
@@ -102,6 +103,7 @@ function render() {
   useMap(viewMapId());
   // giữ chữ đang gõ ở trang đầu khi vẽ lại
   if ($('#nm')) app.homeDraft = { name: $('#nm').value, code: $('#code') ? $('#code').value : '' };
+  const cm = $('#chat-msg'), keep = cm && { v: cm.value, f: document.activeElement === cm, s: cm.selectionStart };
   if (app.screen === 'game' && app.S) {
     const c = ctx();
     root.innerHTML = app.S.winner != null && !app.review ? V.endHtml(app.S, c) : V.gameHtml(app.S, c);
@@ -110,6 +112,9 @@ function render() {
   else renderHome(root);
   syncPieces();
   $('#modal').innerHTML = app.modal ? V.modalHtml(app.modal) : '';
+  const cm2 = $('#chat-msg');
+  if (cm2 && keep) { cm2.value = keep.v; if (keep.f) { cm2.focus(); try { cm2.setSelectionRange(keep.s, keep.s); } catch { /* bỏ qua */ } } }
+  const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
 }
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
 function syncPieces() { pieces.sync(app.screen === 'game' ? app.S : null, app.pos); }
@@ -203,8 +208,52 @@ const freePiece = () => [0, 1, 2, 3, 4, 5].find(k => !app.seats.some(x => x.piec
 const MAX_WATCHERS = 10;
 const cleanName = v => String(v || '').trim().slice(0, 14);
 const watcherNames = () => (app.mode === 'host' ? [...app.watchers.values()] : app.watchers || []);
+// ---------- chat + biểu cảm (P5): không thuộc trạng thái ván, chủ phòng chuyển tiếp cho mọi máy ----------
+const CHAT_MAX = 30, EMOTE_IDS = new Set(V.EMOTES.map(e => e[0]));
+const cleanText = v => String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80);
+/** Chặn gửi dồn: tối đa `n` lần trong `ms` cho mỗi khóa. */
+function allow(key, n, ms) {
+  const now = Date.now(), list = (app.rate.get(key) || []).filter(t => now - t < ms);
+  if (list.length >= n) { app.rate.set(key, list); return false; }
+  list.push(now); app.rate.set(key, list); return true;
+}
+function addChat(m) {
+  if (!m || typeof m.text !== 'string' || typeof m.name !== 'string') return;
+  app.chat.push({ name: m.name.slice(0, 24), text: m.text.slice(0, 80) });
+  while (app.chat.length > CHAT_MAX) app.chat.shift();
+  const log = $('#chat-log');
+  if (log) { log.innerHTML = V.chatLogHtml(app.chat); log.scrollTop = log.scrollHeight; }
+  const tg = $('.social-chat-toggle');
+  if (tg) tg.textContent = V.chatToggleLabel(app.chat);
+}
+function showEmote(m) {
+  if (!m || !EMOTE_IDS.has(m.id) || !Number.isInteger(m.seat) || app.screen !== 'game') return;
+  const name = (V.EMOTES.find(e => e[0] === m.id) || [])[1];
+  pieces.bubble(m.seat, V.emoteSrc(m.id), name);
+}
+/** Chủ phòng: nhận tin chat/biểu cảm của `peerId` (null = chính chủ phòng), kiểm tra rồi gửi cho mọi máy. */
+function relaySocial(peerId, d) {
+  const seat = peerId == null ? 0 : seatOfPeer(peerId);
+  const key = peerId == null ? 'host' : peerId;
+  if (d.t === 'chat') {
+    const text = cleanText(d.text);
+    const name = seat >= 0 ? app.seats[seat].name : app.watchers.has(peerId) ? app.watchers.get(peerId) + ' (xem)' : '';
+    if (!text || !name || !allow('c' + key, 5, 8000)) return;
+    const m = { t: 'chat', name, text };
+    addChat(m); app.net.broadcast(() => m);
+  } else if (d.t === 'emote') {
+    if (seat < 0 || !app.started || !EMOTE_IDS.has(d.id) || !allow('e' + key, 2, 2000)) return;
+    const m = { t: 'emote', seat, id: d.id };
+    showEmote(m); app.net.broadcast(() => m);
+  }
+}
+function sendSocial(d) {
+  if (app.mode === 'host') relaySocial(null, d);
+  else if (app.mode === 'guest' && app.net) app.net.send(d);
+}
+
 function startHost(name, code) {
-  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false, watchers: new Map() });
+  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false, watchers: new Map(), chat: [], rate: new Map(), chatOpen: false });
   store.set(SESSION_KEY, { mode: 'host', room: code, name }, sessionStorage);
   setUrl(code);
   const saved = store.get(roomKey(code)), S = saved && migrate(saved.S);
@@ -247,6 +296,8 @@ function onHostData(peerId, d) {
   } else if (d.t === 'piece') {
     const seat = seatOfPeer(peerId);
     if (seat > 0) choosePiece(seat, d.piece);
+  } else if (d.t === 'chat' || d.t === 'emote') {
+    relaySocial(peerId, d);
   } else if (d.t === 'name') {
     // P4: đổi tên trong sảnh
     const seat = seatOfPeer(peerId), name = cleanName(d.name);
@@ -297,7 +348,7 @@ function startGuest(name, code) {
   const ses = store.get(SESSION_KEY, sessionStorage);
   const token = (ses && ses.mode === 'guest' && ses.room === code && ses.token) || store.get(guestKey(code)) || Math.random().toString(36).slice(2) + Date.now().toString(36);
   store.set(guestKey(code), token);
-  Object.assign(app, { mode: 'guest', room: code, name, token, seats: [], started: false, screen: 'lobby', truth: null, S: null, review: false });
+  Object.assign(app, { mode: 'guest', room: code, name, token, seats: [], started: false, screen: 'lobby', truth: null, S: null, review: false, chat: [], chatOpen: false });
   store.set(SESSION_KEY, { mode: 'guest', room: code, name, token }, sessionStorage);
   setUrl(code);
   render();
@@ -314,6 +365,10 @@ function onGuestData(d) {
     app.truth = d.S; app.me = d.you; app.started = true;
     if (app.screen !== 'game') { app.screen = 'game'; app.S = null; }
     show(d.S, d.events || []);
+  } else if (d.t === 'chat') {
+    addChat(d);
+  } else if (d.t === 'emote') {
+    showEmote(d);
   } else if (d.t === 'kicked') {
     // P4: chủ phòng mời ra. Bỏ mã ghế để lần sau vào lại là người mới.
     if (app.net) app.net.destroy();
@@ -398,6 +453,13 @@ function renderLobby(root) {
 }
 
 // ---------- sự kiện ----------
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'chat-form') return;
+  e.preventDefault();
+  const inp = $('#chat-msg'), text = cleanText(inp.value);
+  if (text) sendSocial({ t: 'chat', text });
+  inp.value = '';
+});
 document.addEventListener('click', e => {
   const tile = e.target.closest('[data-tile]');
   if (tile && app.S && app.screen === 'game') { ctx(); app.viewOverride = { kind: 'tile', i: +tile.dataset.tile }; render(); return; }
@@ -422,6 +484,8 @@ document.addEventListener('click', e => {
     case 'review': app.review = true; return render();
     case 'review-end': app.review = false; return render();
     case 'start': return startOnlineGame();
+    case 'emote': return sendSocial({ t: 'emote', id: String(arg) });
+    case 'chat-toggle': app.chatOpen = !app.chatOpen; return render();
     case 'kick': {
       if (app.mode !== 'host' || app.started || !(arg > 0) || !app.seats[arg]) return;
       const x = app.seats[arg];

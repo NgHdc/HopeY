@@ -176,9 +176,22 @@ export function createPieces({ pieceSvg, sprite }) {
     o.el.classList.remove('moving');
   }
 
+  /** Bong bóng biểu cảm trên đầu quân `seat` trong 2 giây (P5). */
+  function bubble(seat, src, label) {
+    const o = els.get(seat);
+    if (!o || o.el.hidden) return;
+    const b = document.createElement('span');
+    b.className = 'social-bubble';
+    const img = document.createElement('img');
+    img.src = src; img.alt = label || '';
+    b.append(img);
+    o.el.append(b);
+    setTimeout(() => b.remove(), 2000);
+  }
+
   function clear() { for (const o of els.values()) { clearTimeout(o.emote); o.el.remove(); } els.clear(); layer.hidden = true; }
 
-  return { sync, walk, jump, emote, clear, layer };
+  return { sync, walk, jump, emote, bubble, clear, layer };
 }
 
 /** Phần của vùng `a` nằm trong khung `b` (cả hai dạng {x, y, w, h}). */

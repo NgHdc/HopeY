@@ -156,6 +156,23 @@ export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, stat
   </main>`;
 }
 
+// ============ CHAT + BIỂU CẢM (P5, giao diện U6) ============
+export const EMOTES = [['wave', 'Vẫy tay'], ['smile', 'Cười'], ['laugh', 'Cười lớn'], ['sad', 'Buồn'], ['angry', 'Giận'], ['heart', 'Tim'], ['wow', 'Ngạc nhiên'], ['expensive', 'Đắt quá!'], ['thanks', 'Cảm ơn'], ['sleep', 'Ngủ']];
+export const emoteSrc = id => `../assets/ui/emotes/${id}.png`;
+export const chatLogHtml = chat => chat.map(m => `<li><b>${esc(m.name)}:</b> ${esc(m.text)}</li>`).join('');
+export const chatToggleLabel = chat => `Chat · ${chat.length} tin`;
+function socialHtml(ctx) {
+  const so = ctx.social;
+  if (!so) return '';
+  return `<button type="button" class="social-chat-toggle" data-act="chat-toggle" aria-expanded="${!!so.open}">${chatToggleLabel(so.chat)}</button>
+    <section class="social-chat${so.open ? ' open' : ''}" aria-label="Chat">
+      <h2>Chuyện trong xóm</h2>
+      <ol class="social-log" id="chat-log" aria-live="polite">${chatLogHtml(so.chat)}</ol>
+      <form id="chat-form"><input id="chat-msg" maxlength="80" placeholder="Gõ tin nhắn (tối đa 80 ký tự)" aria-label="Tin nhắn" autocomplete="off"><button type="submit">Gửi</button></form>
+    </section>
+    ${ctx.me >= 0 ? `<section class="social-emotes" aria-label="Biểu cảm"><h2>Biểu cảm</h2><div class="social-emote-grid">${EMOTES.map(([id, name]) => `<button type="button" data-act="emote" data-arg="${id}" aria-label="${esc(name)}" title="${esc(name)}"><img src="${emoteSrc(id)}" alt=""></button>`).join('')}</div></section>` : ''}`;
+}
+
 // ============ BÀN CỜ ============
 /** Xóm lạ: ô i còn phủ sương. */
 export const isFog = (S, i) => !!(S.xl && !S.xl.seen[i]);
@@ -408,6 +425,7 @@ function sideHtml(S, ctx) {
         <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span>
       </div>`;
     }).join('')}</div>
+    ${socialHtml(ctx)}
     <div>
       <div class="tabs" role="tablist" aria-label="Thông tin">
         <button type="button" class="tab" role="tab" aria-selected="${ctx.tab === 'land'}" data-act="tab" data-arg="land">${local ? 'Đất của ' + esc(p.name) : 'Đất của tôi'} · ${local ? Object.values(S.owner).filter(o => o === S.turn).length : myCount}</button>
