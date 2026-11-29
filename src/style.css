@@ -293,3 +293,8 @@ a:hover { color: var(--accent); }
 .tile.fog { background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--surface) 6px 12px); display: flex; align-items: center; justify-content: center; position: relative; }
 .tile.fog .fog-q { font: 700 22px/1 var(--font-pixel, monospace); color: var(--ink-2); opacity: .7; }
 .tile.fog .pieces { position: absolute; left: 4px; right: 4px; top: 4px; }
+/* P4 sảnh: đổi tên, mời ra · P3 khán giả */
+.rename-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rename-row input { flex: 1 1 140px; min-width: 0; height: 36px; padding: 0 10px; font: inherit; }
+.seat .kick { margin-left: auto; flex: none; }
+.watchers { margin: 0; }

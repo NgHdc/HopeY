@@ -135,10 +135,27 @@ try {
   await sleep(400); await B.shot('online-lobby-guest.png');
   await B.ev(`document.querySelector('[data-act=piece][data-arg="3"]').click()`);
   check(await until(() => A.ev('__phogiay.app.seats[1].piece === 3')), 'online: khách chọn quân lục giác');
+  // P4: đổi tên trong sảnh, chủ phòng mời một người ra
+  await B.ev(`document.getElementById('rename').value = 'Minh Hai'; document.querySelector('[data-act=rename]').click()`);
+  check(await until(() => A.ev(`__phogiay.app.seats[1].name === 'Minh Hai'`)), 'P4: khách đổi tên trong sảnh');
+  const D = await openPage(BASE);
+  await D.ev(`__phogiay.startGuest('Dung', '${code}')`);
+  check(await until(() => A.ev('__phogiay.app.seats.length === 3')), 'P4: người thứ ba vào sảnh');
+  await A.ev(`document.querySelector('[data-act=kick][data-arg="2"]').click()`);
+  await until(() => A.ev(`!!document.querySelector('.modal [data-act=modal-ok]')`), 3000);
+  await A.ev(`document.querySelector('.modal [data-act=modal-ok]').click()`);
+  check(await until(() => D.ev(`__phogiay.app.screen === 'error'`)) && await A.ev('__phogiay.app.seats.length === 2'), 'P4: chủ phòng mời người thứ ba ra, họ thấy thông báo');
   await A.shot('online-lobby-host.png');
   await A.ev('__phogiay.startOnlineGame()');
   check(await until(() => B.ev(`__phogiay.app.screen === 'game' && __phogiay.app.me === 1`)), 'online: khách nhận bàn cờ');
   check(await B.ev(`__phogiay.app.truth.map === 'vietnam'`), 'online: khách nhận đúng map chủ phòng chọn');
+  // P3: vào khi ván đã bắt đầu → làm khán giả
+  const C = await openPage(BASE);
+  await C.ev(`__phogiay.startGuest('Xem', '${code}')`);
+  check(await until(() => C.ev(`__phogiay.app.screen === 'game' && __phogiay.app.me === -1`)), 'P3: người vào muộn thành khán giả, thấy bàn cờ');
+  check(await until(() => A.ev('__phogiay.app.watchers.size === 1')), 'P3: chủ phòng đếm được 1 người xem');
+  await C.ev(`__phogiay.act({ type: 'roll' })`); await sleep(500);
+  check(await A.ev(`__phogiay.app.truth.phase === 'roll' && __phogiay.app.truth.turn === 0`), 'P3: khán giả không thao tác được');
   await B.ev(`__phogiay.act({ type: 'roll' })`); await sleep(800);
   check(await A.ev(`__phogiay.app.truth.turn === 0 && __phogiay.app.truth.phase === 'roll'`), 'online: khách lăn trái lượt bị chặn');
   for (let k = 0; k < 24; k++) {

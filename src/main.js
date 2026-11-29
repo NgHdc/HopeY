@@ -79,7 +79,7 @@ function ctx() {
   return {
     me, mine: S.winner == null && me === S.turn, mode: app.mode, room: app.room, status: app.status,
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
-    tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet,
+    tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
   };
 }
 /** Map đang hiện trên màn hình: ván đang chơi, map ở sảnh, hoặc map chọn ở trang đầu. */
@@ -200,8 +200,11 @@ function resumeLocal() {
 // ---------- chủ phòng ----------
 const seatOfPeer = id => app.seats.findIndex(x => x.peerId === id);
 const freePiece = () => [0, 1, 2, 3, 4, 5].find(k => !app.seats.some(x => x.piece === k));
+const MAX_WATCHERS = 10;
+const cleanName = v => String(v || '').trim().slice(0, 14);
+const watcherNames = () => (app.mode === 'host' ? [...app.watchers.values()] : app.watchers || []);
 function startHost(name, code) {
-  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false });
+  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false, watchers: new Map() });
   store.set(SESSION_KEY, { mode: 'host', room: code, name }, sessionStorage);
   setUrl(code);
   const saved = store.get(roomKey(code)), S = saved && migrate(saved.S);
@@ -224,10 +227,14 @@ function onHostData(peerId, d) {
     const name = String(d.name || '').trim().slice(0, 14) || 'Khách';
     const tok = String(d.token || '');
     let seat = tok ? app.seats.findIndex(x => x.token === tok) : -1;
-    if (seat < 0 && !app.started) {
-      if (app.seats.length >= 6) { app.net.send(peerId, { t: 'error', code: 'full' }); return; }
+    if (seat < 0 && !app.started && app.seats.length < 6) {
       app.seats.push({ name, token: tok, peerId, online: true, piece: freePiece() });
       seat = app.seats.length - 1;
+    }
+    if (seat < 0) {
+      // P3: phòng đủ người hoặc ván đã bắt đầu → vào xem
+      if (app.watchers.size >= MAX_WATCHERS && !app.watchers.has(peerId)) { app.net.send(peerId, { t: 'error', code: 'full' }); return; }
+      app.watchers.set(peerId, name);
     }
     if (seat >= 0) {
       Object.assign(app.seats[seat], { peerId, online: true });
@@ -240,6 +247,10 @@ function onHostData(peerId, d) {
   } else if (d.t === 'piece') {
     const seat = seatOfPeer(peerId);
     if (seat > 0) choosePiece(seat, d.piece);
+  } else if (d.t === 'name') {
+    // P4: đổi tên trong sảnh
+    const seat = seatOfPeer(peerId), name = cleanName(d.name);
+    if (seat > 0 && !app.started && name) { app.seats[seat].name = name; broadcastLobby(); render(); }
   } else if (d.t === 'act' && d.action && typeof d.action === 'object') {
     const seat = seatOfPeer(peerId), a = d.action;
     if (seat > 0) commit(seat, { type: String(a.type), i: Number.isInteger(a.i) ? a.i : undefined, bet: Number.isInteger(a.bet) ? a.bet : undefined, pick: a.pick === 'even' || a.pick === 'odd' ? a.pick : undefined, n: Number.isInteger(a.n) ? a.n : undefined });
@@ -253,7 +264,7 @@ function choosePiece(seat, piece) {
 }
 function onHostClose(peerId) {
   const seat = seatOfPeer(peerId);
-  if (seat < 0) return;
+  if (seat < 0) { if (app.watchers.delete(peerId)) { broadcastLobby(); render(); } return; }
   if (!app.started) app.seats.splice(seat, 1);
   else {
     app.seats[seat].online = false;
@@ -265,7 +276,8 @@ function onHostClose(peerId) {
 function broadcastLobby() {
   if (app.mode !== 'host') return;
   const seats = app.seats.map(x => ({ name: x.name, online: x.online, piece: x.piece }));
-  app.net.broadcast(id => ({ t: 'lobby', seats, you: seatOfPeer(id), started: app.started, map: app.mapId }));
+  const watchers = watcherNames();
+  app.net.broadcast(id => ({ t: 'lobby', seats, you: seatOfPeer(id), started: app.started, map: app.mapId, watchers }));
 }
 function broadcastState(events) {
   if (app.mode !== 'host' || !app.net || !app.truth) return;
@@ -289,18 +301,27 @@ function startGuest(name, code) {
   store.set(SESSION_KEY, { mode: 'guest', room: code, name, token }, sessionStorage);
   setUrl(code);
   render();
-  app.net = joinHost(code, { t: 'hello', name, token }, { onData: onGuestData, onStatus: s => setStatus(s, s === 'đã vào phòng') });
+  app.hello = { t: 'hello', name, token }; // giữ tham chiếu: đổi tên trong sảnh thì lần nối lại gửi tên mới
+  app.net = joinHost(code, app.hello, { onData: onGuestData, onStatus: s => setStatus(s, s === 'đã vào phòng') });
 }
 function onGuestData(d) {
-  if (!d || typeof d !== 'object') return;
+  if (!d || typeof d !== 'object' || app.mode !== 'guest' || !app.net) return; // đã rời phòng: tin đến muộn thì bỏ
   if (d.t === 'lobby') {
-    app.seats = d.seats; app.me = d.you; app.started = d.started;
+    app.seats = d.seats; app.me = d.you; app.started = d.started; app.watchers = Array.isArray(d.watchers) ? d.watchers.map(String) : [];
     if (MAPS[d.map]) app.lobbyMap = d.map;
     if (!app.started) { app.screen = 'lobby'; render(); }
   } else if (d.t === 'state') {
     app.truth = d.S; app.me = d.you; app.started = true;
     if (app.screen !== 'game') { app.screen = 'game'; app.S = null; }
     show(d.S, d.events || []);
+  } else if (d.t === 'kicked') {
+    // P4: chủ phòng mời ra. Bỏ mã ghế để lần sau vào lại là người mới.
+    if (app.net) app.net.destroy();
+    app.net = null;
+    store.del(SESSION_KEY, sessionStorage); store.del(guestKey(app.room));
+    app.screen = 'error';
+    app.error = { kicker: 'Đã rời phòng', title: `Chủ phòng đã mời bạn ra khỏi phòng ${app.room}.`, text: 'Bạn có thể vào lại bằng link phòng nếu chủ phòng đồng ý, hoặc mở phòng mới.', primary: ['home', 'Về trang đầu'] };
+    render();
   } else if (d.t === 'error') {
     if (app.net) app.net.destroy();
     app.net = null;
@@ -368,7 +389,7 @@ function renderHome(root) {
 function renderLobby(root) {
   const url = roomUrl(app.room), isHost = app.mode === 'host';
   const seats = app.seats.map(x => ({ ...x, piece: x.piece ?? 0 }));
-  root.innerHTML = V.lobbyHtml({ room: app.room, url, seats, me: app.me, isHost, canStart: isHost && app.seats.length >= 2 && app.net && app.net.isOpen(), status: app.status || 'đang kết nối…', statusOk: app.statusOk, mapId: isHost ? app.mapId : app.lobbyMap || DEFAULT_MAP });
+  root.innerHTML = V.lobbyHtml({ watchers: watcherNames(), room: app.room, url, seats, me: app.me, isHost, canStart: isHost && app.seats.length >= 2 && app.net && app.net.isOpen(), status: app.status || 'đang kết nối…', statusOk: app.statusOk, mapId: isHost ? app.mapId : app.lobbyMap || DEFAULT_MAP });
   if ($('#copy')) $('#copy').onclick = () => {
     $('#roomlink').select();
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(() => document.execCommand('copy'));
@@ -401,6 +422,24 @@ document.addEventListener('click', e => {
     case 'review': app.review = true; return render();
     case 'review-end': app.review = false; return render();
     case 'start': return startOnlineGame();
+    case 'kick': {
+      if (app.mode !== 'host' || app.started || !(arg > 0) || !app.seats[arg]) return;
+      const x = app.seats[arg];
+      return ask({ strip: 'Sảnh chờ', kicker: 'Mời ra khỏi phòng?', title: `Mời ${x.name} ra?`, text: 'Người này sẽ thấy thông báo và về trang đầu. Họ vẫn vào lại được bằng link phòng.', ok: 'Mời ra', danger: true, cancel: 'Thôi', onOk: () => {
+        const k = app.seats.indexOf(x);
+        if (k <= 0 || app.started) return;
+        if (x.peerId) app.net.send(x.peerId, { t: 'kicked' });
+        app.seats.splice(k, 1); broadcastLobby(); render();
+      } });
+    }
+    case 'rename': {
+      const v = cleanName($('#rename') && $('#rename').value);
+      if (!v || app.started) return;
+      store.set(NAME_KEY, v);
+      if (app.mode === 'host') { app.seats[0].name = v; app.name = v; store.set(SESSION_KEY, { mode: 'host', room: app.room, name: v }, sessionStorage); broadcastLobby(); return render(); }
+      if (app.net) { app.name = v; if (app.hello) app.hello.name = v; store.set(SESSION_KEY, { mode: 'guest', room: app.room, name: v, token: app.token }, sessionStorage); app.net.send({ t: 'name', name: v }); }
+      return;
+    }
     case 'piece':
       if (app.mode === 'host') choosePiece(0, arg);
       else if (app.net) app.net.send({ t: 'piece', piece: arg });

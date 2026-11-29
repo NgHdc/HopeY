@@ -99,7 +99,7 @@ export function homeHtml({ name, code, online, hasLocalSave, devDefault, version
 }
 
 // ============ SẢNH CHỜ ============
-export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, statusOk, mapId }) {
+export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, statusOk, mapId, watchers = [] }) {
   const M = MAPS[mapId] || MAPS.vietnam;
   const taken = new Set(seats.map(x => x.piece));
   const mine = seats[me];
@@ -134,10 +134,13 @@ export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, stat
       <section class="right">
         <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="h3" style="font-size:24px">Ghế quanh bàn</h2><span class="label">${seats.length} / 6</span></div>
         <div class="seats">
-          ${seats.map((x, k) => `<div class="seat">${pieceSvg(x.piece, 40)}<div style="display:flex;flex-direction:column;gap:2px"><span class="nm">${esc(x.name)}${k === me ? ' <small class="label">(bạn)</small>' : ''}</span><span class="label ${x.online === false ? 'bad' : k === 0 ? '' : 'ok'}">${k === 0 ? 'chủ phòng' : x.online === false ? 'đang nối lại…' : 'đã vào'}</span></div></div>`).join('')}
+          ${seats.map((x, k) => `<div class="seat">${pieceSvg(x.piece, 40)}<div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0"><span class="nm">${esc(x.name)}${k === me ? ' <small class="label">(bạn)</small>' : ''}</span><span class="label ${x.online === false ? 'bad' : k === 0 ? '' : 'ok'}">${k === 0 ? 'chủ phòng' : x.online === false ? 'đang nối lại…' : 'đã vào'}</span></div>${isHost && k > 0 ? `<button type="button" class="btn ghost xs kick" data-act="kick" data-arg="${k}" aria-label="Mời ${esc(x.name)} ra khỏi phòng" title="Mời ra khỏi phòng">Mời ra</button>` : ''}</div>`).join('')}
           ${Array.from({ length: Math.max(0, 6 - seats.length) }, () => '<div class="seat empty">ghế trống</div>').join('')}
         </div>
+        ${watchers.length ? `<p class="label watchers">khán giả (${watchers.length}): ${esc(watchers.join(', '))}</p>` : ''}
+        ${me < 0 ? '<p class="human" style="font-size:14px">Phòng đã đủ 6 người. Bạn đang ngồi xem.</p>' : ''}
         ${mine ? `<div style="display:flex;flex-direction:column;gap:10px;border-top:var(--hair) solid var(--neutral);padding-top:16px">
+          <div class="rename-row"><label class="label" for="rename">tên của bạn</label><input id="rename" maxlength="14" value="${esc(mine.name)}" autocomplete="off">${btn('rename', 'Đổi tên', 'xs')}</div>
           <span style="font-size:13px;font-weight:600">Chọn quân cờ của bạn</span>
           <div class="pick" role="radiogroup" aria-label="Quân cờ">${PIECES.map((p, k) => {
             const chosen = mine.piece === k, busy = taken.has(k) && !chosen;
@@ -423,7 +426,7 @@ export function gameHtml(S, ctx) {
   const picks = picking ? new Set(choiceTiles(S)) : null;
   const where = ctx.mode === 'local' ? 'ván thử trên máy này' : `phòng ${esc(ctx.room)}`;
   return `<header class="topbar">
-      <div class="l"><span class="brand">Phố Giấy</span><span class="label">${esc(M.name)}${S.xl ? ' · Xóm lạ' : ''} · ${where} · ${roundLabel(S)} · ${S.players.length} người</span></div>
+      <div class="l"><span class="brand">Phố Giấy</span><span class="label">${esc(M.name)}${S.xl ? ' · Xóm lạ' : ''} · ${where} · ${roundLabel(S)} · ${S.players.length} người${ctx.watchers ? ` · ${ctx.watchers} người xem` : ''}${ctx.mode === 'guest' && ctx.me < 0 ? ' · <b>bạn đang xem</b>' : ''}</span></div>
       <div class="r">${S.winner != null ? btn('review-end', 'Xem kết quả', 'xs') : ''}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}</div>
     </header>
     ${ctx.banner ? `<div class="banner" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" aria-hidden="true"><path d="M3 12 a9 9 0 1 1 3 6.7"/><path d="M3 20 V13 H10"/></svg><b>${esc(ctx.banner)}</b><span class="human" style="font-size:14px">Bàn cờ vẫn ở đây. Đang thử nối lại mỗi 3 giây…</span></div>` : ''}
