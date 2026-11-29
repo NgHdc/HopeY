@@ -154,6 +154,15 @@ try {
   const pick = 'JSON.stringify({ m: __phogiay.app.truth.players.map(p => p.money), o: __phogiay.app.truth.owner, r: __phogiay.app.truth.round })';
   const sa = await A.ev(pick), sb = await B.ev(pick);
   check(sa === sb, `online: hai máy cùng trạng thái ${sa}`);
+  check(await B.ev(`__phogiay.app.truth.rng === 0 && Object.values(__phogiay.app.truth.decks).every(d => d.every(x => x === -1))`), 'P9: khách không nhận mầm xúc xắc và thứ tự thẻ');
+  // P10: chủ phòng tải lại trang → mở lại ván, khách tự nối lại
+  await A.ev('setTimeout(() => location.reload(), 50), true');
+  await sleep(1500);
+  check(await until(() => A.ev(`__phogiay.app.screen === 'game' && __phogiay.app.net.isOpen()`), 60000), 'P10: chủ phòng tải lại trang, ván mở lại');
+  check(await until(() => A.ev(`__phogiay.app.truth.players[1].online === true`), 60000), 'P10: khách tự nối lại sau khi chủ phòng tải lại');
+  await sleep(800);
+  const sa2 = await A.ev(pick), sb2 = await B.ev(pick);
+  check(sa2 === sa && sb2 === sa, 'P10: sau khi nối lại, hai máy vẫn cùng trạng thái cũ');
   await B.shot('online-game-guest.png');
   await A.shot('online-game-host.png');
   await B.ev(`document.querySelector('[data-act=exit]').click()`);

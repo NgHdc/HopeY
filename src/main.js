@@ -48,8 +48,24 @@ const roomKey = code => 'phogiay-room-' + code;
 { const m = store.get(MAP_KEY); if (MAPS[m]) app.mapId = m; }
 function persist() {
   if (app.mode === 'local') store.set(LOCAL_KEY, { S: app.truth });
-  if (app.mode === 'host') store.set(roomKey(app.room), { S: app.truth, seats: app.seats.map(x => ({ name: x.name, token: x.token, piece: x.piece })) });
+  if (app.mode === 'host') store.set(roomKey(app.room), { S: app.truth, at: Date.now(), seats: app.seats.map(x => ({ name: x.name, token: x.token, piece: x.piece })) });
 }
+/** P10: phòng mình làm chủ gần nhất còn đang chơi (trong 2 ngày). Dọn phòng cũ hơn. */
+function lastHostRoom() {
+  const rooms = [];
+  try {
+    for (let k = 0; k < localStorage.length; k++) {
+      const key = localStorage.key(k);
+      if (!key || !key.startsWith('phogiay-room-')) continue;
+      const v = store.get(key);
+      if (!v || !v.S || v.S.winner != null || !(Date.now() - (v.at || 0) < 2 * 864e5)) { rooms.push({ key, old: true }); continue; }
+      rooms.push({ key, code: key.slice('phogiay-room-'.length), round: v.S.round || 1, at: v.at, name: v.seats && v.seats[0] && v.seats[0].name });
+    }
+  } catch { return null; }
+  rooms.filter(r => r.old).forEach(r => store.del(r.key));
+  return rooms.filter(r => !r.old).sort((a, b) => b.at - a.at)[0] || null;
+}
+const guestKey = code => 'phogiay-guest-' + code;
 function setUrl(code) { try { history.replaceState(null, '', code ? '?room=' + code : location.pathname + (params.has('dev') ? '?dev' : '')); } catch { /* file:// */ } }
 const roomUrl = code => location.href.split(/[?#]/)[0] + '?room=' + code;
 
@@ -226,7 +242,7 @@ function onHostData(peerId, d) {
     if (seat > 0) choosePiece(seat, d.piece);
   } else if (d.t === 'act' && d.action && typeof d.action === 'object') {
     const seat = seatOfPeer(peerId), a = d.action;
-    if (seat > 0) commit(seat, { type: String(a.type), i: Number.isInteger(a.i) ? a.i : undefined, bet: Number.isInteger(a.bet) ? a.bet : undefined, pick: a.pick === 'even' || a.pick === 'odd' ? a.pick : undefined });
+    if (seat > 0) commit(seat, { type: String(a.type), i: Number.isInteger(a.i) ? a.i : undefined, bet: Number.isInteger(a.bet) ? a.bet : undefined, pick: a.pick === 'even' || a.pick === 'odd' ? a.pick : undefined, n: Number.isInteger(a.n) ? a.n : undefined });
   }
 }
 function choosePiece(seat, piece) {
@@ -267,7 +283,8 @@ function startOnlineGame() {
 // ---------- khách ----------
 function startGuest(name, code) {
   const ses = store.get(SESSION_KEY, sessionStorage);
-  const token = (ses && ses.mode === 'guest' && ses.room === code && ses.token) || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const token = (ses && ses.mode === 'guest' && ses.room === code && ses.token) || store.get(guestKey(code)) || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  store.set(guestKey(code), token);
   Object.assign(app, { mode: 'guest', room: code, name, token, seats: [], started: false, screen: 'lobby', truth: null, S: null, review: false });
   store.set(SESSION_KEY, { mode: 'guest', room: code, name, token }, sessionStorage);
   setUrl(code);
@@ -322,7 +339,8 @@ function renderHome(root) {
   const urlCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   const local = store.get(LOCAL_KEY);
   const draft = app.homeDraft || {};
-  root.innerHTML = V.homeHtml({ name: draft.name ?? store.get(NAME_KEY) ?? '', code: draft.code ?? urlCode, online: peerAvailable(), hasLocalSave: !!(local && local.S && local.S.winner == null), devDefault: isLocalhost || params.has('dev'), version: APP_VERSION, mapId: app.mapId, xomla: !!store.get(XL_KEY) });
+  const hostSave = peerAvailable() ? lastHostRoom() : null;
+  root.innerHTML = V.homeHtml({ name: draft.name ?? store.get(NAME_KEY) ?? '', code: draft.code ?? urlCode, online: peerAvailable(), hasLocalSave: !!(local && local.S && local.S.winner == null), devDefault: isLocalhost || params.has('dev'), version: APP_VERSION, mapId: app.mapId, xomla: !!store.get(XL_KEY), hostSave });
   $('#count').querySelectorAll('button').forEach(b => { const on = +b.dataset.n === app.homeCount; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const getName = () => {
     const v = $('#nm').value.trim().slice(0, 14);
@@ -344,6 +362,7 @@ function renderHome(root) {
     $('#count').querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
   };
   on('#local', () => { const v = $('#nm').value.trim(); if (v) store.set(NAME_KEY, v.slice(0, 14)); app.homeDraft = null; store.set(XL_KEY, $('#xlchk').checked); startLocal(app.homeCount, $('#devchk').checked, app.mapId, $('#xlchk').checked); });
+  on('#resume-host', () => { app.homeDraft = null; startHost($('#nm').value.trim().slice(0, 14) || hostSave.name || 'Chủ phòng', hostSave.code); });
   on('#resume-local', () => { app.homeDraft = null; if (!resumeLocal()) $('#err').textContent = 'không mở được ván thử đã lưu'; });
 }
 function renderLobby(root) {

@@ -50,3 +50,9 @@ test('ô góc: khối quân bám mép dưới', () => {
   const pts = layoutSlots(2, a, 32, true);
   assert.equal(Math.max(...pts.map(p => p.y + 32 * p.k)), 60);
 });
+
+test('clipTo: dải quân tràn khỏi ô chỉ còn phần trong ô', async () => {
+  const { clipTo } = await import('../src/ui/pieces.js');
+  assert.deepEqual(clipTo({ x: 30, y: 745, w: 94, h: 38 }, { x: 30, y: 709, w: 94, h: 62 }), { x: 30, y: 745, w: 94, h: 26 });
+  assert.equal(clipTo({ x: 0, y: 100, w: 10, h: 10 }, { x: 0, y: 0, w: 10, h: 50 }).h, 0);
+});

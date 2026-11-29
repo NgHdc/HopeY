@@ -45,9 +45,13 @@ export function createPieces({ pieceSvg, sprite }) {
     if (!here.includes(seat)) here.push(seat);
     const sp = b.spot;
     // Vùng cho quân: dải .pieces (U7). Góc: dải cao 0 ở mép dưới, quân xếp lên trên tới nửa ô.
-    const area = sp
+    let area = sp
       ? (sp.corner && sp.h < size ? { x: sp.x, y: sp.y + sp.h - b.h * 0.45, w: sp.w, h: b.h * 0.45, bottom: true } : { ...sp, bottom: sp.corner })
       : { x: b.x, y: b.y, w: b.w, h: b.h };
+    // Dải có thể tràn ra ngoài ô (ô cạnh dọc thấp hơn dải): chỉ dùng phần nằm trong ô.
+    area = clipTo(area, b);
+    const min = pixel ? 16 : 10;
+    if (area.h < min) area = { ...area, y: b.y + b.h - min - 2, h: min, bottom: true };
     return layoutSlots(here.length, area, size, pixel)[here.indexOf(seat)];
   }
 
@@ -175,6 +179,12 @@ export function createPieces({ pieceSvg, sprite }) {
   function clear() { for (const o of els.values()) { clearTimeout(o.emote); o.el.remove(); } els.clear(); layer.hidden = true; }
 
   return { sync, walk, jump, emote, clear, layer };
+}
+
+/** Phần của vùng `a` nằm trong khung `b` (cả hai dạng {x, y, w, h}). */
+export function clipTo(a, b) {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  return { ...a, x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
 }
 
 /**

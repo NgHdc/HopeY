@@ -49,7 +49,7 @@ const btn = (act, label, cls = '', { arg = '', disabled = false, id = '' } = {})
 /** Nút chọn map (trang đầu, sảnh). */
 export const mapSeg = cur => `<div class="seg" role="group" aria-label="Bàn cờ" id="maps">${Object.values(MAPS).map(m => `<button type="button" data-act="map" data-arg="${m.id}" class="${m.id === cur ? 'on' : ''}" aria-pressed="${m.id === cur}" title="${esc(m.blurb)}">${esc(m.name)}</button>`).join('')}</div>`;
 
-export function homeHtml({ name, code, online, hasLocalSave, devDefault, version, mapId, xomla }) {
+export function homeHtml({ name, code, online, hasLocalSave, devDefault, version, mapId, xomla, hostSave = null }) {
   return `<main class="home">
     <section class="home-art" aria-label="Bản đồ ${esc(MAPS[mapId].name)}">
       <div class="strip"><span>${esc(MAPS[mapId].name)} / Bản đồ</span><span>8 quận · 40 ô</span></div>
@@ -70,6 +70,7 @@ export function homeHtml({ name, code, online, hasLocalSave, devDefault, version
           <span class="label">01 · mở phòng mới</span>
           <p>Nhận một mã 5 ký tự, gửi link cho bạn bè.</p>
           <button type="button" class="btn primary" id="create">Tạo phòng mới</button>
+          ${hostSave ? `<button type="button" class="btn ghost sm" id="resume-host" data-code="${esc(hostSave.code)}">Mở lại phòng ${esc(hostSave.code)} · vòng ${hostSave.round}</button>` : ''}
         </div>
         <div>
           <span class="label">02 · vào phòng bạn bè</span>
