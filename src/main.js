@@ -3,7 +3,7 @@
 //   host : chủ phòng online, giữ trạng thái thật và chạy luật
 //   guest: khách online, gửi thao tác và vẽ trạng thái nhận được
 import { APP_VERSION, PROTOCOL_VERSION, migrate } from './core/version.js';
-import { createGame, applyAction, setOnline } from './core/rules.js';
+import { createGame, applyAction, setOnline, viewFor } from './core/rules.js';
 import { groupOf } from './core/board.js';
 import { MAPS, DEFAULT_MAP, mapOf } from './core/maps/index.js';
 import * as V from './ui/view.js';
@@ -253,7 +253,8 @@ function broadcastLobby() {
 }
 function broadcastState(events) {
   if (app.mode !== 'host' || !app.net || !app.truth) return;
-  app.net.broadcast(id => ({ t: 'state', S: app.truth, events, you: seatOfPeer(id) }));
+  // P9: mỗi máy chỉ nhận phần mình được thấy
+  app.net.broadcast(id => { const you = seatOfPeer(id); return { t: 'state', S: viewFor(app.truth, you), events, you }; });
 }
 function startOnlineGame() {
   if (app.mode !== 'host' || app.seats.length < 2) return;

@@ -129,3 +129,29 @@ test('chế độ cổ điển không đổi: không có layout, không có phas
   assert.equal(mapOf(S), MAPS.vietnam);
   assert.notEqual(act(S, { type: 'roll', dice: [1, 2] }).state.phase, 'move');
 });
+
+test('P9: máy khách không thấy mầm xúc xắc, thứ tự thẻ, và ô còn sương', async () => {
+  const { viewFor } = await import('../src/core/rules.js');
+  const { groupOf } = await import('../src/core/board.js');
+  let S = xl(11);
+  S = act(act(S, { type: 'roll', dice: [2, 3] }).state, { type: 'move', n: 5 }).state;
+  const V = viewFor(S, 1);
+  assert.equal(V.rng, 0);
+  for (const k of Object.keys(S.decks)) assert.ok(V.decks[k].every(x => x === -1) && V.decks[k].length === S.decks[k].length);
+  const T = mapOf(S).tiles, VT = mapOf(V).tiles;
+  for (let i = 0; i < 40; i++) {
+    if (S.xl.seen[i]) assert.equal(VT[i], T[i], `ô đã mở ${i} giữ nguyên`);
+    else {
+      assert.equal(VT[i].type, 'fog', `ô ${i} còn sương`);
+      assert.equal(VT[i].name, 'Ô chưa ai tới');
+      assert.equal(VT[i].price, undefined);
+    }
+  }
+  // quận vẫn đếm đủ ô (để "đủ quận" ở máy khách đúng)
+  for (let d = 1; d <= 8; d++) assert.equal(groupOf(VT, d).length, groupOf(T, d).length);
+  assert.ok(!JSON.stringify(V).includes(JSON.stringify(S.layout)), 'không lộ layout đầy đủ');
+  assert.notEqual(S.rng, 0, 'không đổi S gốc');
+  // ván thường: chỉ ẩn rng và bộ thẻ
+  const C = createGame(['A', 'B'], { seed: 3, map: 'vietnam' });
+  assert.equal(mapOf(viewFor(C, 0)), MAPS.vietnam);
+});

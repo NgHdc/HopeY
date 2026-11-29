@@ -102,6 +102,23 @@ export function prestige(S, k) {
   return r;
 }
 
+/**
+ * Phần trạng thái ghế `seat` được thấy (P9). Chủ phòng gửi bản này cho từng máy khách thay vì cả `S`:
+ * - không gửi mầm xúc xắc (`rng`) và thứ tự bộ thẻ (`decks`), để không ai đoán trước được;
+ * - Xóm lạ: ô còn sương chỉ còn số quận (xem maps/index.js), không lộ tên, giá, loại ô.
+ * Không đổi `S`. Máy khách không chạy luật nên không cần những phần bị bỏ.
+ */
+export function viewFor(S, seat) {
+  const V = { ...S, rng: 0, decks: {} };
+  for (const k of Object.keys(S.decks || {})) V.decks[k] = S.decks[k].map(() => -1);
+  if (S.layout && S.xl) {
+    const T = baseTiles(S);
+    V.layout = S.layout.map((o, i) => (S.xl.seen[i] ? o : -1 - (T[o].type === 'prop' ? T[o].d : 0)));
+  }
+  return V;
+}
+const baseTiles = S => (mapOf(S).base || mapOf(S)).tiles;
+
 export function newStats(n) {
   return { rent: Array(n).fill(0), lands: {}, jails: Array(n).fill(0), worth: [Array(n).fill(START_MONEY)], outRound: Array(n).fill(null) };
 }
