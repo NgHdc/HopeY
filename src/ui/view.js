@@ -210,6 +210,9 @@ function dieSvg(n, label) {
   return `<svg class="die" viewBox="0 0 16 16" role="img" aria-label="${label} ${n}"><rect x=".5" y=".5" width="15" height="15" fill="var(--paper)" stroke="var(--ink)" stroke-width=".6"/>${P6[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${n === 1 ? 'var(--accent-2)' : 'var(--ink)'}"/>`).join('')}</svg>`;
 }
 
+/** Cầu xổ số thay mặt xúc xắc (giao diện vé số). */
+export const ballHtml = (n, label) => `<span class="xs-ball b${n}" role="img" aria-label="${label} ${n}">${n}</span>`;
+
 function gambleResultHtml(S) {
   const g = S.gamble;
   if (!g) return '';
@@ -225,8 +228,8 @@ function centerHtml(S, ctx) {
     <span class="reg tl"></span><span class="reg tr"></span><span class="reg bl"></span><span class="reg br"></span>
     <div class="c-left">
       <div style="display:flex;flex-direction:column;gap:6px">
-        <span class="label" style="text-transform:uppercase;letter-spacing:.12em;font-family:var(--font-sans);font-size:11px">${roundLabel(S)} · xúc xắc</span>
-        <div class="dice-row">${dieSvg(S.dice[0], 'xúc xắc')}${dieSvg(S.dice[1], 'xúc xắc')}<span class="dice-sum">${S.dice[0] + S.dice[1]}</span></div>
+        <span class="label" style="text-transform:uppercase;letter-spacing:.12em;font-family:var(--font-sans);font-size:11px">${roundLabel(S)} · ${ctx.skin === 'xoso' ? 'quay số' : 'xúc xắc'}</span>
+        <div class="dice-row">${ctx.skin === 'xoso' ? ballHtml(S.dice[0], 'cầu số') + ballHtml(S.dice[1], 'cầu số') : dieSvg(S.dice[0], 'xúc xắc') + dieSvg(S.dice[1], 'xúc xắc')}<span class="dice-sum">${S.dice[0] + S.dice[1]}</span></div>
       </div>
       ${gambleResultHtml(S)}
       <p class="msg" aria-live="polite">${esc(S.msg)}</p>
@@ -284,7 +287,7 @@ function secretHtml(S, d) {
 
 export function eventCardHtml(S, v) {
   const M = mapOf(S), D = M.decks[v.deck], c = D.cards[v.id];
-  return `<article class="card">
+  return `<article class="card ev">
     <div class="strip"><span>${esc(M.name)} / ${esc(D.name)}</span><span>thẻ ${String(v.id + 1).padStart(2, '0')}</span></div>
     <div class="k-row"><span class="kicker">${c.k}</span>${D.mark ? `<span class="mark" aria-hidden="true">${D.mark}</span>` : ''}</div>
     <h3 class="ev-title">${c.t}</h3>
@@ -309,7 +312,7 @@ function dockHtml(S, ctx) {
   }
   if (S.phase === 'roll') {
     return `<div class="dock">
-      <div class="row">${btn('roll', p.jail ? 'Lăn tìm đôi' : 'Lăn xúc xắc', 'primary', d)}${p.jail ? btn('bail', `Trả ${BAIL} ${CUR}`, '', { disabled: busy || p.money < BAIL }) + (p.cards ? btn('ticket', 'Dùng vé', '', d) : '') : ''}</div>
+      <div class="row">${btn('roll', p.jail ? (ctx.skin === 'xoso' ? 'Quay tìm đôi' : 'Lăn tìm đôi') : ctx.skin === 'xoso' ? 'Quay số' : 'Lăn xúc xắc', 'primary', d)}${p.jail ? btn('bail', `Trả ${BAIL} ${CUR}`, '', { disabled: busy || p.money < BAIL }) + (p.cards ? btn('ticket', 'Dùng vé', '', d) : '') : ''}</div>
       <span class="label">${p.jail ? `đang ở ${esc(mapOf(S).terms.jail)} · lần thử ${p.jail}/3` : 'phím Space để lăn'}</span>
     </div>`;
   }
@@ -403,10 +406,10 @@ function sideHtml(S, ctx) {
   const p = S.players[S.turn], { me, mine, mode } = ctx, local = mode === 'local';
   const M = mapOf(S), TILES = M.tiles, king = S.secret && S.secret.th ? S.secret.th.king : null;
   const human = me < 0 && !local ? 'Bạn đang xem ván này.'
-    : !mine ? `Pha ấm trà, chờ ${esc(p.name)} lăn xúc xắc.`
+    : !mine ? `Pha ấm trà, chờ ${esc(p.name)} ${ctx.skin === 'xoso' ? 'quay số' : 'lăn xúc xắc'}.`
     : p.money < 0 ? 'Túi rỗng rồi. Bán gì đó, hoặc nhờ hàng xóm.'
     : p.jail ? 'Ngồi ghế đá, ngắm người qua lại.'
-    : { move: 'Đi đường quen, hay liều vào sương?', roll: 'Xúc xắc đang chờ trong lòng bàn tay.', buy: 'Một mảnh phố đang chờ người đến ở.', end: 'Uống ngụm trà rồi chuyền xúc xắc.', fly: 'Vé đã trong tay, chỉ còn chọn nơi đến.', downgrade: 'Nhìn quanh bàn cờ, chọn một công trình.', gamble: 'Ván xúc xắc vỉa hè: cược bao nhiêu?' }[S.phase] || '';
+    : { move: 'Đi đường quen, hay liều vào sương?', roll: ctx.skin === 'xoso' ? 'Lồng cầu đang chờ một vòng quay.' : 'Xúc xắc đang chờ trong lòng bàn tay.', buy: 'Một mảnh phố đang chờ người đến ở.', end: ctx.skin === 'xoso' ? 'Uống ngụm trà rồi nhường lượt quay.' : 'Uống ngụm trà rồi chuyền xúc xắc.', fly: 'Vé đã trong tay, chỉ còn chọn nơi đến.', downgrade: 'Nhìn quanh bàn cờ, chọn một công trình.', gamble: 'Ván xúc xắc vỉa hè: cược bao nhiêu?' }[S.phase] || '';
   const title = local ? `Lượt của ${esc(p.name)}.` : mine ? 'Lượt của bạn.' : `Lượt của ${esc(p.name)}.`;
   const myCount = me >= 0 ? Object.values(S.owner).filter(o => o === me).length : 0;
   return `<aside class="side" aria-label="Lượt chơi">
@@ -445,7 +448,7 @@ export function gameHtml(S, ctx) {
   const where = ctx.mode === 'local' ? 'ván thử trên máy này' : `phòng ${esc(ctx.room)}`;
   return `<header class="topbar">
       <div class="l"><span class="brand">Phố Giấy</span><span class="label">${esc(M.name)}${S.xl ? ' · Xóm lạ' : ''} · ${where} · ${roundLabel(S)} · ${S.players.length} người${ctx.watchers ? ` · ${ctx.watchers} người xem` : ''}${ctx.mode === 'guest' && ctx.me < 0 ? ' · <b>bạn đang xem</b>' : ''}</span></div>
-      <div class="r">${S.winner != null ? btn('review-end', 'Xem kết quả', 'xs') : ''}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}</div>
+      <div class="r">${S.winner != null ? btn('review-end', 'Xem kết quả', 'xs') : ''}${btn('skin', ctx.skin === 'xoso' ? 'Giao diện cũ' : 'Thử giao diện vé số', 'xs ghost')}${ctx.skin === 'xoso' ? btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost') : ''}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}</div>
     </header>
     ${ctx.banner ? `<div class="banner" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" aria-hidden="true"><path d="M3 12 a9 9 0 1 1 3 6.7"/><path d="M3 20 V13 H10"/></svg><b>${esc(ctx.banner)}</b><span class="human" style="font-size:14px">Bàn cờ vẫn ở đây. Đang thử nối lại mỗi 3 giây…</span></div>` : ''}
     <main class="game" data-map="${M.id}">

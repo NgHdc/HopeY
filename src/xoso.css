@@ -1,0 +1,160 @@
+/* ============================================================
+   Giao diện "đêm xổ số" (vertical slice art 0.8) — bật bằng body[data-skin="xoso"].
+   Câu kiểm tra: "Cái này có trông như được in trên vé số không?"
+   Giấy ngà · mực in lệch màu (chàm + son) · chấm lưới · con dấu đỏ · cầu xổ số.
+   Ghi đè giao diện pixel (design/themes/*); tắt skin là về nguyên như cũ.
+   ============================================================ */
+body[data-skin="xoso"][data-map] {
+  --bg: #F3EAD3;
+  --surface: #FBF5E6;
+  --surface-2: #EADDBF;
+  --ink: #1F1A17;
+  --ink-2: #5E5347;
+  --accent: #C8312B;      /* đỏ son */
+  --accent-2: #D99A1E;    /* vàng hoè */
+  --cham: #23407A;        /* xanh chàm: lớp in thứ hai */
+  --good: #23407A;
+  --bad: #C8312B;
+  --on-accent: #FBF5E6;
+  --on-accent-2: #1F1A17;
+  --px: 2px;
+  --border: 2px solid var(--ink);
+  --shadow: 3px 3px 0 rgba(200, 49, 43, .85);
+  --font-xs: "Barlow Condensed", "Arial Narrow", "Inter", sans-serif;
+  --font-pixel: var(--font-xs);
+  --font-display: var(--font-xs);
+  --misreg: 1.5px 1px 0 rgba(35, 64, 122, .5), -1px 0 0 rgba(200, 49, 43, .45);
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(31, 26, 23, .08) 1px, transparent 1.3px);
+  background-size: 6px 6px;
+  image-rendering: auto;
+}
+body[data-skin="xoso"] img { image-rendering: auto; }
+#xs-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+/* ---------- chữ: tiêu đề in lệch màu, số dạng vé ---------- */
+body[data-skin="xoso"] .label, body[data-skin="xoso"] .kicker, body[data-skin="xoso"] .strip,
+body[data-skin="xoso"] .nm, body[data-skin="xoso"] .money { font-size-adjust: none; }
+body[data-skin="xoso"] :is(h1, h2, h3, .h1, .h2, .h3, .brand, .rank-title) { font-family: var(--font-xs); font-weight: 800; letter-spacing: .01em; text-shadow: var(--misreg); }
+body[data-skin="xoso"] .brand { text-transform: uppercase; font-size: 22px; color: var(--accent); }
+body[data-skin="xoso"] :is(.label, .strip, .kicker) { font-family: var(--font-mono); letter-spacing: .04em; }
+body[data-skin="xoso"] .kicker { color: var(--accent); text-transform: uppercase; }
+body[data-skin="xoso"] .nm { font-family: var(--font-text); font-weight: 700; }
+body[data-skin="xoso"] .money { font-family: var(--font-xs); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: .02em; transition: color .2s; }
+body[data-skin="xoso"] .money.xs-up { color: var(--cham); }
+body[data-skin="xoso"] .money.xs-down { color: var(--accent); }
+
+/* ---------- khung: giấy in, viền mực, bóng son lệch ---------- */
+body[data-skin="xoso"] :is(.card, .event-card, .modal, .dock, .side, .seat, .stat, .join-grid,
+  .side .turn, .side .players, .side .lands, .lobby .rules-box, .local-box, .center, .home-form) {
+  border: 2px solid var(--ink); border-image: none; background-color: var(--surface);
+  box-shadow: var(--shadow); image-rendering: auto; border-radius: 2px;
+}
+body[data-skin="xoso"] :is(.side, .side .turn, .side .players, .side .lands) { background-color: var(--surface); }
+body[data-skin="xoso"] .side .players { box-shadow: none; }
+body[data-skin="xoso"] .pl { border-bottom: 1.5px dashed rgba(31, 26, 23, .3); }
+body[data-skin="xoso"] .pl.cur { outline: 2px solid var(--accent); outline-offset: -2px; background: rgba(217, 154, 30, .14); }
+body[data-skin="xoso"] .topbar { background: var(--surface); border-bottom: 2px solid var(--ink); }
+
+/* ---------- nút: thẻ giấy có đục lỗ ---------- */
+body[data-skin="xoso"] :is(.btn, .pick button, .seg button) {
+  border: 2px solid var(--ink); border-image: none; border-radius: 3px;
+  background: var(--surface); color: var(--ink); font-family: var(--font-xs); font-weight: 800;
+  font-size: 18px; letter-spacing: .03em; text-transform: uppercase;
+  box-shadow: 3px 3px 0 var(--ink); image-rendering: auto; transition: transform .06s, box-shadow .06s;
+}
+body[data-skin="xoso"] :is(.btn.xs, .btn.sm) { font-size: 15px; }
+body[data-skin="xoso"] :is(.btn.primary, .seg button.on) { background: var(--accent); color: var(--on-accent); }
+body[data-skin="xoso"] .btn.primary { background-image: radial-gradient(rgba(255, 255, 255, .14) 1px, transparent 1.3px); background-size: 5px 5px; }
+body[data-skin="xoso"] :is(.btn, .pick button, .seg button):active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); border-image: none; }
+body[data-skin="xoso"] .btn:disabled { opacity: .5; box-shadow: none; }
+body[data-skin="xoso"] .btn.ghost { box-shadow: none; background: transparent; }
+body[data-skin="xoso"] :is(.field input, .code-in, .copy-row input) { border: 2px solid var(--ink); border-image: none; background: var(--surface); }
+
+/* ---------- bàn cờ: ô như tem in, giữa bàn như tờ vé ---------- */
+body[data-skin="xoso"] .board { background: var(--ink); gap: 2px; padding: 2px; box-shadow: 5px 5px 0 var(--accent); border: 2px solid var(--ink); }
+body[data-skin="xoso"] .tile { border: 0; border-image: none; background: var(--surface); image-rendering: auto; }
+body[data-skin="xoso"] .tile:hover { background: #FFF9EA; }
+body[data-skin="xoso"] .tile.corner { background: var(--surface-2); }
+body[data-skin="xoso"] .tile .t-name { font-family: var(--font-xs); font-weight: 600; font-size: 13px; line-height: 1.05; }
+body[data-skin="xoso"] .tile .t-bot { font-family: var(--font-xs); font-weight: 800; font-variant-numeric: tabular-nums; }
+body[data-skin="xoso"] .tile .t-num { font-family: var(--font-mono); color: var(--cham); }
+body[data-skin="xoso"] .sw { outline: 1.5px solid var(--ink); }
+body[data-skin="xoso"] .tile.sel { outline: 2px dashed var(--accent); outline-offset: -4px; }
+body[data-skin="xoso"] .tile::before { image-rendering: pixelated; }
+body[data-skin="xoso"] .center {
+  border: 2px solid var(--ink); border-image: none; box-shadow: none;
+  background-color: rgba(251, 245, 230, .9); background-image: none;
+}
+body[data-skin="xoso"] .center::after { /* răng cưa đục lỗ như mép vé */
+  content: ""; position: absolute; left: 10px; right: 10px; top: 6px; height: 0; border-top: 2px dotted rgba(31, 26, 23, .35); pointer-events: none;
+}
+
+/* ---------- cầu xổ số thay xúc xắc ---------- */
+.xs-ball {
+  --c: var(--accent, #C8312B);
+  display: inline-grid; place-items: center; width: 58px; height: 58px; border-radius: 50%;
+  font: 800 30px/1 var(--font-xs, "Barlow Condensed", sans-serif); color: #1F1A17;
+  background: radial-gradient(circle at 24% 22%, rgba(255, 255, 255, .85) 0 7%, transparent 8%), radial-gradient(circle at 50% 50%, #FBF5E6 0 40%, var(--c) 41% 100%);
+  border: 2px solid #1F1A17; box-shadow: 2px 2px 0 rgba(31, 26, 23, .8);
+}
+.xs-ball.b1, .xs-ball.b4 { --c: #C8312B; }
+.xs-ball.b2, .xs-ball.b5 { --c: #23407A; }
+.xs-ball.b3, .xs-ball.b6 { --c: #D99A1E; }
+body[data-skin="xoso"] .dice-row.xs-rolling { visibility: hidden; }
+body[data-skin="xoso"] .dice-sum { font-family: var(--font-xs); font-weight: 800; color: var(--accent); text-shadow: var(--misreg); font-size: 46px; }
+
+.xs-drum { position: fixed; z-index: 60; width: 132px; height: 132px; pointer-events: none; transition: opacity .18s, transform .18s; }
+.xs-drum svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 3px 0 rgba(200, 49, 43, .8)); }
+.xs-drum .rim { fill: rgba(251, 245, 230, .92); stroke: #1F1A17; stroke-width: 3; }
+.xs-drum line { stroke: #1F1A17; stroke-width: 1.5; }
+.xs-drum .hub { fill: #C8312B; stroke: #1F1A17; stroke-width: 1.5; }
+.xs-drum .cage { transform-origin: 50px 50px; animation: xs-spin .45s linear infinite; }
+.xs-drum .b { fill: #D99A1E; stroke: #1F1A17; stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: xs-tumble .5s ease-in-out infinite alternate; }
+.xs-drum .b:nth-child(3n) { fill: #C8312B; }
+.xs-drum .b:nth-child(3n+1) { fill: #23407A; }
+.xs-drum.stop .cage, .xs-drum.stop .b { animation-play-state: paused; }
+.xs-drum .xs-out { position: absolute; left: 100%; top: 50%; transform: translate(6px, -50%); display: flex; gap: 6px; }
+.xs-drum .xs-out .xs-ball { animation: xs-pop .32s cubic-bezier(.2, 1.6, .4, 1) both; }
+.xs-drum.gone { opacity: 0; transform: scale(.9); }
+@keyframes xs-spin { to { transform: rotate(360deg); } }
+@keyframes xs-tumble { from { transform: translate(-6px, 8px); } to { transform: translate(7px, -9px); } }
+@keyframes xs-pop { from { transform: translate(-60px, 0) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- con dấu ---------- */
+.xs-stamp {
+  position: fixed; z-index: 61; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  font: 800 22px/1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .06em; text-transform: uppercase;
+  color: #C8312B; border: 3px solid #C8312B; border-radius: 6px; padding: 4px 10px;
+  background: rgba(251, 245, 230, .55);
+  animation: xs-stamp 1.7s cubic-bezier(.2, .9, .3, 1) both;
+}
+.xs-stamp.big { font-size: 34px; border-width: 4px; }
+@keyframes xs-stamp {
+  0% { transform: translate(-50%, -50%) rotate(-24deg) scale(2.6); opacity: 0; }
+  12% { transform: translate(-50%, -50%) rotate(-12deg) scale(.94); opacity: .95; }
+  18% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.03); }
+  24%, 78% { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: .92; }
+  100% { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 0; }
+}
+
+/* ---------- vé cào ---------- */
+body.xs-hide-news .center :is(.msg, .recent) { visibility: hidden; }
+body[data-skin="xoso"] .center .card { position: relative; }
+.xs-scratch { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; cursor: grab; touch-action: none; border-radius: 2px; transition: opacity .4s; }
+.xs-scratch:active { cursor: grabbing; }
+.xs-scratch.gone { opacity: 0; pointer-events: none; }
+body[data-skin="xoso"] .card .strip { background: var(--accent); color: var(--on-accent); margin: -14px -16px 4px; padding: 6px 16px; border-bottom: 2px solid var(--ink); }
+body[data-skin="xoso"] .card .ev-title { font-family: var(--font-xs); font-weight: 800; font-size: 24px; text-shadow: var(--misreg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-drum .cage, .xs-drum .b, .xs-drum .xs-out .xs-ball, .xs-stamp { animation-duration: .01s; }
+}
+@media (max-width: 600px) {
+  .xs-ball { width: 38px; height: 38px; font-size: 20px; }
+  .xs-drum { width: 96px; height: 96px; }
+  body[data-skin="xoso"] .tile .t-name { font-size: 10px; }
+  body[data-skin="xoso"] .money { font-size: 18px; }
+}
+@media (max-width: 600px) { body[data-skin="xoso"] .topbar .r { flex-wrap: wrap; gap: 6px; } }

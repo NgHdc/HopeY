@@ -8,6 +8,7 @@ import { groupOf } from './core/board.js';
 import { MAPS, DEFAULT_MAP, mapOf } from './core/maps/index.js';
 import * as V from './ui/view.js';
 import { createPieces, fpsMeter } from './ui/pieces.js';
+import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
 
@@ -23,6 +24,7 @@ const isLocalhost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const cast = new Map(); // mapId → list (đã nạp) | 'loading'
 const sprite = () => ({ list: V.avatars(), html: (list, k) => spriteHtml(list, k, { label: false }), setAnim });
 const pieces = createPieces({ pieceSvg: V.pieceSvg, sprite });
+const fx = createFx(); // giao diện "đêm xổ số": lồng cầu, tiền nhảy số, con dấu, vé cào
 if (params.has('fps')) fpsMeter();
 
 const app = {
@@ -81,6 +83,7 @@ function ctx() {
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
     social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen },
+    skin: fx.skin, sound: fx.sound,
   };
 }
 /** Map đang hiện trên màn hình: ván đang chơi, map ở sảnh, hoặc map chọn ở trang đầu. */
@@ -115,6 +118,7 @@ function render() {
   const cm2 = $('#chat-msg');
   if (cm2 && keep) { cm2.value = keep.v; if (keep.f) { cm2.focus(); try { cm2.setSelectionRange(keep.s, keep.s); } catch { /* bỏ qua */ } } }
   const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
+  fx.after(app.screen === 'game' ? app.S : null);
 }
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
 function syncPieces() { pieces.sync(app.screen === 'game' ? app.S : null, app.pos); }
@@ -124,7 +128,13 @@ function setStatus(s, ok = false) { app.status = s; app.statusOk = ok; if (app.s
 function show(next, events = []) {
   app.queue = app.queue.then(async () => {
     const prev = app.S;
-    const moving = prev && app.screen === 'game' && events.some(e => e.type === 'move' || e.type === 'jump');
+    const live = prev && app.screen === 'game';
+    // vé số: quay lồng cầu trước khi quân đi; thẻ vừa rút thì phủ lớp cào
+    const dice = live && events.find(e => e.type === 'dice');
+    if (dice && fx.on()) { app.animating = true; await fx.drum(dice.dice); }
+    const card = live && events.find(e => e.type === 'card');
+    if (card) fx.armScratch(`${card.deck}:${card.id}:${next.round}:${next.log.length}`);
+    const moving = live && events.some(e => e.type === 'move' || e.type === 'jump');
     if (moving) {
       app.animating = true;
       app.pos = prev.players.map(p => p.pos);
@@ -140,8 +150,9 @@ function show(next, events = []) {
     }
     if (prev && app.screen === 'game') emotes(next, events);
     if (next.winner != null && (!prev || prev.winner == null)) app.review = false;
-    app.S = next;
+    app.S = next; app.animating = false;
     render();
+    if (live) stamps(prev, next, events);
     const k = events.find(e => e.type === 'kingdom');
     if (k && next.players[k.seat]) {
       const D = mapOf(next).districts[2];
@@ -149,6 +160,17 @@ function show(next, events = []) {
     }
   });
   return app.queue;
+}
+
+/** Vé số: đóng dấu ô vừa mua / sang tên, người vừa phá sản; tiền về nhiều thì nền ánh vàng. */
+function stamps(prev, next, events) {
+  if (!fx.on() || app.screen !== 'game') return;
+  for (const k of Object.keys(next.owner)) {
+    const a = prev.owner[k], b = next.owner[k];
+    if (b != null && a !== b) fx.stamp(`.board [data-tile="${k}"]`, a == null ? 'Đã mua' : 'Sang tên');
+  }
+  next.players.forEach((p, k) => { if (p.out && prev.players[k] && !prev.players[k].out) fx.stamp(`.players .pl:nth-child(${k + 1})`, 'Phá sản', 'big'); });
+  if (events.some(e => e.type === 'money' && e.to != null && e.amt >= 300)) fx.gold();
 }
 
 /** Nhận tiền thì vui, mất tiền (thuê, thuế, phạt) hoặc vào Tù thì buồn. */
@@ -471,6 +493,8 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'modal-ok': { const f = app.modal && app.modal.onOk; closeModal(); if (f) f(); return; }
     case 'modal-cancel': return closeModal();
+    case 'skin': fx.setSkin(fx.on() ? 'pixel' : 'xoso'); return render();
+    case 'sound': fx.setSound(!fx.sound); return render();
     case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M) }); }
     case 'map':
       if (!MAPS[arg]) return;
