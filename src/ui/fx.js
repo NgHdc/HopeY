@@ -179,8 +179,8 @@ export function createFx() {
   // ================= XÚC XẮC LĂN =================
   /** Lắc hai viên xúc xắc pixel đang hiện ở giữa bàn rồi dừng ở `dice`. Ra đôi thì rung + "ĐÔI!". */
   async function roll(dice) {
-    const els = [...document.querySelectorAll('.center .dice-row .die')];
-    const row = document.querySelector('.center .dice-row');
+    const row = document.querySelector('.dice-row');
+    const els = row ? [...row.querySelectorAll('.die')] : [];
     if (els.length < 2 || reduce()) { if (dice[0] === dice[1]) play('double'); return; }
     play('roll');
     els.forEach(e => e.classList.add('fx-tumble'));
@@ -190,14 +190,14 @@ export function createFx() {
     }
     els.forEach((e, k) => { e.src = diceSrc(dice[k]); e.classList.remove('fx-tumble'); e.classList.add('fx-land'); });
     play('land');
-    if (dice[0] === dice[1]) { shake(); stamp('.center .dice-row', 'double', 'big'); play('double'); }
+    if (dice[0] === dice[1]) { shake(); stamp('.dice-row', 'double', 'big'); play('double'); }
     await wait(220);
   }
 
   // ================= TIỀN ĐẾM SỐ =================
   const M = { shown: [], target: [], from: [], t0: [], raf: 0, lastTick: 0 };
   const DUR = 600;
-  const moneyEl = k => document.querySelector(`.players .pl:nth-child(${k + 1}) .money`);
+  const moneyEl = k => document.querySelector(`.players .pl:nth-child(${k + 1}) .money`); // .players đầu tiên (bố cục go: hàng trên cùng)
   function paintMoney() {
     for (let k = 0; k < M.target.length; k++) {
       const m = moneyEl(k);
@@ -243,7 +243,7 @@ export function createFx() {
   function armCard(key) { cardKey = key; cardDone = false; }
   function flipCard() {
     if (cardDone) return;
-    const c = document.querySelector('.center .card.ev');
+    const c = document.querySelector('.card.ev');
     if (!c) return;
     cardDone = true;
     if (reduce()) return;

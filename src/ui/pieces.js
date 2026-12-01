@@ -15,7 +15,6 @@ export function createPieces({ pieceSvg, sprite }) {
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
   const els = new Map(); // seat → { el, piece, size, list, emote }
-  const SHEET_COLS = 4;
 
   /** Vị trí trên trang của ô i (null nếu chưa có bàn cờ). `spot`: chỗ dành cho quân (span .pieces trong ô). */
   function box(i) {
@@ -73,8 +72,11 @@ export function createPieces({ pieceSvg, sprite }) {
       if (o.sp) {
         // cỡ khung theo ô (sprite.js chỉ nhận hệ số nguyên)
         o.sp.style.setProperty('--frame', size + 'px');
-        o.sp.style.setProperty('--sheet-width', size * SHEET_COLS + 'px');
-        o.sp.style.setProperty('--sheet-height', size * SHEET_COLS + 'px');
+        // lưới sheet suy ra từ anims như src/render/sprite.js (A11: 6×6, sheet cũ 4×4)
+        const all = Object.values(list[piece].anims || {}).filter(Array.isArray);
+        const cols = Math.max(4, ...all.map(a => a[1])), rows = Math.max(4, ...all.map(a => a[0] + 1));
+        o.sp.style.setProperty('--sheet-width', size * cols + 'px');
+        o.sp.style.setProperty('--sheet-height', size * rows + 'px');
       }
       o.piece = piece; o.size = size; o.list = list;
     }
