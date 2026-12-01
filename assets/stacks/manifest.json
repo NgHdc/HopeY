@@ -1,6 +1,20 @@
 {
   "assets": [
     {
+      "id": "ct-ben-ninh-kieu",
+      "w": 36,
+      "h": 34,
+      "count": 20,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/ct-ben-ninh-kieu.png",
+      "baked": "out/ct-ben-ninh-kieu.16.png",
+      "frameW": 70,
+      "frameH": 79,
+      "tile": 13
+    },
+    {
       "id": "ct-cau-can-tho",
       "w": 18,
       "h": 56,
@@ -13,6 +27,20 @@
       "frameW": 79,
       "frameH": 97,
       "tile": 11
+    },
+    {
+      "id": "ct-cho-noi-cai-rang",
+      "w": 34,
+      "h": 34,
+      "count": 24,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/ct-cho-noi-cai-rang.png",
+      "baked": "out/ct-cho-noi-cai-rang.16.png",
+      "frameW": 69,
+      "frameH": 82,
+      "tile": 14
     },
     {
       "id": "dn-cau-rong-paper",
@@ -42,6 +70,34 @@
       "tile": 27
     },
     {
+      "id": "dn-cau-vang",
+      "w": 28,
+      "h": 46,
+      "count": 22,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/dn-cau-vang.png",
+      "baked": "out/dn-cau-vang.16.png",
+      "frameW": 74,
+      "frameH": 84,
+      "tile": 29
+    },
+    {
+      "id": "dn-ngu-hanh-son",
+      "w": 38,
+      "h": 36,
+      "count": 26,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/dn-ngu-hanh-son.png",
+      "baked": "out/dn-ngu-hanh-son.16.png",
+      "frameW": 73,
+      "frameH": 87,
+      "tile": 26
+    },
+    {
       "id": "hcm-cho-ben-thanh-paper",
       "w": 48,
       "h": 35,
@@ -69,6 +125,34 @@
       "tile": 32
     },
     {
+      "id": "hcm-landmark-81",
+      "w": 33,
+      "h": 33,
+      "count": 44,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hcm-landmark-81.png",
+      "baked": "out/hcm-landmark-81.16.png",
+      "frameW": 67,
+      "frameH": 101,
+      "tile": 34
+    },
+    {
+      "id": "hcm-nha-tho-duc-ba",
+      "w": 32,
+      "h": 40,
+      "count": 36,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hcm-nha-tho-duc-ba.png",
+      "baked": "out/hcm-nha-tho-duc-ba.16.png",
+      "frameW": 72,
+      "frameH": 96,
+      "tile": 31
+    },
+    {
       "id": "hn-ho-hoan-kiem-paper",
       "w": 44,
       "h": 40,
@@ -94,6 +178,20 @@
       "frameW": 71,
       "frameH": 92,
       "tile": 39
+    },
+    {
+      "id": "hn-van-mieu",
+      "w": 34,
+      "h": 36,
+      "count": 26,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hn-van-mieu.png",
+      "baked": "out/hn-van-mieu.16.png",
+      "frameW": 70,
+      "frameH": 85,
+      "tile": 37
     },
     {
       "id": "hotel",
@@ -169,6 +267,90 @@
       "frameH": 67,
       "kind": "house",
       "level": 4
+    },
+    {
+      "id": "hp-cang-hai-phong",
+      "w": 34,
+      "h": 32,
+      "count": 29,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hp-cang-hai-phong.png",
+      "baked": "out/hp-cang-hai-phong.16.png",
+      "frameW": 67,
+      "frameH": 86,
+      "tile": 23
+    },
+    {
+      "id": "hp-do-son-cat-ba",
+      "w": 34,
+      "h": 34,
+      "count": 24,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hp-do-son-cat-ba.png",
+      "baked": "out/hp-do-son-cat-ba.16.png",
+      "frameW": 69,
+      "frameH": 82,
+      "tile": 21
+    },
+    {
+      "id": "hp-nha-hat-lon",
+      "w": 38,
+      "h": 32,
+      "count": 26,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hp-nha-hat-lon.png",
+      "baked": "out/hp-nha-hat-lon.16.png",
+      "frameW": 70,
+      "frameH": 85,
+      "tile": 24
+    },
+    {
+      "id": "hue-cau-truong-tien",
+      "w": 18,
+      "h": 52,
+      "count": 21,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hue-cau-truong-tien.png",
+      "baked": "out/hue-cau-truong-tien.16.png",
+      "frameW": 76,
+      "frameH": 84,
+      "tile": 16
+    },
+    {
+      "id": "hue-chua-thien-mu",
+      "w": 32,
+      "h": 32,
+      "count": 36,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hue-chua-thien-mu.png",
+      "baked": "out/hue-chua-thien-mu.16.png",
+      "frameW": 66,
+      "frameH": 92,
+      "tile": 18
+    },
+    {
+      "id": "hue-dai-noi-ngo-mon",
+      "w": 40,
+      "h": 30,
+      "count": 28,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/hue-dai-noi-ngo-mon.png",
+      "baked": "out/hue-dai-noi-ngo-mon.16.png",
+      "frameW": 70,
+      "frameH": 87,
+      "tile": 19
     },
     {
       "id": "hy-lang-nom",

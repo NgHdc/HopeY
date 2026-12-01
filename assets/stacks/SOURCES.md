@@ -54,3 +54,21 @@ Mọi ảnh trong thư mục này đều do dự án tự dựng, không lấy t
 | `station` | `kind: "station", tiles: [5,15,25,35]` | `32×28×23` | Ga tàu hỏa Đông Dương tách 2 phần (`-hall` + `-train`): sân ga 3 cửa vòm, đồng hồ sảnh giữa, mái ngói đỏ `#C93420`, đường ray + đoàn tàu Thống Nhất xanh–đỏ `#1D73B2`/`#C93420`. |
 | `util-power` | `kind: "util", tile: 12` | `28×28×26` | Trạm Điện lực tách 2 phần (`-station` + `-pylon`): nhà biến áp có biển tia sét vàng `#F5C232`, trụ biến thế, tháp điện cao thế thép `#737E91` có sứ xanh ngọc `#4FC4D4` và đèn đỉnh đỏ. |
 | `util-water` | `kind: "util", tile: 28` | `28×28×26` | Nhà máy Nước sạch tách 2 phần (`-base` + `-tank`): bể lọc nước xanh trong `#66D0E8`/`#2E98BA`, nhà bơm và thủy đài tròn cổ điển trắng ngà sọc xanh lam `#1D73B2` mái nón. |
+
+### Phần 3 · 13 địa danh còn thiếu của map `vietnam` (đủ 22/22 ô đất)
+
+| Ô | Asset ID | Địa danh | Cỡ (`W×L×H`) | Cấu trúc (`parts`) & bảng màu |
+|---|---|---|---|---|
+| 13 | `ct-ben-ninh-kieu` | Bến Ninh Kiều (Cần Thơ) | `36×34×20` | 2 phần (`-dock` sông Hậu + bến kè + cổng chào + đèn sen + cây xanh, `-boat` thuyền du lịch gỗ 2 tầng đèn lồng). Màu `--d3` `#B84C10`, sông `#2E7D8A`, đèn `#F5B71A`. |
+| 14 | `ct-cho-noi-cai-rang` | Chợ nổi Cái Răng (Cần Thơ) | `34×34×24` | 2 phần (`-main` sông Hậu + ghe lớn mái lá + cây bẹo cao treo trái cây, `-boat2` ghe trái cây & người đội nón lá). Màu gỗ `#B84C10`, trái cây `#F5B71A`/`#E24A33`/`#4B9648`. |
+| 16 | `hue-cau-truong-tien` | Cầu Trường Tiền (Huế) | `18×52×21` | 6 phần (`-river` sông Hương + 2 trụ đá, `-deck1`/`-deck2` mặt cầu giữ gầm rỗng, `-arch1`–`-arch3` 3 vòm thép cong ánh tím mở đáy rỗng). Màu thép `#DCDAD2`, `--d4` `#7F38AD`, sông `#2B7888`. |
+| 18 | `hue-chua-thien-mu` | Chùa Thiên Mụ (Huế) | `32×32×36` | 2 phần (`-base` bờ sông Hương + bậc thang + bệ bát giác, `-tower` tháp Phước Duyên 7 tầng gạch đỏ–tím mái vàng hoàng lưu ly `#F0B016`). |
+| 19 | `hue-dai-noi-ngo-mon` | Đại Nội – Ngọ Môn (Huế) | `40×30×28` | 2 phần (`-wall` thành đá rêu chữ U 3 cổng + cầu Trung Đạo + hồ Thái Dịch, `-pavilion` Lầu Ngũ Phụng sơn son `#C93420` mái ngói hoàng lưu ly `#F0B016` 2 tầng). |
+| 21 | `hp-do-son-cat-ba` | Đồ Sơn – Cát Bà (Hải Phòng) | `34×34×24` | 2 phần (`-bay` vịnh biển `#22509E` + bãi cát vàng + đảo đá vôi Cát Bà phủ rừng xanh, `-peak` đảo nhỏ có hải đăng đỏ–trắng `--d5` `#C72E3E`). |
+| 23 | `hp-cang-hai-phong` | Cảng Hải Phòng (Hải Phòng) | `34×32×29` | 2 phần (`-dock` cầu tàu + chồng container nhiều màu + tàu hàng, `-crane` cần cẩu giàn màu đỏ phượng `#C72E3E` vươn cần cẩu container vàng). |
+| 24 | `hp-nha-hat-lon` | Nhà hát Lớn (Hải Phòng) | `38×32×26` | 2 phần (`-hall` quảng trường + 2 cây hoa phượng đỏ + mặt tiền vàng kem `#F2E4B8` hàng cột trắng, `-dome` mái vòm xám xanh `#526378` cổ điển). |
+| 26 | `dn-ngu-hanh-son` | Ngũ Hành Sơn – Sơn Trà (Đà Nẵng) | `38×36×26` | 2 phần (`-base` biển xanh `#3D7FA6` + bãi cát + 2 đỉnh núi đá cẩm thạch `#D7D0C2`, `-peak` ngọn Thủy Sơn chính có chùa nhỏ mái đỏ–vàng `--d6` `#F0B016`). |
+| 29 | `dn-cau-vang` | Cầu Vàng (Đà Nẵng) | `28×46×22` | 4 phần (`-cloud` đồi xanh & mây trắng Bà Nà, `-hand1`/`-hand2` 2 bàn tay đá rêu khổng lồ, `-bridge` dải cầu cong mạ vàng `#F0B016`/`#F8D05E` giữ gầm rỗng). |
+| 31 | `hcm-nha-tho-duc-ba` | Nhà thờ Đức Bà (TP.HCM) | `32×40×36` | 3 phần (`-nave` giáo đường gạch đỏ `#B8472F` cửa hoa hồng + công viên `--d7` `#157B52`, `-tower1`/`-tower2` 2 tháp chuông đôi chóp nhọn có thánh giá vàng). |
+| 34 | `hcm-landmark-81` | Landmark 81 (TP.HCM) | `33×33×44` | 2 phần (`-base` công viên ven sông Sài Gòn + khối đế TTTM, `-tower` cụm 25 ống kính bó tre giật cấp xanh lam `#4FC4D4`/`#2B78A8`/`#7EE0EC` + đèn đỉnh). |
+| 37 | `hn-van-mieu` | Văn Miếu (Hà Nội) | `34×36×26` | 2 phần (`-courtyard` tường bao gạch cổ + giếng Thiên Quang xanh `#2E6B6B` + bia tiến sĩ + 4 trụ Khuê Văn Các, `-khuevan` gác Khuê Văn Các đỏ son `#B83B28` cửa tròn mặt trời vàng). |
