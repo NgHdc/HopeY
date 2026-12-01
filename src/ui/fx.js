@@ -140,18 +140,41 @@ export function createFx() {
     el.classList.add(strong ? 'fx-shake-big' : 'fx-shake');
     setTimeout(() => el.classList.remove('fx-shake', 'fx-shake-big'), 420);
   }
-  function stamp(sel, text, cls = '') {
-    const el = document.querySelector(sel);
-    if (!el) return;
-    const r = el.getBoundingClientRect();
+  // Con dấu pixel A10 (assets/ui/fx/stamp-*.png): [file, rộng, cao] ở kích thước gốc
+  const STAMPS = { bought: ['stamp-bought', 48, 21], transfer: ['stamp-transfer', 59, 22], bankrupt: ['stamp-bankrupt', 53, 22], double: ['stamp-double', 33, 21], district: ['stamp-monopoly', 85, 22] };
+  function stampEl(id, cls) {
+    const [file, w, h] = STAMPS[id], k = cls.includes('big') ? 3 : 2;
     const s = document.createElement('div');
-    s.className = `fx-stamp ${cls}`; s.textContent = text; s.setAttribute('aria-hidden', 'true');
+    s.className = `fx-stamp ${cls}`; s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = `<img src="../assets/ui/fx/${file}.png" width="${w * k}" height="${h * k}" alt="">`;
+    return s;
+  }
+  /** Xu vàng xoay bắn ra từ phần tử `el` (thu tiền lớn). */
+  function coins(el, n = 7) {
+    if (!el || reduce()) return;
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('span');
+      c.className = 'fx-coin'; c.setAttribute('aria-hidden', 'true');
+      c.style.left = `${r.left + r.width / 2}px`; c.style.top = `${r.top + r.height / 2}px`;
+      c.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 160)}px`);
+      c.style.setProperty('--dy', `${Math.round(-40 - Math.random() * 80)}px`);
+      c.style.animationDelay = `0s, ${i * 30}ms`;
+      document.body.append(c);
+      setTimeout(() => c.remove(), 1000 + i * 30);
+    }
+  }
+  function stamp(sel, id, cls = '') {
+    const el = document.querySelector(sel);
+    if (!el || !STAMPS[id]) return;
+    const r = el.getBoundingClientRect();
+    const s = stampEl(id, cls);
     s.style.left = `${r.left + r.width / 2}px`; s.style.top = `${r.top + r.height / 2}px`;
     document.body.append(s);
     setTimeout(() => play('stamp'), reduce() ? 0 : 140);
     setTimeout(() => s.remove(), 1600);
   }
-  function gold() { goldUntil = Date.now() + 1500; play('coin'); if (reduce()) paintBg(); }
+  function gold(seat) { goldUntil = Date.now() + 1500; play('coin'); coins(moneyEl(seat)); if (reduce()) paintBg(); }
 
   // ================= XÚC XẮC LĂN =================
   /** Lắc hai viên xúc xắc pixel đang hiện ở giữa bàn rồi dừng ở `dice`. Ra đôi thì rung + "ĐÔI!". */
@@ -167,7 +190,7 @@ export function createFx() {
     }
     els.forEach((e, k) => { e.src = diceSrc(dice[k]); e.classList.remove('fx-tumble'); e.classList.add('fx-land'); });
     play('land');
-    if (dice[0] === dice[1]) { shake(); pop(row, 'ĐÔI!', 'big'); play('double'); }
+    if (dice[0] === dice[1]) { shake(); stamp('.center .dice-row', 'double', 'big'); play('double'); }
     await wait(220);
   }
 

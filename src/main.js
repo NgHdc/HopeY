@@ -153,7 +153,7 @@ function show(next, events = []) {
       render(); // một lần: khóa nút, hiện số tiền mới; quân vẫn đứng chỗ cũ
       for (const e of events) {
         // quân trượt trên lớp riêng, không vẽ lại trang ở mỗi bước
-        if (e.type === 'move' && e.path.length) { await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; }
+        if (e.type === 'move' && e.path.length) { await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; pieces.emote(e.seat, 'jump', 420); }
         else if (e.type === 'jump') { await pieces.jump(next, app.pos, e.seat, e.to); app.pos[e.seat] = e.to; }
         else if (e.type === 'card') { render(); await sleep(700); }
       }
@@ -181,13 +181,14 @@ function stamps(prev, next, events) {
     const a = prev.owner[k], b = next.owner[k], t = T[k];
     if (b == null || a === b) continue;
     const district = t && t.type === 'prop' && t.d != null && full(next, b, t.d) && !full(prev, b, t.d);
-    fx.stamp(`.board [data-tile="${k}"]`, district ? 'Đủ khu!' : a == null ? 'Đã mua' : 'Sang tên', district ? 'big' : '');
+    fx.stamp(`.board [data-tile="${k}"]`, district ? 'district' : a == null ? 'bought' : 'transfer', district ? 'big' : '');
     if (district) fx.shake();
   }
   next.players.forEach((p, k) => {
-    if (p.out && prev.players[k] && !prev.players[k].out) { fx.stamp(`.players .pl:nth-child(${k + 1})`, 'Phá sản', 'big'); fx.shake(true); fx.play('lose'); }
+    if (p.out && prev.players[k] && !prev.players[k].out) { fx.stamp(`.players .pl:nth-child(${k + 1})`, 'bankrupt', 'big'); fx.shake(true); fx.play('lose'); }
   });
-  if (events.some(e => e.type === 'money' && e.to != null && e.amt >= 300)) fx.gold();
+  const big = events.find(e => e.type === 'money' && e.to != null && e.amt >= 300);
+  if (big) fx.gold(big.to);
 }
 
 /** Nhận tiền thì vui, mất tiền (thuê, thuế, phạt) hoặc vào Tù thì buồn. */

@@ -284,7 +284,7 @@ function secretHtml(S, d) {
 
 export function eventCardHtml(S, v) {
   const M = mapOf(S), D = M.decks[v.deck], c = D.cards[v.id];
-  return `<article class="card ev">
+  return `<article class="card ev" data-deck="${esc(v.deck)}">
     <div class="strip"><span>${esc(M.name)} / ${esc(D.name)}</span><span>thẻ ${String(v.id + 1).padStart(2, '0')}</span></div>
     <div class="k-row"><span class="kicker">${c.k}</span>${D.mark ? `<span class="mark" aria-hidden="true">${D.mark}</span>` : ''}</div>
     <h3 class="ev-title">${c.t}</h3>
