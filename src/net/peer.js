@@ -21,13 +21,14 @@ export const makeRoomCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function openHost(room, cb) {
   const conns = new Map();
   const failed = new Set(); // máy khách đã nối hỏng: thử lại thì giữ lời báo mạng chặn
-  let peer = null, dead = false;
+  let peer = null, dead = false, onCall = null;
   async function start(attempt) {
     cb.onStatus('đang mở phòng…');
     const opts = await peerOpts();
     if (dead) return;
     peer = new window.Peer(PEER_PREFIX + room, opts);
     peer.on('open', () => { cb.onStatus('phòng đã mở'); cb.onOpen(); });
+    peer.on('call', c => (onCall ? onCall(c) : c.close())); // P8: mic
     peer.on('connection', conn => {
       if (!failed.has(conn.peer)) cb.onStatus('có người đang vào phòng…');
       const fail = () => { if (!conn.open) failed.add(conn.peer), cb.onStatus(`một người đang cố vào nhưng không nối được: ${BLOCKED}`); };
@@ -50,6 +51,9 @@ export function openHost(room, cb) {
     send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(msg); },
     broadcast(fn) { conns.forEach((c, id) => { const m = fn(id); if (m && c.open) c.send(m); }); },
     isOpen: () => !!(peer && peer.open),
+    id: () => (peer && peer.open ? peer.id : null),
+    call: (id, stream) => (peer && peer.open ? peer.call(id, stream) : null),
+    onCall(fn) { onCall = fn; },
     destroy() { dead = true; if (peer) peer.destroy(); },
   };
 }
@@ -59,7 +63,7 @@ export function openHost(room, cb) {
  * Tự nối lại mỗi 3 giây khi mất kết nối. Trả về { send(msg), destroy() }
  */
 export function joinHost(room, hello, cb) {
-  let conn = null, timer = null, dead = false, peer = null, slow = null, failed = false;
+  let conn = null, timer = null, dead = false, peer = null, slow = null, failed = false, onCall = null;
   const blocked = () => (failed = true) && cb.onStatus(`không nối được với chủ phòng: ${BLOCKED} (thường gặp khi một máy dùng 4G). Thử cho hai máy cùng một wifi. Đang thử lại…`);
   const retry = () => { if (timer || dead) return; timer = setTimeout(() => { timer = null; if (peer && peer.open && !dead) connect(); }, 3000); };
   function connect() {
@@ -79,6 +83,7 @@ export function joinHost(room, hello, cb) {
     if (dead) return;
     peer = new window.Peer(opts);
     peer.on('open', connect);
+    peer.on('call', c => (onCall ? onCall(c) : c.close())); // P8: mic
     wire();
   })();
   function wire() {
@@ -90,6 +95,9 @@ export function joinHost(room, hello, cb) {
   }
   return {
     send(msg) { if (conn && conn.open) conn.send(msg); },
+    id: () => (peer && peer.open ? peer.id : null),
+    call: (id, stream) => (peer && peer.open ? peer.call(id, stream) : null),
+    onCall(fn) { onCall = fn; },
     destroy() { dead = true; clearTimeout(timer); clearTimeout(slow); if (peer) peer.destroy(); },
   };
 }

@@ -170,6 +170,7 @@ function socialHtml(ctx) {
       <ol class="social-log" id="chat-log" aria-live="polite">${chatLogHtml(so.chat)}</ol>
       <form id="chat-form"><input id="chat-msg" maxlength="80" placeholder="Gõ tin nhắn (tối đa 80 ký tự)" aria-label="Tin nhắn" autocomplete="off"><button type="submit">Gửi</button></form>
     </section>
+    ${so.mic ? `<section class="social-mic" aria-label="Mic"><button type="button" id="mic" data-act="mic" aria-pressed="${so.mic.on}">${so.mic.on ? 'Tắt mic' : 'Mở mic'}</button><span class="label">${esc(so.mic.msg || (so.mic.on ? 'mọi người trong ván đang nghe bạn' : 'mic đang tắt · bấm để nói chuyện'))}</span></section>` : ''}
     ${ctx.me >= 0 ? `<section class="social-emotes" aria-label="Biểu cảm"><h2>Biểu cảm</h2><div class="social-emote-grid">${EMOTES.map(([id, name]) => `<button type="button" data-act="emote" data-arg="${id}" aria-label="${esc(name)}" title="${esc(name)}"><img src="${emoteSrc(id)}" alt=""></button>`).join('')}</div></section>` : ''}`;
 }
 
@@ -417,10 +418,10 @@ function sideHtml(S, ctx) {
     ${dockHtml(S, ctx)}
     <div class="players">${S.players.map((x, k) => {
       const chips = Object.keys(S.owner).map(Number).filter(i => S.owner[i] === k).sort((a, b) => a - b).map(i => `<span class="sw ${swClass(TILES[i], M)}" title="${esc(TILES[i].name)}"></span>`).join('');
-      const tags = [S.xl ? `uy tín ${prestige(S, k).total}` : '', x.worker ? 'làm thuê' : '', k === me && !local ? '(bạn)' : '', x.online === false && !x.out ? 'mất kết nối' : '', king === k ? 'vua Thanh Hóa' : '', x.jail ? `${M.terms.jail.toLowerCase()} · thử ${x.jail}/3` : '', x.cards ? `vé ra ×${x.cards}` : '', x.discount ? `giảm 50% ×${x.discount}` : '', x.out ? 'đã rời phố' : ''].filter(Boolean).join(' · ');
+      const tags = [S.xl ? `uy tín ${prestige(S, k).total}` : '', x.worker ? 'làm thuê' : '', k === me && !local ? '(bạn)' : '', king === k ? 'vua Thanh Hóa' : '', x.jail ? `${M.terms.jail.toLowerCase()} · thử ${x.jail}/3` : '', x.cards ? `vé ra ×${x.cards}` : '', x.discount ? `giảm 50% ×${x.discount}` : '', x.out ? 'đã rời phố' : ''].filter(Boolean).join(' · ');
       return `<div class="pl ${k === S.turn ? 'cur' : ''} ${x.out ? 'out' : ''}">
         ${pieceSvg(x.piece, 20)}
-        <div class="info"><span class="nm">${esc(x.name)} <small>${esc(tags)}</small></span><span class="chips">${chips}</span></div>
+        <div class="info"><span class="nm">${esc(x.name)}${k === 0 && !local ? '<span class="social-badge">chủ phòng</span>' : ''}${x.online === false && !x.out ? '<span class="social-badge lost">mất kết nối</span>' : ''} <small>${esc(tags)}</small></span><span class="chips">${chips}</span></div>
         <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span>
       </div>`;
     }).join('')}</div>
@@ -444,7 +445,7 @@ export function gameHtml(S, ctx) {
   const where = ctx.mode === 'local' ? 'ván thử trên máy này' : `phòng ${esc(ctx.room)}`;
   return `<header class="topbar">
       <div class="l"><span class="brand">Phố Giấy</span><span class="label">${esc(M.name)}${S.xl ? ' · Xóm lạ' : ''} · ${where} · ${roundLabel(S)} · ${S.players.length} người${ctx.watchers ? ` · ${ctx.watchers} người xem` : ''}${ctx.mode === 'guest' && ctx.me < 0 ? ' · <b>bạn đang xem</b>' : ''}</span></div>
-      <div class="r">${S.winner != null ? btn('review-end', 'Xem kết quả', 'xs') : ''}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}</div>
+      <div class="r">${ctx.net ? `<span class="social-net${ctx.net.ok ? '' : ' offline'}" role="status">${esc(ctx.net.text)}</span>` : ''}${S.winner != null ? btn('review-end', 'Xem kết quả', 'xs') : ''}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}</div>
     </header>
     ${ctx.banner ? `<div class="banner" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" aria-hidden="true"><path d="M3 12 a9 9 0 1 1 3 6.7"/><path d="M3 20 V13 H10"/></svg><b>${esc(ctx.banner)}</b><span class="human" style="font-size:14px">Bàn cờ vẫn ở đây. Đang thử nối lại mỗi 3 giây…</span></div>` : ''}
     <main class="game" data-map="${M.id}">

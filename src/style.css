@@ -298,3 +298,7 @@ a:hover { color: var(--accent); }
 .rename-row input { flex: 1 1 140px; min-width: 0; height: 36px; padding: 0 10px; font: inherit; }
 .seat .kick { margin-left: auto; flex: none; }
 .watchers { margin: 0; }
+/* K2: huy hiệu cạnh tên người chơi (không đè số tiền), nhãn mạng trên thanh trên cùng */
+.pl .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.pl .nm .social-badge { margin-left: 0; font-size: 14px; }
+.topbar .r { align-items: center; flex-wrap: wrap; }

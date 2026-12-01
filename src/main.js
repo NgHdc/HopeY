@@ -11,6 +11,7 @@ import { createPieces, fpsMeter } from './ui/pieces.js';
 import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
+import { createVoice } from './net/voice.js';
 
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -82,9 +83,18 @@ function ctx() {
     me, mine: S.winner == null && me === S.turn, mode: app.mode, room: app.room, status: app.status,
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
-    social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen },
-    sound: fx.sound,
+    social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen, mic: app.voice && app.me >= 0 ? { on: app.voice.on, msg: app.micMsg || '' } : null },
+    sound: fx.sound, net: netBadge(),
   };
+}
+/** K2: nhãn mạng trên thanh trên cùng (chỉ ván online). */
+function netBadge() {
+  if (app.mode === 'host') {
+    const n = app.seats.filter((x, k) => k > 0 && x.online !== false).length, lost = app.seats.some((x, k) => k > 0 && x.online === false);
+    return { ok: !lost, text: lost ? `${n} khách đang nối · có người rớt mạng` : `chủ phòng · ${n} khách đang nối` };
+  }
+  if (app.mode === 'guest') return app.statusOk ? { ok: true, text: 'đã nối chủ phòng' } : { ok: false, text: 'đang nối lại…' };
+  return null;
 }
 /** Map đang hiện trên màn hình: ván đang chơi, map ở sảnh, hoặc map chọn ở trang đầu. */
 function viewMapId() {
@@ -119,6 +129,7 @@ function render() {
   if (cm2 && keep) { cm2.value = keep.v; if (keep.f) { cm2.focus(); try { cm2.setSelectionRange(keep.s, keep.s); } catch { /* bỏ qua */ } } }
   const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
   fx.after(app.screen === 'game' ? app.S : null);
+  paintSpeaking();
 }
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
 function syncPieces() { pieces.sync(app.screen === 'game' ? app.S : null, app.pos); }
@@ -295,7 +306,8 @@ function startHost(name, code) {
     app.seats = [{ name, token: Math.random().toString(36).slice(2), peerId: null, online: true, piece: 0 }];
     render();
   }
-  app.net = openHost(code, { onOpen: () => setStatus('phòng đã mở', true), onData: onHostData, onClose: onHostClose, onStatus: s => setStatus(s, s === 'phòng đã mở') });
+  app.net = openHost(code, { onOpen: () => { setStatus('phòng đã mở', true); pushVoice(); }, onData: onHostData, onClose: onHostClose, onStatus: s => setStatus(s, s === 'phòng đã mở') });
+  startVoice();
 }
 function onHostData(peerId, d) {
   if (!d || typeof d !== 'object') return;
@@ -326,6 +338,9 @@ function onHostData(peerId, d) {
     if (seat > 0) choosePiece(seat, d.piece);
   } else if (d.t === 'chat' || d.t === 'emote') {
     relaySocial(peerId, d);
+  } else if (d.t === 'mic') {
+    const seat = seatOfPeer(peerId);
+    if (seat > 0) { app.seats[seat].mic = !!d.on; pushVoice(); render(); }
   } else if (d.t === 'name') {
     // P4: đổi tên trong sảnh
     const seat = seatOfPeer(peerId), name = cleanName(d.name);
@@ -357,11 +372,13 @@ function broadcastLobby() {
   const seats = app.seats.map(x => ({ name: x.name, online: x.online, piece: x.piece }));
   const watchers = watcherNames();
   app.net.broadcast(id => ({ t: 'lobby', seats, you: seatOfPeer(id), started: app.started, map: app.mapId, watchers }));
+  pushVoice();
 }
 function broadcastState(events) {
   if (app.mode !== 'host' || !app.net || !app.truth) return;
   // P9: mỗi máy chỉ nhận phần mình được thấy
   app.net.broadcast(id => { const you = seatOfPeer(id); return { t: 'state', S: viewFor(app.truth, you), events, you }; });
+  pushVoice();
 }
 function startOnlineGame() {
   if (app.mode !== 'host' || app.seats.length < 2) return;
@@ -382,6 +399,7 @@ function startGuest(name, code) {
   render();
   app.hello = { t: 'hello', name, token }; // giữ tham chiếu: đổi tên trong sảnh thì lần nối lại gửi tên mới
   app.net = joinHost(code, app.hello, { onData: onGuestData, onStatus: s => setStatus(s, s === 'đã vào phòng') });
+  startVoice();
 }
 function onGuestData(d) {
   if (!d || typeof d !== 'object' || app.mode !== 'guest' || !app.net) return; // đã rời phòng: tin đến muộn thì bỏ
@@ -393,20 +411,23 @@ function onGuestData(d) {
     app.truth = d.S; app.me = d.you; app.started = true;
     if (app.screen !== 'game') { app.screen = 'game'; app.S = null; }
     show(d.S, d.events || []);
+  } else if (d.t === 'voice') {
+    if (app.voice) app.voice.set(d.list);
+    app.voiceList = Array.isArray(d.list) ? d.list : [];
   } else if (d.t === 'chat') {
     addChat(d);
   } else if (d.t === 'emote') {
     showEmote(d);
   } else if (d.t === 'kicked') {
     // P4: chủ phòng mời ra. Bỏ mã ghế để lần sau vào lại là người mới.
-    if (app.net) app.net.destroy();
+    dropNet();
     app.net = null;
     store.del(SESSION_KEY, sessionStorage); store.del(guestKey(app.room));
     app.screen = 'error';
     app.error = { kicker: 'Đã rời phòng', title: `Chủ phòng đã mời bạn ra khỏi phòng ${app.room}.`, text: 'Bạn có thể vào lại bằng link phòng nếu chủ phòng đồng ý, hoặc mở phòng mới.', primary: ['home', 'Về trang đầu'] };
     render();
   } else if (d.t === 'error') {
-    if (app.net) app.net.destroy();
+    dropNet();
     app.net = null;
     app.screen = 'error';
     app.error = d.code === 'version'
@@ -417,9 +438,42 @@ function onGuestData(d) {
   }
 }
 
+// ---------- mic (P8) ----------
+function startVoice() {
+  app.voice = createVoice(app.net, {
+    mySeat: () => app.me,
+    onSpeaking: () => paintSpeaking(),
+    onError: text => { app.micMsg = text; render(); },
+  });
+  app.micMsg = '';
+}
+/** Chủ phòng: danh sách người đang ngồi (peer id + ghế + mic) cho mọi máy tự gọi nhau. */
+function pushVoice() {
+  if (app.mode !== 'host' || !app.net || !app.voice) return;
+  const list = app.seats.map((x, k) => ({ id: k === 0 ? app.net.id() : x.online !== false ? x.peerId : null, seat: k, mic: !!x.mic })).filter(x => x.id);
+  app.voice.set(list);
+  app.net.broadcast(() => ({ t: 'voice', list }));
+}
+function paintSpeaking() {
+  if (!app.voice) return;
+  document.querySelectorAll('.players .pl').forEach((el, k) => el.classList.toggle('social-speaking', app.voice.speaking(k)));
+}
+async function toggleMic() {
+  if (!app.voice || app.me < 0) return;
+  app.micMsg = '';
+  const on = await app.voice.toggle();
+  if (app.mode === 'host') { app.seats[0].mic = on; pushVoice(); } else if (app.net) app.net.send({ t: 'mic', on });
+  render();
+}
+function dropNet() {
+  if (app.voice) app.voice.destroy();
+  app.voice = null;
+  if (app.net) app.net.destroy();
+}
+
 // ---------- rời / về trang đầu ----------
 function goHome() {
-  if (app.net) app.net.destroy();
+  dropNet();
   store.del(SESSION_KEY, sessionStorage);
   Object.assign(app, { mode: null, screen: 'home', truth: null, S: null, net: null, room: '', status: '', started: false, seats: [], me: -1, viewOverride: null, pos: null, animating: false, modal: null, review: false });
   app.queue = Promise.resolve();
@@ -500,6 +554,7 @@ document.addEventListener('click', e => {
     case 'modal-ok': { const f = app.modal && app.modal.onOk; closeModal(); if (f) f(); return; }
     case 'modal-cancel': return closeModal();
     case 'sound': fx.setSound(!fx.sound); return render();
+    case 'mic': return toggleMic();
     case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M) }); }
     case 'map':
       if (!MAPS[arg]) return;

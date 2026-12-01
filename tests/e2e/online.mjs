@@ -21,7 +21,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9300 + Math.floor(Math.random() * 500);
-const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'pg-'))}`, 'about:blank'], { stdio: 'ignore' });
+const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'pg-'))}`, 'about:blank'], { stdio: 'ignore' });
 
 let ver;
 for (let i = 0; i < 50 && !ver; i++) { try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch { await sleep(200); } }
@@ -166,6 +166,15 @@ try {
   await B.ev(`document.querySelector('[data-act=emote][data-arg=heart]').click()`);
   check(await until(() => A.ev(`!!document.querySelector('.pc[data-seat="1"] .social-bubble img[src$="heart.png"]')`), 8000), 'P5: biểu cảm hiện trên đầu quân của khách ở máy chủ phòng');
   await A.shot('online-chat-host.png');
+  // K2: nhãn mạng + huy hiệu
+  check(await A.ev(`!!document.querySelector('.topbar .social-net') && /chủ phòng/.test(document.querySelector('.players .pl .social-badge')?.textContent || '')`), 'K2: chủ phòng có nhãn mạng và huy hiệu chủ phòng');
+  // P8: khách mở mic → chủ phòng nhận tiếng; khán giả không có nút mic
+  check(await C.ev(`!document.querySelector('[data-act=mic]')`), 'P8: khán giả không có nút mic');
+  await B.ev(`document.querySelector('[data-act=mic]').click()`);
+  check(await until(() => A.ev(`__phogiay.app.seats[1].mic === true && document.querySelectorAll('audio.voice').length === 1`), 10000), 'P8: khách mở mic, chủ phòng nhận được tiếng');
+  check(await B.ev(`document.querySelector('[data-act=mic]').getAttribute('aria-pressed') === 'true'`), 'P8: nút mic của khách ở trạng thái đang mở');
+  await B.ev(`document.querySelector('[data-act=mic]').click()`);
+  check(await until(() => A.ev(`__phogiay.app.seats[1].mic === false && document.querySelectorAll('audio.voice').length === 0`), 10000), 'P8: khách tắt mic, chủ phòng thôi nhận tiếng');
   await B.ev(`__phogiay.act({ type: 'roll' })`); await sleep(800);
   check(await A.ev(`__phogiay.app.truth.turn === 0 && __phogiay.app.truth.phase === 'roll'`), 'online: khách lăn trái lượt bị chặn');
   for (let k = 0; k < 24; k++) {
