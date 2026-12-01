@@ -476,8 +476,7 @@ function goHtml(S, ctx, v, sel, picks, picking) {
       <section class="board-sec go-stage" aria-label="Bàn cờ">
         <div class="cam"><div class="board-3d">
           <div class="board${picking ? ' picking' : ''}">${M.tiles.map((t, i) => tileHtml(S, ctx, t, i, sel, picks)).join('')}<div class="center go-center" aria-hidden="true"></div></div>
-          <div class="board-objs" aria-hidden="true"></div>
-        </div></div>
+        </div></div><div class="board-objs" aria-hidden="true"></div>
       </section>
       <div class="go-dice">
         <span class="label">${roundLabel(S)}</span>
