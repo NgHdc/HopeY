@@ -1,0 +1,32 @@
+{
+  "style": "pixel",
+  "side_nose": "left",
+  "top_nose": "down",
+  "order": "reading",
+  "colours": 24,
+  "shade": 0.16,
+  "bg_tol": 12,
+  "dark_thresh": 0,
+  "spacing": 1.0,
+  "squash": 0.75,
+  "parts": [
+    {
+      "file": "hue-dai-noi-ngo-mon-wall.png",
+      "slices": 14,
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "hue-dai-noi-ngo-mon-pavilion.png",
+      "slices": 15,
+      "offset": [
+        0,
+        -5,
+        13
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "style": "pixel",
+  "side_nose": "left",
+  "top_nose": "down",
+  "order": "reading",
+  "colours": 24,
+  "shade": 0.16,
+  "bg_tol": 12,
+  "dark_thresh": 0,
+  "spacing": 1.0,
+  "squash": 0.75,
+  "parts": [
+    {
+      "file": "hp-cang-hai-phong-dock.png",
+      "slices": 13,
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "hp-cang-hai-phong-crane.png",
+      "slices": 24,
+      "offset": [
+        -5,
+        -1,
+        5
+      ]
+    }
+  ]
+}

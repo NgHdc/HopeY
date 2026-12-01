@@ -1,0 +1,32 @@
+{
+  "style": "pixel",
+  "side_nose": "left",
+  "top_nose": "down",
+  "order": "reading",
+  "colours": 24,
+  "shade": 0.16,
+  "bg_tol": 12,
+  "dark_thresh": 0,
+  "spacing": 1.0,
+  "squash": 0.75,
+  "parts": [
+    {
+      "file": "hp-do-son-cat-ba-bay.png",
+      "slices": 24,
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "hp-do-son-cat-ba-peak.png",
+      "slices": 21,
+      "offset": [
+        8,
+        4,
+        3
+      ]
+    }
+  ]
+}
