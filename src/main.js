@@ -24,7 +24,7 @@ const isLocalhost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const cast = new Map(); // mapId → list (đã nạp) | 'loading'
 const sprite = () => ({ list: V.avatars(), html: (list, k) => spriteHtml(list, k, { label: false }), setAnim });
 const pieces = createPieces({ pieceSvg: V.pieceSvg, sprite });
-const fx = createFx(); // giao diện "đêm xổ số": lồng cầu, tiền nhảy số, con dấu, vé cào
+const fx = createFx(); // hiệu ứng phản hồi pixel: xúc xắc lăn, tiền nảy số, con dấu, lật thẻ, nền động, âm thanh
 if (params.has('fps')) fpsMeter();
 
 const app = {
@@ -83,7 +83,7 @@ function ctx() {
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
     social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen },
-    skin: fx.skin, sound: fx.sound,
+    sound: fx.sound,
   };
 }
 /** Map đang hiện trên màn hình: ván đang chơi, map ở sảnh, hoặc map chọn ở trang đầu. */
@@ -129,11 +129,11 @@ function show(next, events = []) {
   app.queue = app.queue.then(async () => {
     const prev = app.S;
     const live = prev && app.screen === 'game';
-    // vé số: quay lồng cầu trước khi quân đi; thẻ vừa rút thì phủ lớp cào
+    // xúc xắc lăn trước khi quân đi; thẻ vừa rút thì lật khi hiện
     const dice = live && events.find(e => e.type === 'dice');
-    if (dice && fx.on()) { app.animating = true; await fx.drum(dice.dice); }
+    if (dice) { app.animating = true; await fx.roll(dice.dice); }
     const card = live && events.find(e => e.type === 'card');
-    if (card) fx.armScratch(`${card.deck}:${card.id}:${next.round}:${next.log.length}`);
+    if (card) fx.armCard(`${card.deck}:${card.id}:${next.log.length}`);
     const moving = live && events.some(e => e.type === 'move' || e.type === 'jump');
     if (moving) {
       app.animating = true;
@@ -162,14 +162,20 @@ function show(next, events = []) {
   return app.queue;
 }
 
-/** Vé số: đóng dấu ô vừa mua / sang tên, người vừa phá sản; tiền về nhiều thì nền ánh vàng. */
+/** Con dấu cho ô vừa mua / sang tên / đủ khu, người vừa phá sản; thu tiền lớn thì nền lóe vàng. */
 function stamps(prev, next, events) {
-  if (!fx.on() || app.screen !== 'game') return;
+  if (app.screen !== 'game') return;
+  const T = mapOf(next).tiles, full = (S, who, d) => groupOf(T, d).every(i => S.owner[i] === who);
   for (const k of Object.keys(next.owner)) {
-    const a = prev.owner[k], b = next.owner[k];
-    if (b != null && a !== b) fx.stamp(`.board [data-tile="${k}"]`, a == null ? 'Đã mua' : 'Sang tên');
+    const a = prev.owner[k], b = next.owner[k], t = T[k];
+    if (b == null || a === b) continue;
+    const district = t && t.type === 'prop' && t.d != null && full(next, b, t.d) && !full(prev, b, t.d);
+    fx.stamp(`.board [data-tile="${k}"]`, district ? 'Đủ khu!' : a == null ? 'Đã mua' : 'Sang tên', district ? 'big' : '');
+    if (district) fx.shake();
   }
-  next.players.forEach((p, k) => { if (p.out && prev.players[k] && !prev.players[k].out) fx.stamp(`.players .pl:nth-child(${k + 1})`, 'Phá sản', 'big'); });
+  next.players.forEach((p, k) => {
+    if (p.out && prev.players[k] && !prev.players[k].out) { fx.stamp(`.players .pl:nth-child(${k + 1})`, 'Phá sản', 'big'); fx.shake(true); fx.play('lose'); }
+  });
   if (events.some(e => e.type === 'money' && e.to != null && e.amt >= 300)) fx.gold();
 }
 
@@ -493,7 +499,6 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'modal-ok': { const f = app.modal && app.modal.onOk; closeModal(); if (f) f(); return; }
     case 'modal-cancel': return closeModal();
-    case 'skin': fx.setSkin(fx.on() ? 'pixel' : 'xoso'); return render();
     case 'sound': fx.setSound(!fx.sound); return render();
     case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M) }); }
     case 'map':
