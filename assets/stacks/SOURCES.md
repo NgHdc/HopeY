@@ -31,3 +31,18 @@ Mọi ảnh trong thư mục này đều do dự án tự dựng, không lấy t
 | 8 | `th-sam-son-hon-trong-mai` | Sầm Sơn – Hòn Trống Mái (Thanh Hóa ★) | 3 phần (`-base` biển sóng bọt trắng & bệ đá Trường Lệ, `-trong` Hòn Trống cao nhọn chênh vênh, `-mai` Hòn Mái tròn đối diện). Màu biển `#1D73B2`/`#5CA4F0`, đá xanh xám `#7A8594`/`#A0ABB8`, rêu `#567D58`. |
 | 9 | `th-thanh-nha-ho` | Thành Nhà Hồ (Thanh Hóa ★) | 2 phần (`-base` nền đất & 4 trụ đá khối lớn mở 3 khe cổng rỗng, `-top` 3 vòm cuốn đá ghép khít + tường thành phủ cỏ xanh). Màu đá xanh `#7A8594`/`#A0ABB8`/`#5B6573`, cỏ `#567D58`. |
 | 11 | `ct-cau-can-tho` | Cầu Cần Thơ (Cần Thơ) | 5 phần (`-river` sông Hậu + 2 móng trụ + ghe gỗ nhỏ, `-deck1`/`-deck2` mặt cầu lan can cam & đèn vàng giữ gầm cầu rỗng, `-pylon1`/`-pylon2` 2 tháp chữ A kem xám `#DCD7CC` mở đáy + cánh dây văng). Màu sông `#2E7D8A`, tháp `#DCD7CC`, dây `#9EB8CC`, gỗ `--d3` `#B84C10`, đèn `#F5B71A`. |
+
+## G8 · Khối 3D pixel cho bàn Dải đất + nhà 1–4 + khách sạn + ga/tiện ích (2026-12-01)
+
+- **Công cụ dựng ảnh gốc 4 góc nhìn (1×4: TRÊN · CẠNH · TRƯỚC · SAU):** Python 3 + Pillow + NumPy (dựng khối voxel trực giao theo chuẩn `assets/stacks/STYLE.md`, nền trắng `#FFFFFF`).
+- **Bộ cắt lớp:** `python -I tools/art/build_stacks.py --only <id> --bake16`.
+
+### Phần 1 · Nhà ống Việt Nam (`house-1`–`house-4`) & Khách sạn (`hotel`)
+
+| Asset ID | Manifest | Cỡ (`W×L×H`) | Mô tả & bảng màu |
+|---|---|---|---|
+| `house-1` | `kind: "house", level: 1` | `16×18×12` | Nhà cấp 4 Việt Nam tường vôi vàng kem `#F2E4B8`, cửa gỗ nâu, cửa chớp xanh `#2A7A5B`, mái ngói đỏ `#D9442C`/`#B83220` có bờ nóc trắng. |
+| `house-2` | `kind: "house", level: 2` | `16×18×16` | Nhà ống 2 tầng, mái hiên kẻ sọc đỏ–kem tầng 1, ban công lan can sắt & chậu cây tầng 2, mái ngói đỏ. |
+| `house-3` | `kind: "house", level: 3` | `16×18×21` | Nhà ống 3 tầng phố cổ, 2 tầng ban công cây xanh, cửa chớp xanh sáng đèn vàng `#F8D05E`, mái ngói đỏ. |
+| `house-4` | `kind: "house", level: 4` | `18×18×26` | Nhà ống 4 tầng mặt phố có 2 trụ góc trắng ngà, 3 tầng ban công, cửa sổ xanh lam & đèn ấm, mái ngói đỏ cao. |
+| `hotel` | `kind: "house", level: 5` | `22×22×33` | Khách sạn nhiều tầng tách 2 phần (`-body` + `-sign`): sảnh mái đón đỏ–vàng, 4 tầng cửa sổ sáng đèn, mái mansard ngói đỏ, biển hiệu chữ **H** vàng trên nền đỏ son. |
