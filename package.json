@@ -5,7 +5,7 @@
   "description": "Phố Giấy — board game mua bán xây phố, chơi online trên trình duyệt",
   "type": "module",
   "scripts": {
-    "dev": "python -m http.server 5173 --bind 127.0.0.1",
+    "dev": "python tools/serve.py 5173",
     "test": "node --test tests/*.test.mjs",
     "e2e": "node tests/e2e/online.mjs"
   },

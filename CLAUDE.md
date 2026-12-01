@@ -9,7 +9,7 @@ Trả lời bằng tiếng Việt. Đọc file này trước, **chỉ mở thêm
 - Bản live: https://nghdc.github.io/HopeY/ · GitHub: NgHdc/HopeY.
 
 ## Chạy và test
-- Server dev: `npm run dev` (python http.server 5173), mở http://127.0.0.1:5173/src/?local=3&dev. Mở `file://` không chạy.
+- Server dev: `npm run dev` (`tools/serve.py`, nhiều luồng, cổng 5173), mở http://127.0.0.1:5173/src/?local=3&dev. Mở `file://` không chạy.
 - Test: `npm test`, tức `node --test tests/*.test.mjs`: test luật, test thẻ Vận mệnh, và 80 ván bot giả lập cho mỗi map (khoảng 1,5 phút).
 - E2E: `npm run e2e` (Edge headless qua CDP, cần server dev đang chạy).
 - Máy hay thiếu RAM: không tự bật lại server dev nếu nó bị tắt, hỏi người dùng trước.
@@ -53,6 +53,7 @@ Trả lời bằng tiếng Việt. Đọc file này trước, **chỉ mở thêm
 - Commit kết thúc bằng `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Tài liệu (chỉ mở khi cần)
+- `docs/NEXT_RELEASE.md`: **kế hoạch bản tiếp theo (0.9.0 · Xóm lạ), đọc đầu phiên.**
 - `docs/ROADMAP.md`: các bản đã xong và bản kế tiếp.
 - `docs/DECISIONS.md`: lý do các quyết định kỹ thuật (#1–#12).
 - `docs/STYLE_GUIDE.md`: style Swiss Paper.
