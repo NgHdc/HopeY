@@ -18,7 +18,7 @@
 | 0.5.0 | Dải đất | Nhiều map, map Việt Nam, bộ thẻ Vận mệnh, cơ chế ẩn Thanh Hóa | ✅ phát hành 2026-11-28 |
 | 0.5.x | Luật đầy đủ | Trao đổi, đấu giá, tùy chỉnh luật | |
 | 0.6.0 | Pixel | Giao diện pixel theo map, bản đồ vùng đất, nhân vật biết đi, quân trượt mượt | ✅ phát hành 2026-11-28 |
-| 0.7.0 | Phòng bền | Kết nối ổn định, chat + mic, mỗi máy chỉ thấy phần của mình, khán giả | 🔨 đang làm (TURN pending, chuyển chủ phòng hoãn) |
+| 0.7.0 | Phòng bền | Kết nối ổn định, chat + mic, mỗi máy chỉ thấy phần của mình, khán giả | ✅ phát hành 2026-12-01 (TURN chờ khóa, chuyển chủ phòng hoãn) |
 | 0.8.0 | Xóm lạ | Chế độ mới: bàn cờ ẩn (sương mù), trò chơi hội làng, lệ làng, thắng bằng uy tín sau 12 vòng | 🔨 phần luật làm song song |
 | 0.9.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
 | 0.10.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
@@ -164,7 +164,7 @@ Rủi ro lớn nhất vẫn là **TURN đang pending**: chưa có TURN thì mọ
 
 ---
 
-## 0.7.0 — Phòng bền (đang làm)
+## 0.7.0 — Phòng bền ✅ phát hành 2026-12-01
 
 **Mục tiêu:** chơi online với bạn bè ổn định, **chat và mở mic**, mỗi máy chỉ nhận phần được phép thấy (nền cho Xóm lạ).
 
