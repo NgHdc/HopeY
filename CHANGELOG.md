@@ -5,6 +5,16 @@ Quy trình phát hành và rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## [Chưa phát hành]
 
+## [0.8.0] — 2026-12-02 · Bàn cờ 3D
+
+Bố cục và ghép: Claude, Codex (C7, L1). Khối 3D, sprite hiệu ứng, icon: Agy (A10, A11, G8).
+
+### Đổi
+- **Bố cục mới, mặc định:** bàn cờ chiếm cả màn hình và nghiêng 3D; quân đứng thẳng trên bàn. Tiền của mọi người nổi ở trên cùng, nút hành động to ở dưới, thẻ đất và thẻ rút bật lên thành cửa sổ, còn đất, nhật ký và chat nằm trong ngăn kéo. Trên điện thoại, khung nhìn phóng to quanh người đang tới lượt. Nút "Bố cục cũ" để quay về giao diện 0.7.
+- **Khối 3D pixel** (sprite stacking) trên mọi ô đất của Dải đất, cùng ga tàu, nhà máy điện và nước. Nhà 1–4 tầng và khách sạn mọc lên khi xây.
+- **Icon ô 32×32** vẽ lại, nhiều chi tiết hơn; nhân vật nhảy khi đáp xuống ô.
+- **Hiệu ứng bằng sprite:** con dấu pixel ĐÃ MUA / SANG TÊN / ĐỦ KHU! / PHÁ SẢN / ĐÔI!, xu vàng bắn ra khi thu tiền lớn, mặt sau thẻ khi lật, khung sáng cho người đang tới lượt.
+
 ## [0.7.0] — 2026-12-01 · Phòng bền
 
 Ghép vào game: Claude. Giao diện xã hội (U6), dải quân (U7): Codex. Biểu cảm, icon mạng, favicon (A7, A8): Agy.
