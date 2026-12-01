@@ -3,17 +3,20 @@
 //   host : chủ phòng online, giữ trạng thái thật và chạy luật
 //   guest: khách online, gửi thao tác và vẽ trạng thái nhận được
 import { APP_VERSION, PROTOCOL_VERSION, migrate } from './core/version.js';
-import { createGame, applyAction, setOnline } from './core/rules.js';
+import { createGame, applyAction, setOnline, viewFor } from './core/rules.js';
 import { groupOf } from './core/board.js';
 import { MAPS, DEFAULT_MAP, mapOf } from './core/maps/index.js';
 import * as V from './ui/view.js';
 import { createPieces, fpsMeter } from './ui/pieces.js';
+import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
+import { createVoice } from './net/voice.js';
 
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const STEP_MS = 120;
+const XL_KEY = 'phogiay-xomla';
 const SESSION_KEY = 'phogiay-session-v2', LOCAL_KEY = 'phogiay-local', NAME_KEY = 'phogiay-name', MAP_KEY = 'phogiay-map';
 const DEFAULT_NAMES = ['Lan', 'Minh', 'Hoa', 'Tuấn', 'Mai', 'Nam'];
 const params = new URLSearchParams(location.search);
@@ -22,6 +25,7 @@ const isLocalhost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const cast = new Map(); // mapId → list (đã nạp) | 'loading'
 const sprite = () => ({ list: V.avatars(), html: (list, k) => spriteHtml(list, k, { label: false }), setAnim });
 const pieces = createPieces({ pieceSvg: V.pieceSvg, sprite });
+const fx = createFx(); // hiệu ứng phản hồi pixel: xúc xắc lăn, tiền nảy số, con dấu, lật thẻ, nền động, âm thanh
 if (params.has('fps')) fpsMeter();
 
 const app = {
@@ -47,8 +51,24 @@ const roomKey = code => 'phogiay-room-' + code;
 { const m = store.get(MAP_KEY); if (MAPS[m]) app.mapId = m; }
 function persist() {
   if (app.mode === 'local') store.set(LOCAL_KEY, { S: app.truth });
-  if (app.mode === 'host') store.set(roomKey(app.room), { S: app.truth, seats: app.seats.map(x => ({ name: x.name, token: x.token, piece: x.piece })) });
+  if (app.mode === 'host') store.set(roomKey(app.room), { S: app.truth, at: Date.now(), seats: app.seats.map(x => ({ name: x.name, token: x.token, piece: x.piece })) });
 }
+/** P10: phòng mình làm chủ gần nhất còn đang chơi (trong 2 ngày). Dọn phòng cũ hơn. */
+function lastHostRoom() {
+  const rooms = [];
+  try {
+    for (let k = 0; k < localStorage.length; k++) {
+      const key = localStorage.key(k);
+      if (!key || !key.startsWith('phogiay-room-')) continue;
+      const v = store.get(key);
+      if (!v || !v.S || v.S.winner != null || !(Date.now() - (v.at || 0) < 2 * 864e5)) { rooms.push({ key, old: true }); continue; }
+      rooms.push({ key, code: key.slice('phogiay-room-'.length), round: v.S.round || 1, at: v.at, name: v.seats && v.seats[0] && v.seats[0].name });
+    }
+  } catch { return null; }
+  rooms.filter(r => r.old).forEach(r => store.del(r.key));
+  return rooms.filter(r => !r.old).sort((a, b) => b.at - a.at)[0] || null;
+}
+const guestKey = code => 'phogiay-guest-' + code;
 function setUrl(code) { try { history.replaceState(null, '', code ? '?room=' + code : location.pathname + (params.has('dev') ? '?dev' : '')); } catch { /* file:// */ } }
 const roomUrl = code => location.href.split(/[?#]/)[0] + '?room=' + code;
 
@@ -62,8 +82,19 @@ function ctx() {
   return {
     me, mine: S.winner == null && me === S.turn, mode: app.mode, room: app.room, status: app.status,
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
-    tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet,
+    tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
+    social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen, mic: app.voice && app.me >= 0 ? { on: app.voice.on, msg: app.micMsg || '' } : null },
+    sound: fx.sound, net: netBadge(),
   };
+}
+/** K2: nhãn mạng trên thanh trên cùng (chỉ ván online). */
+function netBadge() {
+  if (app.mode === 'host') {
+    const n = app.seats.filter((x, k) => k > 0 && x.online !== false).length, lost = app.seats.some((x, k) => k > 0 && x.online === false);
+    return { ok: !lost, text: lost ? `${n} khách đang nối · có người rớt mạng` : `chủ phòng · ${n} khách đang nối` };
+  }
+  if (app.mode === 'guest') return app.statusOk ? { ok: true, text: 'đã nối chủ phòng' } : { ok: false, text: 'đang nối lại…' };
+  return null;
 }
 /** Map đang hiện trên màn hình: ván đang chơi, map ở sảnh, hoặc map chọn ở trang đầu. */
 function viewMapId() {
@@ -85,6 +116,7 @@ function render() {
   useMap(viewMapId());
   // giữ chữ đang gõ ở trang đầu khi vẽ lại
   if ($('#nm')) app.homeDraft = { name: $('#nm').value, code: $('#code') ? $('#code').value : '' };
+  const cm = $('#chat-msg'), keep = cm && { v: cm.value, f: document.activeElement === cm, s: cm.selectionStart };
   if (app.screen === 'game' && app.S) {
     const c = ctx();
     root.innerHTML = app.S.winner != null && !app.review ? V.endHtml(app.S, c) : V.gameHtml(app.S, c);
@@ -93,6 +125,11 @@ function render() {
   else renderHome(root);
   syncPieces();
   $('#modal').innerHTML = app.modal ? V.modalHtml(app.modal) : '';
+  const cm2 = $('#chat-msg');
+  if (cm2 && keep) { cm2.value = keep.v; if (keep.f) { cm2.focus(); try { cm2.setSelectionRange(keep.s, keep.s); } catch { /* bỏ qua */ } } }
+  const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
+  fx.after(app.screen === 'game' ? app.S : null);
+  paintSpeaking();
 }
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
 function syncPieces() { pieces.sync(app.screen === 'game' ? app.S : null, app.pos); }
@@ -102,7 +139,13 @@ function setStatus(s, ok = false) { app.status = s; app.statusOk = ok; if (app.s
 function show(next, events = []) {
   app.queue = app.queue.then(async () => {
     const prev = app.S;
-    const moving = prev && app.screen === 'game' && events.some(e => e.type === 'move' || e.type === 'jump');
+    const live = prev && app.screen === 'game';
+    // xúc xắc lăn trước khi quân đi; thẻ vừa rút thì lật khi hiện
+    const dice = live && events.find(e => e.type === 'dice');
+    if (dice) { app.animating = true; await fx.roll(dice.dice); }
+    const card = live && events.find(e => e.type === 'card');
+    if (card) fx.armCard(`${card.deck}:${card.id}:${next.log.length}`);
+    const moving = live && events.some(e => e.type === 'move' || e.type === 'jump');
     if (moving) {
       app.animating = true;
       app.pos = prev.players.map(p => p.pos);
@@ -118,8 +161,9 @@ function show(next, events = []) {
     }
     if (prev && app.screen === 'game') emotes(next, events);
     if (next.winner != null && (!prev || prev.winner == null)) app.review = false;
-    app.S = next;
+    app.S = next; app.animating = false;
     render();
+    if (live) stamps(prev, next, events);
     const k = events.find(e => e.type === 'kingdom');
     if (k && next.players[k.seat]) {
       const D = mapOf(next).districts[2];
@@ -127,6 +171,23 @@ function show(next, events = []) {
     }
   });
   return app.queue;
+}
+
+/** Con dấu cho ô vừa mua / sang tên / đủ khu, người vừa phá sản; thu tiền lớn thì nền lóe vàng. */
+function stamps(prev, next, events) {
+  if (app.screen !== 'game') return;
+  const T = mapOf(next).tiles, full = (S, who, d) => groupOf(T, d).every(i => S.owner[i] === who);
+  for (const k of Object.keys(next.owner)) {
+    const a = prev.owner[k], b = next.owner[k], t = T[k];
+    if (b == null || a === b) continue;
+    const district = t && t.type === 'prop' && t.d != null && full(next, b, t.d) && !full(prev, b, t.d);
+    fx.stamp(`.board [data-tile="${k}"]`, district ? 'Đủ khu!' : a == null ? 'Đã mua' : 'Sang tên', district ? 'big' : '');
+    if (district) fx.shake();
+  }
+  next.players.forEach((p, k) => {
+    if (p.out && prev.players[k] && !prev.players[k].out) { fx.stamp(`.players .pl:nth-child(${k + 1})`, 'Phá sản', 'big'); fx.shake(true); fx.play('lose'); }
+  });
+  if (events.some(e => e.type === 'money' && e.to != null && e.amt >= 300)) fx.gold();
 }
 
 /** Nhận tiền thì vui, mất tiền (thuê, thuế, phạt) hoặc vào Tù thì buồn. */
@@ -163,11 +224,11 @@ function commit(seat, action) {
 }
 
 // ---------- ván thử trên máy ----------
-function startLocal(n, dev, map = app.mapId) {
+function startLocal(n, dev, map = app.mapId, xomla = false) {
   const first = (store.get(NAME_KEY) || '').trim() || DEFAULT_NAMES[0];
   const names = [first, ...DEFAULT_NAMES.filter(x => x !== first)].slice(0, n);
   Object.assign(app, { mode: 'local', S: null, review: false, tab: 'land', screen: 'game' });
-  app.truth = createGame(names, { dev, map });
+  app.truth = createGame(names, { dev, map, xomla });
   store.set(SESSION_KEY, { mode: 'local' }, sessionStorage);
   persist(); show(app.truth);
 }
@@ -183,8 +244,55 @@ function resumeLocal() {
 // ---------- chủ phòng ----------
 const seatOfPeer = id => app.seats.findIndex(x => x.peerId === id);
 const freePiece = () => [0, 1, 2, 3, 4, 5].find(k => !app.seats.some(x => x.piece === k));
+const MAX_WATCHERS = 10;
+const cleanName = v => String(v || '').trim().slice(0, 14);
+const watcherNames = () => (app.mode === 'host' ? [...app.watchers.values()] : app.watchers || []);
+// ---------- chat + biểu cảm (P5): không thuộc trạng thái ván, chủ phòng chuyển tiếp cho mọi máy ----------
+const CHAT_MAX = 30, EMOTE_IDS = new Set(V.EMOTES.map(e => e[0]));
+const cleanText = v => String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80);
+/** Chặn gửi dồn: tối đa `n` lần trong `ms` cho mỗi khóa. */
+function allow(key, n, ms) {
+  const now = Date.now(), list = (app.rate.get(key) || []).filter(t => now - t < ms);
+  if (list.length >= n) { app.rate.set(key, list); return false; }
+  list.push(now); app.rate.set(key, list); return true;
+}
+function addChat(m) {
+  if (!m || typeof m.text !== 'string' || typeof m.name !== 'string') return;
+  app.chat.push({ name: m.name.slice(0, 24), text: m.text.slice(0, 80) });
+  while (app.chat.length > CHAT_MAX) app.chat.shift();
+  const log = $('#chat-log');
+  if (log) { log.innerHTML = V.chatLogHtml(app.chat); log.scrollTop = log.scrollHeight; }
+  const tg = $('.social-chat-toggle');
+  if (tg) tg.textContent = V.chatToggleLabel(app.chat);
+}
+function showEmote(m) {
+  if (!m || !EMOTE_IDS.has(m.id) || !Number.isInteger(m.seat) || app.screen !== 'game') return;
+  const name = (V.EMOTES.find(e => e[0] === m.id) || [])[1];
+  pieces.bubble(m.seat, V.emoteSrc(m.id), name);
+}
+/** Chủ phòng: nhận tin chat/biểu cảm của `peerId` (null = chính chủ phòng), kiểm tra rồi gửi cho mọi máy. */
+function relaySocial(peerId, d) {
+  const seat = peerId == null ? 0 : seatOfPeer(peerId);
+  const key = peerId == null ? 'host' : peerId;
+  if (d.t === 'chat') {
+    const text = cleanText(d.text);
+    const name = seat >= 0 ? app.seats[seat].name : app.watchers.has(peerId) ? app.watchers.get(peerId) + ' (xem)' : '';
+    if (!text || !name || !allow('c' + key, 5, 8000)) return;
+    const m = { t: 'chat', name, text };
+    addChat(m); app.net.broadcast(() => m);
+  } else if (d.t === 'emote') {
+    if (seat < 0 || !app.started || !EMOTE_IDS.has(d.id) || !allow('e' + key, 2, 2000)) return;
+    const m = { t: 'emote', seat, id: d.id };
+    showEmote(m); app.net.broadcast(() => m);
+  }
+}
+function sendSocial(d) {
+  if (app.mode === 'host') relaySocial(null, d);
+  else if (app.mode === 'guest' && app.net) app.net.send(d);
+}
+
 function startHost(name, code) {
-  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false });
+  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false, watchers: new Map(), chat: [], rate: new Map(), chatOpen: false });
   store.set(SESSION_KEY, { mode: 'host', room: code, name }, sessionStorage);
   setUrl(code);
   const saved = store.get(roomKey(code)), S = saved && migrate(saved.S);
@@ -198,7 +306,8 @@ function startHost(name, code) {
     app.seats = [{ name, token: Math.random().toString(36).slice(2), peerId: null, online: true, piece: 0 }];
     render();
   }
-  app.net = openHost(code, { onOpen: () => setStatus('phòng đã mở', true), onData: onHostData, onClose: onHostClose, onStatus: s => setStatus(s, s === 'phòng đã mở') });
+  app.net = openHost(code, { onOpen: () => { setStatus('phòng đã mở', true); pushVoice(); }, onData: onHostData, onClose: onHostClose, onStatus: s => setStatus(s, s === 'phòng đã mở') });
+  startVoice();
 }
 function onHostData(peerId, d) {
   if (!d || typeof d !== 'object') return;
@@ -207,10 +316,14 @@ function onHostData(peerId, d) {
     const name = String(d.name || '').trim().slice(0, 14) || 'Khách';
     const tok = String(d.token || '');
     let seat = tok ? app.seats.findIndex(x => x.token === tok) : -1;
-    if (seat < 0 && !app.started) {
-      if (app.seats.length >= 6) { app.net.send(peerId, { t: 'error', code: 'full' }); return; }
+    if (seat < 0 && !app.started && app.seats.length < 6) {
       app.seats.push({ name, token: tok, peerId, online: true, piece: freePiece() });
       seat = app.seats.length - 1;
+    }
+    if (seat < 0) {
+      // P3: phòng đủ người hoặc ván đã bắt đầu → vào xem
+      if (app.watchers.size >= MAX_WATCHERS && !app.watchers.has(peerId)) { app.net.send(peerId, { t: 'error', code: 'full' }); return; }
+      app.watchers.set(peerId, name);
     }
     if (seat >= 0) {
       Object.assign(app.seats[seat], { peerId, online: true });
@@ -223,9 +336,18 @@ function onHostData(peerId, d) {
   } else if (d.t === 'piece') {
     const seat = seatOfPeer(peerId);
     if (seat > 0) choosePiece(seat, d.piece);
+  } else if (d.t === 'chat' || d.t === 'emote') {
+    relaySocial(peerId, d);
+  } else if (d.t === 'mic') {
+    const seat = seatOfPeer(peerId);
+    if (seat > 0) { app.seats[seat].mic = !!d.on; pushVoice(); render(); }
+  } else if (d.t === 'name') {
+    // P4: đổi tên trong sảnh
+    const seat = seatOfPeer(peerId), name = cleanName(d.name);
+    if (seat > 0 && !app.started && name) { app.seats[seat].name = name; broadcastLobby(); render(); }
   } else if (d.t === 'act' && d.action && typeof d.action === 'object') {
     const seat = seatOfPeer(peerId), a = d.action;
-    if (seat > 0) commit(seat, { type: String(a.type), i: Number.isInteger(a.i) ? a.i : undefined, bet: Number.isInteger(a.bet) ? a.bet : undefined, pick: a.pick === 'even' || a.pick === 'odd' ? a.pick : undefined });
+    if (seat > 0) commit(seat, { type: String(a.type), i: Number.isInteger(a.i) ? a.i : undefined, bet: Number.isInteger(a.bet) ? a.bet : undefined, pick: a.pick === 'even' || a.pick === 'odd' ? a.pick : undefined, n: Number.isInteger(a.n) ? a.n : undefined });
   }
 }
 function choosePiece(seat, piece) {
@@ -236,7 +358,7 @@ function choosePiece(seat, piece) {
 }
 function onHostClose(peerId) {
   const seat = seatOfPeer(peerId);
-  if (seat < 0) return;
+  if (seat < 0) { if (app.watchers.delete(peerId)) { broadcastLobby(); render(); } return; }
   if (!app.started) app.seats.splice(seat, 1);
   else {
     app.seats[seat].online = false;
@@ -248,11 +370,15 @@ function onHostClose(peerId) {
 function broadcastLobby() {
   if (app.mode !== 'host') return;
   const seats = app.seats.map(x => ({ name: x.name, online: x.online, piece: x.piece }));
-  app.net.broadcast(id => ({ t: 'lobby', seats, you: seatOfPeer(id), started: app.started, map: app.mapId }));
+  const watchers = watcherNames();
+  app.net.broadcast(id => ({ t: 'lobby', seats, you: seatOfPeer(id), started: app.started, map: app.mapId, watchers }));
+  pushVoice();
 }
 function broadcastState(events) {
   if (app.mode !== 'host' || !app.net || !app.truth) return;
-  app.net.broadcast(id => ({ t: 'state', S: app.truth, events, you: seatOfPeer(id) }));
+  // P9: mỗi máy chỉ nhận phần mình được thấy
+  app.net.broadcast(id => { const you = seatOfPeer(id); return { t: 'state', S: viewFor(app.truth, you), events, you }; });
+  pushVoice();
 }
 function startOnlineGame() {
   if (app.mode !== 'host' || app.seats.length < 2) return;
@@ -265,25 +391,43 @@ function startOnlineGame() {
 // ---------- khách ----------
 function startGuest(name, code) {
   const ses = store.get(SESSION_KEY, sessionStorage);
-  const token = (ses && ses.mode === 'guest' && ses.room === code && ses.token) || Math.random().toString(36).slice(2) + Date.now().toString(36);
-  Object.assign(app, { mode: 'guest', room: code, name, token, seats: [], started: false, screen: 'lobby', truth: null, S: null, review: false });
+  const token = (ses && ses.mode === 'guest' && ses.room === code && ses.token) || store.get(guestKey(code)) || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  store.set(guestKey(code), token);
+  Object.assign(app, { mode: 'guest', room: code, name, token, seats: [], started: false, screen: 'lobby', truth: null, S: null, review: false, chat: [], chatOpen: false });
   store.set(SESSION_KEY, { mode: 'guest', room: code, name, token }, sessionStorage);
   setUrl(code);
   render();
-  app.net = joinHost(code, { t: 'hello', name, token }, { onData: onGuestData, onStatus: s => setStatus(s, s === 'đã vào phòng') });
+  app.hello = { t: 'hello', name, token }; // giữ tham chiếu: đổi tên trong sảnh thì lần nối lại gửi tên mới
+  app.net = joinHost(code, app.hello, { onData: onGuestData, onStatus: s => setStatus(s, s === 'đã vào phòng') });
+  startVoice();
 }
 function onGuestData(d) {
-  if (!d || typeof d !== 'object') return;
+  if (!d || typeof d !== 'object' || app.mode !== 'guest' || !app.net) return; // đã rời phòng: tin đến muộn thì bỏ
   if (d.t === 'lobby') {
-    app.seats = d.seats; app.me = d.you; app.started = d.started;
+    app.seats = d.seats; app.me = d.you; app.started = d.started; app.watchers = Array.isArray(d.watchers) ? d.watchers.map(String) : [];
     if (MAPS[d.map]) app.lobbyMap = d.map;
     if (!app.started) { app.screen = 'lobby'; render(); }
   } else if (d.t === 'state') {
     app.truth = d.S; app.me = d.you; app.started = true;
     if (app.screen !== 'game') { app.screen = 'game'; app.S = null; }
     show(d.S, d.events || []);
+  } else if (d.t === 'voice') {
+    if (app.voice) app.voice.set(d.list);
+    app.voiceList = Array.isArray(d.list) ? d.list : [];
+  } else if (d.t === 'chat') {
+    addChat(d);
+  } else if (d.t === 'emote') {
+    showEmote(d);
+  } else if (d.t === 'kicked') {
+    // P4: chủ phòng mời ra. Bỏ mã ghế để lần sau vào lại là người mới.
+    dropNet();
+    app.net = null;
+    store.del(SESSION_KEY, sessionStorage); store.del(guestKey(app.room));
+    app.screen = 'error';
+    app.error = { kicker: 'Đã rời phòng', title: `Chủ phòng đã mời bạn ra khỏi phòng ${app.room}.`, text: 'Bạn có thể vào lại bằng link phòng nếu chủ phòng đồng ý, hoặc mở phòng mới.', primary: ['home', 'Về trang đầu'] };
+    render();
   } else if (d.t === 'error') {
-    if (app.net) app.net.destroy();
+    dropNet();
     app.net = null;
     app.screen = 'error';
     app.error = d.code === 'version'
@@ -294,9 +438,42 @@ function onGuestData(d) {
   }
 }
 
+// ---------- mic (P8) ----------
+function startVoice() {
+  app.voice = createVoice(app.net, {
+    mySeat: () => app.me,
+    onSpeaking: () => paintSpeaking(),
+    onError: text => { app.micMsg = text; render(); },
+  });
+  app.micMsg = '';
+}
+/** Chủ phòng: danh sách người đang ngồi (peer id + ghế + mic) cho mọi máy tự gọi nhau. */
+function pushVoice() {
+  if (app.mode !== 'host' || !app.net || !app.voice) return;
+  const list = app.seats.map((x, k) => ({ id: k === 0 ? app.net.id() : x.online !== false ? x.peerId : null, seat: k, mic: !!x.mic })).filter(x => x.id);
+  app.voice.set(list);
+  app.net.broadcast(() => ({ t: 'voice', list }));
+}
+function paintSpeaking() {
+  if (!app.voice) return;
+  document.querySelectorAll('.players .pl').forEach((el, k) => el.classList.toggle('social-speaking', app.voice.speaking(k)));
+}
+async function toggleMic() {
+  if (!app.voice || app.me < 0) return;
+  app.micMsg = '';
+  const on = await app.voice.toggle();
+  if (app.mode === 'host') { app.seats[0].mic = on; pushVoice(); } else if (app.net) app.net.send({ t: 'mic', on });
+  render();
+}
+function dropNet() {
+  if (app.voice) app.voice.destroy();
+  app.voice = null;
+  if (app.net) app.net.destroy();
+}
+
 // ---------- rời / về trang đầu ----------
 function goHome() {
-  if (app.net) app.net.destroy();
+  dropNet();
   store.del(SESSION_KEY, sessionStorage);
   Object.assign(app, { mode: null, screen: 'home', truth: null, S: null, net: null, room: '', status: '', started: false, seats: [], me: -1, viewOverride: null, pos: null, animating: false, modal: null, review: false });
   app.queue = Promise.resolve();
@@ -320,7 +497,8 @@ function renderHome(root) {
   const urlCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   const local = store.get(LOCAL_KEY);
   const draft = app.homeDraft || {};
-  root.innerHTML = V.homeHtml({ name: draft.name ?? store.get(NAME_KEY) ?? '', code: draft.code ?? urlCode, online: peerAvailable(), hasLocalSave: !!(local && local.S && local.S.winner == null), devDefault: isLocalhost || params.has('dev'), version: APP_VERSION, mapId: app.mapId });
+  const hostSave = peerAvailable() ? lastHostRoom() : null;
+  root.innerHTML = V.homeHtml({ name: draft.name ?? store.get(NAME_KEY) ?? '', code: draft.code ?? urlCode, online: peerAvailable(), hasLocalSave: !!(local && local.S && local.S.winner == null), devDefault: isLocalhost || params.has('dev'), version: APP_VERSION, mapId: app.mapId, xomla: !!store.get(XL_KEY), hostSave });
   $('#count').querySelectorAll('button').forEach(b => { const on = +b.dataset.n === app.homeCount; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const getName = () => {
     const v = $('#nm').value.trim().slice(0, 14);
@@ -341,14 +519,15 @@ function renderHome(root) {
     app.homeCount = +b.dataset.n;
     $('#count').querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
   };
-  on('#local', () => { const v = $('#nm').value.trim(); if (v) store.set(NAME_KEY, v.slice(0, 14)); app.homeDraft = null; startLocal(app.homeCount, $('#devchk').checked); });
+  on('#local', () => { const v = $('#nm').value.trim(); if (v) store.set(NAME_KEY, v.slice(0, 14)); app.homeDraft = null; store.set(XL_KEY, $('#xlchk').checked); startLocal(app.homeCount, $('#devchk').checked, app.mapId, $('#xlchk').checked); });
+  on('#resume-host', () => { app.homeDraft = null; startHost($('#nm').value.trim().slice(0, 14) || hostSave.name || 'Chủ phòng', hostSave.code); });
   on('#resume-local', () => { app.homeDraft = null; if (!resumeLocal()) $('#err').textContent = 'không mở được ván thử đã lưu'; });
 }
 function renderLobby(root) {
   const url = roomUrl(app.room), isHost = app.mode === 'host';
   const seats = app.seats.map(x => ({ ...x, piece: x.piece ?? 0 }));
-  root.innerHTML = V.lobbyHtml({ room: app.room, url, seats, me: app.me, isHost, canStart: isHost && app.seats.length >= 2 && app.net && app.net.isOpen(), status: app.status || 'đang kết nối…', statusOk: app.statusOk, mapId: isHost ? app.mapId : app.lobbyMap || DEFAULT_MAP });
-  $('#copy').onclick = () => {
+  root.innerHTML = V.lobbyHtml({ watchers: watcherNames(), room: app.room, url, seats, me: app.me, isHost, canStart: isHost && app.seats.length >= 2 && app.net && app.net.isOpen(), status: app.status || 'đang kết nối…', statusOk: app.statusOk, mapId: isHost ? app.mapId : app.lobbyMap || DEFAULT_MAP });
+  if ($('#copy')) $('#copy').onclick = () => {
     $('#roomlink').select();
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(() => document.execCommand('copy'));
     $('#copy').textContent = 'Đã chép';
@@ -356,6 +535,13 @@ function renderLobby(root) {
 }
 
 // ---------- sự kiện ----------
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'chat-form') return;
+  e.preventDefault();
+  const inp = $('#chat-msg'), text = cleanText(inp.value);
+  if (text) sendSocial({ t: 'chat', text });
+  inp.value = '';
+});
 document.addEventListener('click', e => {
   const tile = e.target.closest('[data-tile]');
   if (tile && app.S && app.screen === 'game') { ctx(); app.viewOverride = { kind: 'tile', i: +tile.dataset.tile }; render(); return; }
@@ -367,6 +553,8 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'modal-ok': { const f = app.modal && app.modal.onOk; closeModal(); if (f) f(); return; }
     case 'modal-cancel': return closeModal();
+    case 'sound': fx.setSound(!fx.sound); return render();
+    case 'mic': return toggleMic();
     case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M) }); }
     case 'map':
       if (!MAPS[arg]) return;
@@ -380,6 +568,26 @@ document.addEventListener('click', e => {
     case 'review': app.review = true; return render();
     case 'review-end': app.review = false; return render();
     case 'start': return startOnlineGame();
+    case 'emote': return sendSocial({ t: 'emote', id: String(arg) });
+    case 'chat-toggle': app.chatOpen = !app.chatOpen; return render();
+    case 'kick': {
+      if (app.mode !== 'host' || app.started || !(arg > 0) || !app.seats[arg]) return;
+      const x = app.seats[arg];
+      return ask({ strip: 'Sảnh chờ', kicker: 'Mời ra khỏi phòng?', title: `Mời ${x.name} ra?`, text: 'Người này sẽ thấy thông báo và về trang đầu. Họ vẫn vào lại được bằng link phòng.', ok: 'Mời ra', danger: true, cancel: 'Thôi', onOk: () => {
+        const k = app.seats.indexOf(x);
+        if (k <= 0 || app.started) return;
+        if (x.peerId) app.net.send(x.peerId, { t: 'kicked' });
+        app.seats.splice(k, 1); broadcastLobby(); render();
+      } });
+    }
+    case 'rename': {
+      const v = cleanName($('#rename') && $('#rename').value);
+      if (!v || app.started) return;
+      store.set(NAME_KEY, v);
+      if (app.mode === 'host') { app.seats[0].name = v; app.name = v; store.set(SESSION_KEY, { mode: 'host', room: app.room, name: v }, sessionStorage); broadcastLobby(); return render(); }
+      if (app.net) { app.name = v; if (app.hello) app.hello.name = v; store.set(SESSION_KEY, { mode: 'guest', room: app.room, name: v, token: app.token }, sessionStorage); app.net.send({ t: 'name', name: v }); }
+      return;
+    }
     case 'piece':
       if (app.mode === 'host') choosePiece(0, arg);
       else if (app.net) app.net.send({ t: 'piece', piece: arg });
@@ -393,7 +601,7 @@ document.addEventListener('click', e => {
       return ask({ strip: 'Người chơi rớt mạng', kicker: `Chờ ${p.name} hay đi tiếp?`, title: `Cho ${p.name} rời ván?`, text: 'Đất trả về phố, mọi người chơi tiếp.', ok: `Cho ${p.name} rời ván`, danger: true, cancel: 'Chờ thêm', onOk: () => commit(app.truth.turn, { type: 'forfeit' }) });
     }
     case 'bankrupt':
-      return ask({ strip: 'Phá sản', kicker: 'Hết cách rồi?', title: 'Phá sản và rời ván?', text: 'Đất của bạn chuyển cho người bạn đang nợ (hoặc trả về phố). Bạn vẫn xem tiếp được.', ok: 'Phá sản', danger: true, cancel: 'Thử xoay xở tiếp', onOk: () => act({ type: 'bankrupt' }) });
+      return ask({ strip: 'Phá sản', kicker: 'Hết cách rồi?', title: 'Phá sản và rời ván?', text: app.truth && app.truth.xl ? 'Đất của bạn chuyển cho người bạn đang nợ (hoặc trả về phố), nợ được xóa. Bạn vẫn chơi tới hết ván nhưng chỉ nhận nửa lương và không mua đất được.' : 'Đất của bạn chuyển cho người bạn đang nợ (hoặc trả về phố). Bạn vẫn xem tiếp được.', ok: app.truth && app.truth.xl ? 'Đi làm thuê' : 'Phá sản', danger: true, cancel: 'Thử xoay xở tiếp', onOk: () => act({ type: 'bankrupt' }) });
     case 'dev-roll': return act({ type: 'roll', dice: [+$('#dv1').value, +$('#dv2').value] });
     case 'dev-money': return act({ type: 'debug', op: 'money', n: arg });
     case 'dev-goto': return act({ type: 'debug', op: 'goto', i: arg });
@@ -401,6 +609,7 @@ document.addEventListener('click', e => {
     case 'dev-own-district': { const T = mapOf(app.truth).tiles; groupOf(T, T[arg].d).forEach(i => act({ type: 'debug', op: 'own', i })); return; }
     case 'dev-card': { const [deck, id] = $('#dvc').value.split(':'); return act({ type: 'debug', op: 'card', deck, id: +id }); }
     case 'fly': case 'downgrade': return act({ type: a, i: arg });
+    case 'move': return act({ type: 'move', n: arg });
     case 'gamble': return act({ type: 'gamble', bet: +$('#bet').value, pick: arg });
     case 'build': case 'sell': case 'mort': case 'unmort': return act({ type: a, i: arg });
     default: return act({ type: a });
@@ -427,7 +636,7 @@ const ses = store.get(SESSION_KEY, sessionStorage);
 if (ses && ses.mode === 'host' && peerAvailable()) startHost(ses.name, ses.room);
 else if (ses && ses.mode === 'guest' && peerAvailable()) startGuest(ses.name, ses.room);
 else if (ses && ses.mode === 'local' && resumeLocal()) { /* đã mở lại ván thử */ }
-else if (params.has('local')) startLocal(Math.min(6, Math.max(2, +params.get('local') || 3)), isLocalhost || params.has('dev'));
+else if (params.has('local')) startLocal(Math.min(6, Math.max(2, +params.get('local') || 3)), isLocalhost || params.has('dev'), app.mapId, params.has('xomla'));
 else render();
 
 addEventListener('resize', syncPieces);

@@ -25,7 +25,7 @@ export function createPieces({ pieceSvg, sprite }) {
     const q = s && s.getBoundingClientRect();
     return {
       x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
-      spot: q && { x: q.left + scrollX, y: q.top + scrollY, w: q.width, corner: t.classList.contains('corner') },
+      spot: q && { x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, corner: t.classList.contains('corner') },
     };
   }
 
@@ -37,30 +37,22 @@ export function createPieces({ pieceSvg, sprite }) {
     return pixel ? Math.max(16, Math.min(32, Math.floor(m * 0.42 / 8) * 8)) : Math.max(12, Math.min(20, Math.round(m * 0.32)));
   }
 
-  /** Tọa độ góc trái-trên của quân `seat` khi đứng ở ô i, xếp lưới 3×2 cạnh các quân cùng ô. */
-  function slot(i, seat, pos, players, size) {
+  /** Chỗ đứng {x, y, k} của quân `seat` ở ô i (k: hệ số co), xếp cùng các quân khác trong ô. */
+  function slot(i, seat, pos, players, size, pixel) {
     const b = box(i);
     if (!b) return null;
     const here = players.map((p, k) => k).filter(k => !players[k].out && pos[k] === i);
     if (!here.includes(seat)) here.push(seat);
-    const n = here.length, idx = here.indexOf(seat), gap = 2, step = size + gap;
     const sp = b.spot;
-    // Kiểu cũ: quân xếp hàng từ trái sang trong dải .pieces ở mép trên ô (góc: mép dưới).
-    if (sp && sp.w >= size * 2) {
-      const per = Math.max(1, Math.floor((sp.w + gap) / step));
-      const c = idx % per, r = Math.floor(idx / per), rows = Math.ceil(n / per);
-      const y0 = sp.corner ? sp.y - rows * step + gap : sp.y;
-      return { x: Math.round(sp.x + c * step), y: Math.round(y0 + r * step) };
-    }
-    // Ô hẹp (điện thoại): lưới 3×2 ở giữa ô.
-    const cols = Math.min(n, 3), rows = Math.ceil(n / 3);
-    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    const c = idx % 3, r = Math.floor(idx / 3);
-    const rowCols = r === rows - 1 ? n - r * 3 : cols;
-    return {
-      x: Math.round(cx - (rowCols * size + (rowCols - 1) * gap) / 2 + c * step),
-      y: Math.round(cy - (rows * size + (rows - 1) * gap) / 2 + r * step),
-    };
+    // Vùng cho quân: dải .pieces (U7). Góc: dải cao 0 ở mép dưới, quân xếp lên trên tới nửa ô.
+    let area = sp
+      ? (sp.corner && sp.h < size ? { x: sp.x, y: sp.y + sp.h - b.h * 0.45, w: sp.w, h: b.h * 0.45, bottom: true } : { ...sp, bottom: sp.corner })
+      : { x: b.x, y: b.y, w: b.w, h: b.h };
+    // Dải có thể tràn ra ngoài ô (ô cạnh dọc thấp hơn dải): chỉ dùng phần nằm trong ô.
+    area = clipTo(area, b);
+    const min = pixel ? 16 : 10;
+    if (area.h < min) area = { ...area, y: b.y + b.h - min - 2, h: min, bottom: true };
+    return layoutSlots(here.length, area, size, pixel)[here.indexOf(seat)];
   }
 
   function ensure(seat, piece, size) {
@@ -96,20 +88,22 @@ export function createPieces({ pieceSvg, sprite }) {
     if (flip != null) o.sp.style.setProperty('--flip', flip ? -1 : 1);
   }
 
-  const place = (el, p) => { el.style.transform = `translate(${p.x}px, ${p.y}px)`; };
+  const tf = p => `translate(${p.x}px, ${p.y}px) scale(${p.k ?? 1})`;
+  const place = (el, p) => { el.style.transform = tf(p); };
 
   /** Đặt mọi quân đúng chỗ, không hoạt ảnh. Gọi sau mỗi render() và khi đổi kích thước. */
   function sync(S, pos) {
     const onBoard = S && document.querySelector('.board');
     layer.hidden = !onBoard;
     if (!onBoard) return;
-    const size = pieceSize(!!(sprite && sprite().list.length));
+    const pixel = !!(sprite && sprite().list.length);
+    const size = pieceSize(pixel);
     const at = pos || S.players.map(p => p.pos);
     S.players.forEach((p, k) => {
       const o = ensure(k, p.piece, size);
       o.el.hidden = !!p.out;
       if (o.anim) return; // đang chạy hoạt ảnh: để yên
-      const s = slot(at[k], k, at, S.players, size);
+      const s = slot(at[k], k, at, S.players, size, !!o.sp);
       if (s) place(o.el, s);
     });
     for (const [k, o] of els) if (k >= S.players.length) { o.el.remove(); els.delete(k); }
@@ -119,9 +113,9 @@ export function createPieces({ pieceSvg, sprite }) {
   async function walk(S, pos, seat, path, stepMs) {
     const o = els.get(seat);
     if (!o || !path.length || !document.querySelector('.board')) return;
-    const size = o.size, at = pos.slice();
-    const pts = [slot(at[seat], seat, at, S.players, size)];
-    for (const i of path) { at[seat] = i; pts.push(slot(i, seat, at, S.players, size)); }
+    const size = o.size, at = pos.slice(), px = !!o.sp;
+    const pts = [slot(at[seat], seat, at, S.players, size, px)];
+    for (const i of path) { at[seat] = i; pts.push(slot(i, seat, at, S.players, size, px)); }
     if (pts.some(p => !p)) return;
     const end = pts[pts.length - 1];
     if (reduced()) { place(o.el, end); return; }
@@ -140,10 +134,10 @@ export function createPieces({ pieceSvg, sprite }) {
       pose(o, 'walk', !!r.face);
       for (let s = r.from; s < r.to; s++) {
         const a = pts[s], b = pts[s + 1], k = s - r.from;
-        frames.push({ offset: k / n, transform: `translate(${a.x}px, ${a.y}px)`, easing: 'ease-out' });
-        frames.push({ offset: (k + 0.5) / n, transform: `translate(${(a.x + b.x) / 2}px, ${(a.y + b.y) / 2 - lift}px)`, easing: 'ease-in' });
+        frames.push({ offset: k / n, transform: tf(a), easing: 'ease-out' });
+        frames.push({ offset: (k + 0.5) / n, transform: tf({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift, k: Math.max(a.k, b.k) }), easing: 'ease-in' });
       }
-      frames.push({ offset: 1, transform: `translate(${last.x}px, ${last.y}px)` });
+      frames.push({ offset: 1, transform: tf(last) });
       await run(o, frames, n * stepMs, last);
     }
     pose(o, 'idle');
@@ -163,17 +157,14 @@ export function createPieces({ pieceSvg, sprite }) {
     const o = els.get(seat);
     if (!o || !document.querySelector('.board')) return;
     const at = pos.slice();
-    const a = slot(at[seat], seat, at, S.players, o.size);
+    const px = !!o.sp;
+    const a = slot(at[seat], seat, at, S.players, o.size, px);
     at[seat] = to;
-    const b = slot(to, seat, at, S.players, o.size);
+    const b = slot(to, seat, at, S.players, o.size, px);
     if (!a || !b) return;
     if (reduced()) { place(o.el, b); return; }
-    const mid = `translate(${(a.x + b.x) / 2}px, ${(a.y + b.y) / 2 - o.size * 2}px) scale(1.6)`;
-    await run(o, [
-      { transform: `translate(${a.x}px, ${a.y}px)` },
-      { transform: mid, offset: 0.5 },
-      { transform: `translate(${b.x}px, ${b.y}px)` },
-    ], ms, b);
+    const mid = tf({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - o.size * 2, k: 1.6 });
+    await run(o, [{ transform: tf(a) }, { transform: mid, offset: 0.5 }, { transform: tf(b) }], ms, b);
   }
 
   async function run(o, frames, duration, end) {
@@ -185,9 +176,76 @@ export function createPieces({ pieceSvg, sprite }) {
     o.el.classList.remove('moving');
   }
 
+  /** Bong bóng biểu cảm trên đầu quân `seat` trong 2 giây (P5). */
+  function bubble(seat, src, label) {
+    const o = els.get(seat);
+    if (!o || o.el.hidden) return;
+    const b = document.createElement('span');
+    b.className = 'social-bubble';
+    const img = document.createElement('img');
+    img.src = src; img.alt = label || '';
+    b.append(img);
+    o.el.append(b);
+    setTimeout(() => b.remove(), 2000);
+  }
+
   function clear() { for (const o of els.values()) { clearTimeout(o.emote); o.el.remove(); } els.clear(); layer.hidden = true; }
 
-  return { sync, walk, jump, emote, clear, layer };
+  return { sync, walk, jump, emote, bubble, clear, layer };
+}
+
+/** Phần của vùng `a` nằm trong khung `b` (cả hai dạng {x, y, w, h}). */
+export function clipTo(a, b) {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  return { ...a, x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
+}
+
+/**
+ * Xếp `n` quân cỡ `base` vào vùng `area` {x, y, w, h, bottom?} mà không tràn ra ngoài (P0).
+ * 1. Thử cỡ gốc rồi nhỏ dần (nhân vật pixel: bội của 8, tối thiểu 16; quân hình học: tối thiểu 10)
+ *    tới khi lưới đủ chỗ. Mỗi hàng căn giữa; khối căn giữa dải (`bottom`: bám mép dưới, như ô góc).
+ * 2. Vẫn chật thì giữ cỡ nhỏ nhất và cho quân gối lên nhau theo chiều ngang.
+ * Trả mảng [{x, y, k}] theo thứ tự quân; k = cỡ mới / cỡ gốc (dùng cho scale, gốc biến đổi ở góc trái-trên).
+ */
+export function layoutSlots(n, area, base, pixel) {
+  const gap = 2, out = [];
+  if (n <= 0) return out;
+  const sizes = [];
+  if (pixel) for (let s = base; s >= Math.min(16, base); s -= 8) sizes.push(s);
+  else for (let s = base; s >= Math.min(10, base); s -= 2) sizes.push(s);
+  // dải thấp hơn cỡ nhỏ nhất (theme không có U7): coi như đủ một hàng cỡ nhỏ nhất
+  const W = Math.max(0, area.w), H = Math.max(sizes[sizes.length - 1], area.h);
+  let size = sizes[sizes.length - 1], cols = n, stepX = size + gap, stepY = size + gap;
+  let fit = false;
+  for (const s of sizes) {
+    const c = Math.max(1, Math.min(n, Math.floor((W + gap) / (s + gap))));
+    const rows = Math.ceil(n / c);
+    if (rows * (s + gap) - gap <= H + 1) {
+      size = s; cols = c; stepX = stepY = s + gap; fit = true;
+      break;
+    }
+  }
+  if (!fit) {
+    // Gối lên nhau: số hàng vừa với chiều cao, mỗi hàng dàn đều trong bề ngang.
+    const rowsFit = Math.max(1, Math.min(n, Math.floor((H + gap) / (size + gap))));
+    cols = Math.ceil(n / rowsFit);
+    stepX = cols > 1 ? Math.min(size + gap, Math.max(0, (W - size) / (cols - 1))) : 0;
+    stepY = size + gap;
+  }
+  const rows = Math.ceil(n / cols);
+  const blockH = (rows - 1) * stepY + size;
+  const y0 = area.bottom ? area.y + H - blockH : area.y + (H - blockH) / 2;
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols), c = i % cols;
+    const inRow = r === rows - 1 ? n - r * cols : cols;
+    const rowW = (inRow - 1) * stepX + size;
+    out.push({
+      x: Math.round(area.x + (W - rowW) / 2 + c * stepX),
+      y: Math.round(y0 + r * stepY),
+      k: size / base,
+    });
+  }
+  return out;
 }
 
 /** Đồng hồ FPS nhỏ (bật bằng ?fps) để đo độ mượt khi thử. */

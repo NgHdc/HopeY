@@ -1,0 +1,243 @@
+// Hiệu ứng phản hồi pixel (V2, "juice" kiểu Balatro nhưng là pixel của Phố Giấy):
+// xúc xắc lăn, tiền đếm số + chữ +/− bay lên, con dấu sự kiện, rung khi ra đôi / phá sản,
+// lật thẻ, nền hoa văn pixel trôi chậm đổi màu theo tình thế, âm thanh tổng hợp.
+// Chỉ là lớp trình bày: không đọc hay đổi luật. Phần tử thêm vào nằm ngoài #root
+// (hoặc được gắn lại sau mỗi render) nên render() không phá hiệu ứng.
+// Khi Codex xong U10 (design/themes/juice.css) và Agy xong A10 (assets/ui/fx/), class và sprite ở đây đổi theo.
+
+const SOUND_KEY = 'phogiay-sound';
+const reduce = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = n => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toLocaleString('vi-VN').replace(/\./g, ' ');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* bỏ qua */ } };
+export const diceSrc = n => `../assets/ui/icons/dice-${n}.png`;
+
+export function createFx() {
+  let soundOn = get(SOUND_KEY) !== 'off';
+
+  // ================= ÂM THANH (WebAudio, không cần file) =================
+  let ac = null;
+  function audio() {
+    if (!soundOn) return null;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch { return null; }
+    return ac;
+  }
+  function noise(a, dur) {
+    const b = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * dur)), a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = a.createBufferSource(); s.buffer = b; return s;
+  }
+  function env(a, t, peak, dur) {
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(a.destination); return g;
+  }
+  function tone(a, t, f0, f1, dur, peak, type = 'square') {
+    const o = a.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.connect(env(a, t, peak, dur)); o.start(t); o.stop(t + dur + 0.02);
+  }
+  // âm thanh kiểu máy chơi game cũ (sóng vuông) cho hợp pixel
+  const SOUNDS = {
+    tick(a, t) { tone(a, t, 1600, 1500, 0.025, 0.025); },
+    roll(a, t) {
+      for (let i = 0; i < 9; i++) {
+        const s = noise(a, 0.03), f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 1400; f.Q.value = 2;
+        const at = t + i * 0.065 + Math.random() * 0.02;
+        s.connect(f); f.connect(env(a, at, 0.2, 0.04)); s.start(at);
+      }
+    },
+    land(a, t) { tone(a, t, 330, 220, 0.08, 0.08); },
+    double(a, t) { [523, 659, 784].forEach((f, i) => tone(a, t + i * 0.07, f, f, 0.1, 0.06)); },
+    stamp(a, t) {
+      const s = noise(a, 0.1), f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
+      s.connect(f); f.connect(env(a, t, 0.45, 0.1)); s.start(t);
+      tone(a, t, 160, 70, 0.12, 0.2, 'sine');
+    },
+    coin(a, t) { tone(a, t, 988, 988, 0.06, 0.06); tone(a, t + 0.06, 1319, 1319, 0.22, 0.06); },
+    lose(a, t) { tone(a, t, 392, 196, 0.25, 0.05, 'triangle'); },
+    flip(a, t) { const s = noise(a, 0.06), f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; s.connect(f); f.connect(env(a, t, 0.08, 0.06)); s.start(t); },
+  };
+  function play(name) {
+    const a = audio();
+    if (a && SOUNDS[name]) { try { SOUNDS[name](a, a.currentTime + 0.01); } catch { /* bỏ qua */ } }
+  }
+
+  // ================= NỀN HOA VĂN PIXEL =================
+  // Vẽ ở độ phân giải 1/4 rồi phóng to `pixelated` để thành hoa văn pixel; ~12 hình/giây, dừng khi tab ẩn.
+  const PX = 4;
+  let bg = null, bgMood = 'calm', goldUntil = 0, raf = 0, last = 0, T = 0;
+  const cssVar = (n, d) => (getComputedStyle(document.body).getPropertyValue(n) || '').trim() || d;
+  function rosette(g, cx, cy, R, t, cols) {
+    const rings = [[1, 12, 0.06], [0.78, 16, 0.07], [0.56, 9, 0.1]];
+    g.lineWidth = 1;
+    rings.forEach(([rr, k, amp], i) => {
+      g.strokeStyle = cols[i % cols.length];
+      g.beginPath();
+      for (let a = 0; a <= Math.PI * 2 + 0.05; a += 0.05) {
+        const r = R * rr * (1 + amp * Math.sin(k * a + t * (i % 2 ? 1 : -1)));
+        const x = Math.round(cx + r * Math.cos(a)), y = Math.round(cy + r * Math.sin(a));
+        if (a === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    });
+  }
+  function paintBg() {
+    if (!bg) return;
+    const w = Math.ceil(innerWidth / PX), h = Math.ceil(innerHeight / PX), g = bg.getContext('2d');
+    if (bg.width !== w || bg.height !== h) { bg.width = w; bg.height = h; }
+    g.clearRect(0, 0, w, h);
+    g.imageSmoothingEnabled = false;
+    const mood = Date.now() < goldUntil ? 'gold' : bgMood;
+    const cols = mood === 'gold' ? [cssVar('--accent-2', '#F5B71A'), cssVar('--accent', '#C93420')]
+      : mood === 'danger' ? [cssVar('--bad', '#C42838'), cssVar('--accent', '#C93420')]
+      : [cssVar('--station', '#344678'), cssVar('--accent', '#C93420')];
+    g.globalAlpha = mood === 'calm' ? 0.14 : 0.3;
+    const R = Math.max(w, h) * 0.42;
+    rosette(g, 0, 0, R, T, cols);
+    rosette(g, w, h, R * 1.1, -T * 0.8, cols);
+    g.globalAlpha = 1;
+  }
+  function loop(ts) {
+    raf = requestAnimationFrame(loop);
+    if (document.hidden || ts - last < 83) return;
+    last = ts; T += 0.015; paintBg();
+  }
+  function syncBg(inGame) {
+    if (inGame && !bg) {
+      bg = document.createElement('canvas'); bg.id = 'fx-bg'; bg.setAttribute('aria-hidden', 'true');
+      document.body.prepend(bg);
+      if (reduce()) paintBg(); else raf = requestAnimationFrame(loop);
+    } else if (!inGame && bg) { cancelAnimationFrame(raf); bg.remove(); bg = null; }
+  }
+  function mood(S) {
+    const p = S && S.players[S.turn];
+    const next = p && p.money < 0 ? 'danger' : 'calm';
+    if (next !== bgMood) { bgMood = next; if (reduce()) paintBg(); }
+  }
+
+  // ================= CHỮ BAY, RUNG, CON DẤU =================
+  /** Chữ nổi lên từ phần tử `el` rồi mờ dần (vd "+200", "ĐÔI!"). */
+  function pop(el, text, cls = '') {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    const s = document.createElement('div');
+    s.className = `fx-pop ${cls}`; s.textContent = text; s.setAttribute('aria-hidden', 'true');
+    s.style.left = `${r.left + r.width / 2}px`; s.style.top = `${r.top + r.height / 2}px`;
+    document.body.append(s);
+    setTimeout(() => s.remove(), 1100);
+  }
+  function shake(strong = false) {
+    if (reduce()) return;
+    const el = document.querySelector('.board-sec');
+    if (!el) return;
+    el.classList.remove('fx-shake', 'fx-shake-big'); void el.offsetWidth;
+    el.classList.add(strong ? 'fx-shake-big' : 'fx-shake');
+    setTimeout(() => el.classList.remove('fx-shake', 'fx-shake-big'), 420);
+  }
+  function stamp(sel, text, cls = '') {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const s = document.createElement('div');
+    s.className = `fx-stamp ${cls}`; s.textContent = text; s.setAttribute('aria-hidden', 'true');
+    s.style.left = `${r.left + r.width / 2}px`; s.style.top = `${r.top + r.height / 2}px`;
+    document.body.append(s);
+    setTimeout(() => play('stamp'), reduce() ? 0 : 140);
+    setTimeout(() => s.remove(), 1600);
+  }
+  function gold() { goldUntil = Date.now() + 1500; play('coin'); if (reduce()) paintBg(); }
+
+  // ================= XÚC XẮC LĂN =================
+  /** Lắc hai viên xúc xắc pixel đang hiện ở giữa bàn rồi dừng ở `dice`. Ra đôi thì rung + "ĐÔI!". */
+  async function roll(dice) {
+    const els = [...document.querySelectorAll('.center .dice-row .die')];
+    const row = document.querySelector('.center .dice-row');
+    if (els.length < 2 || reduce()) { if (dice[0] === dice[1]) play('double'); return; }
+    play('roll');
+    els.forEach(e => e.classList.add('fx-tumble'));
+    for (let i = 0; i < 8; i++) {
+      els.forEach(e => { e.src = diceSrc(1 + Math.floor(Math.random() * 6)); });
+      await wait(70);
+    }
+    els.forEach((e, k) => { e.src = diceSrc(dice[k]); e.classList.remove('fx-tumble'); e.classList.add('fx-land'); });
+    play('land');
+    if (dice[0] === dice[1]) { shake(); pop(row, 'ĐÔI!', 'big'); play('double'); }
+    await wait(220);
+  }
+
+  // ================= TIỀN ĐẾM SỐ =================
+  const M = { shown: [], target: [], from: [], t0: [], raf: 0, lastTick: 0 };
+  const DUR = 600;
+  const moneyEl = k => document.querySelector(`.players .pl:nth-child(${k + 1}) .money`);
+  function paintMoney() {
+    for (let k = 0; k < M.target.length; k++) {
+      const m = moneyEl(k);
+      if (!m) continue;
+      m.textContent = fmt(M.shown[k]);
+      const moving = M.shown[k] !== M.target[k];
+      m.classList.toggle('fx-up', moving && M.target[k] > M.from[k]);
+      m.classList.toggle('fx-down', moving && M.target[k] < M.from[k]);
+      m.classList.toggle('neg', M.shown[k] < 0);
+    }
+  }
+  function moneyLoop(ts) {
+    let busy = false;
+    for (let k = 0; k < M.target.length; k++) {
+      if (M.shown[k] === M.target[k]) continue;
+      const p = Math.min(1, (ts - M.t0[k]) / DUR), e = 1 - Math.pow(1 - p, 3);
+      M.shown[k] = p >= 1 ? M.target[k] : M.from[k] + (M.target[k] - M.from[k]) * e;
+      busy = true;
+    }
+    paintMoney();
+    if (busy && ts - M.lastTick > 70) { M.lastTick = ts; play('tick'); }
+    M.raf = busy ? requestAnimationFrame(moneyLoop) : 0;
+  }
+  function money(S) {
+    if (!S) { M.target = []; M.shown = []; return; }
+    if (S.players.length !== M.target.length) { M.target = S.players.map(p => p.money); M.shown = [...M.target]; M.from = [...M.target]; return; }
+    const now = performance.now();
+    S.players.forEach((p, k) => {
+      if (p.money === M.target[k]) return;
+      const d = p.money - M.target[k];
+      if (reduce()) { M.shown[k] = M.target[k] = M.from[k] = p.money; return; }
+      M.from[k] = M.shown[k]; M.target[k] = p.money; M.t0[k] = now;
+      const el = moneyEl(k);
+      pop(el, (d > 0 ? '+' : '−') + fmt(Math.abs(d)), d > 0 ? 'up' : 'down');
+      if (el) { el.classList.remove('fx-bump'); void el.offsetWidth; el.classList.add('fx-bump'); }
+    });
+    paintMoney();
+    if (!M.raf && M.shown.some((v, k) => v !== M.target[k])) M.raf = requestAnimationFrame(moneyLoop);
+  }
+
+  // ================= LẬT THẺ =================
+  let cardKey = null, cardDone = true;
+  function armCard(key) { cardKey = key; cardDone = false; }
+  function flipCard() {
+    if (cardDone) return;
+    const c = document.querySelector('.center .card.ev');
+    if (!c) return;
+    cardDone = true;
+    if (reduce()) return;
+    c.classList.add('fx-flip'); play('flip');
+  }
+
+  /** Gọi sau mỗi render. `S` = ván đang hiện (null nếu không ở màn chơi). */
+  function after(S) {
+    syncBg(!!S);
+    mood(S);
+    money(S);
+    if (S) flipCard();
+  }
+
+  return {
+    get sound() { return soundOn; },
+    setSound(v) { soundOn = !!v; put(SOUND_KEY, soundOn ? 'on' : 'off'); if (soundOn) audio(); },
+    roll, money, stamp, pop, shake, gold, armCard, after, play,
+  };
+}

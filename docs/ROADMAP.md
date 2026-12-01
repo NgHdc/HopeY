@@ -18,10 +18,11 @@
 | 0.5.0 | Dải đất | Nhiều map, map Việt Nam, bộ thẻ Vận mệnh, cơ chế ẩn Thanh Hóa | ✅ phát hành 2026-11-28 |
 | 0.5.x | Luật đầy đủ | Trao đổi, đấu giá, tùy chỉnh luật | |
 | 0.6.0 | Pixel | Giao diện pixel theo map, bản đồ vùng đất, nhân vật biết đi, quân trượt mượt | ✅ phát hành 2026-11-28 |
-| 0.7.0 | Phòng bền | Kết nối ổn định, chuyển chủ phòng, chat, khán giả | |
-| 0.8.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
-| 0.9.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
-| 0.10.0 | Beta | Cân bằng, chơi thử với người thật, sửa lỗi | |
+| 0.7.0 | Phòng bền | Kết nối ổn định, chat + mic, mỗi máy chỉ thấy phần của mình, khán giả | ✅ phát hành 2026-12-01 (TURN chờ khóa, chuyển chủ phòng hoãn) |
+| 0.8.0 | Xóm lạ | Chế độ mới: bàn cờ ẩn (sương mù), trò chơi hội làng, lệ làng, thắng bằng uy tín sau 12 vòng | 🔨 phần luật làm song song |
+| 0.9.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
+| 0.10.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
+| 0.11.0 | Beta | Cân bằng, chơi thử với người thật, sửa lỗi | |
 | 1.0.0 | Phát hành | Trang giới thiệu, hướng dẫn, bản in giấy (print & play) | |
 
 Thứ tự này có chủ đích: **làm nền móng (0.3) trước khi thiết kế lại (0.4)**. Có test, có bản lưu từng phiên bản và có rollback thì việc đập đi làm lại UI mới an toàn.
@@ -150,21 +151,63 @@ Kế hoạch art: `docs/ART_PIPELINE.md`. Hoạt ảnh: `docs/HOSTING.md` mục 
 
 ---
 
-## 0.7.0 — Phòng bền
+## Đánh giá lại kế hoạch (2026-11-28, chiều)
 
-- [ ] **TURN server** dự phòng (cho mạng chặn WebRTC), cấu hình được.
-- [ ] **Chuyển chủ phòng**: chủ phòng rời → máy khác nhận trạng thái và làm chủ.
-- [ ] **Khán giả**: người đến sau xem ván, không chơi.
-- [ ] **Chat** ngắn + **biểu cảm** (vẫy tay, cười, "đắt quá!").
-- [ ] **Kiểm tra trạng thái**: chủ phòng gửi mã băm trạng thái; khách lệch thì xin lại bản đầy đủ.
-- [ ] **Chọn quân cờ** trong sảnh; **đá người** khỏi sảnh.
-- [ ] Thông báo rõ: đang nối lại, chủ phòng vắng, phòng đã đóng.
+Kế hoạch 0.7.0 ban đầu được viết **trước** khi có chế độ Xóm lạ. Xem lại thì có 5 điểm cần đổi:
+1. **Chuyển chủ phòng (P2) dễ thành việc bỏ đi.** Xóm lạ muốn mở cho người lạ thì phải chuyển máy chủ phòng lên Cloudflare (Giai đoạn B). Khi đó máy chủ không bao giờ "rời phòng", và toàn bộ code chuyển chủ phòng P2P thành thừa. P2 lại là việc khó nhất. → **Hoãn P2**, chờ quyết định Giai đoạn B. Thay bằng việc nhỏ: chủ phòng tải lại trang thì mở lại đúng ván (đã lưu sẵn), khách tự nối lại.
+2. **Thiếu hẳn việc "mỗi máy chỉ nhận phần được thấy"**, dù Xóm lạ cần nó. → thêm **P9**, làm chung đợt đổi định dạng tin nhắn với P1 và chat.
+3. **Phần luật của Xóm lạ không cần chờ mạng.** Đó là code luật thuần (`rules.js`), test và bot giả lập, chơi thử được ngay ở chế độ một máy. → **Làm song song từ bây giờ** (X1–X3), không đợi 0.7.0 phát hành.
+4. **Codex và Agy đang có việc không phục vụ hướng mới:** dọn lab (U5), địa danh trên thẻ đất (U8). → Đổi sang **giao diện và art cho Xóm lạ**. Địa danh giữ lại nhưng đổi vai trò: hình hiện ra **lúc mở ô trong sương**, đó là phần thưởng của việc khám phá.
+5. **Chơi một máy không giấu được lựa chọn kín** (đấu giá kín, đoán giá chợ). → cần màn hình **"chuyền máy"**: che màn hình, gọi tên người tiếp theo chọn.
 
-**Xong khi:** chơi ván 6 người qua 4G + wifi khác nhau 45 phút không mất ván; chủ phòng tắt trình duyệt giữa ván thì ván vẫn tiếp tục.
+Rủi ro lớn nhất vẫn là **TURN đang pending**: chưa có TURN thì mọi buổi chơi thử online phải dùng chung wifi. Tạo khóa Metered mất khoảng 5 phút và mở khóa được mọi buổi chơi thử.
 
 ---
 
-## 0.8.0 — Mọi màn hình
+## 0.7.0 — Phòng bền ✅ phát hành 2026-12-01
+
+**Mục tiêu:** chơi online với bạn bè ổn định, **chat và mở mic**, mỗi máy chỉ nhận phần được phép thấy (nền cho Xóm lạ).
+
+**Xong khi:** ván 4 người 45 phút không mất ván (chủ phòng tải lại trang vẫn tiếp tục); chat, biểu cảm, mic chạy trên 2 mạng wifi khác nhau; test luật + e2e online xanh.
+
+### Claude
+| Mã | Việc | Ghi chú |
+|---|---|---|
+| P0 | Nhân vật không đè tên ô, ô đông xếp gọn | cần U7 của Codex |
+| P9 | **Mỗi máy chỉ nhận phần được thấy**: chủ phòng gửi bản đã lọc cho từng ghế | mới; nền cho Xóm lạ |
+| P1 | Mã băm trạng thái, khách lệch thì xin lại | cùng đợt với P9 |
+| P5 | Chat ngắn + biểu cảm, bong bóng trên đầu nhân vật | `PROTOCOL_VERSION` 5 (P9, P1, P5, P8 đổi chung một lần) |
+| P8 | Mở mic: tắt mặc định, giữ-để-nói, vòng sáng người đang nói | |
+| P3 | Khán giả: xem bản công khai của ván | nhỏ, nhờ có P9 |
+| P4 | Sảnh: đá người, đổi tên | |
+| P6 | Thông báo trạng thái mạng | gần xong trên `dev` |
+| P10 | Chủ phòng tải lại trang thì mở lại đúng ván, khách tự nối lại | thay cho P2 |
+| K2 | Ghép giao diện xã hội (U6) và art (A7, A8) | sau cổng duyệt 3 |
+| ⏸ P2 | Chuyển chủ phòng P2P | **hoãn**: chờ quyết định Giai đoạn B |
+| ⏸ P7 | TURN | **pending**: chờ khóa Metered |
+
+---
+
+## 0.8.0 — Xóm lạ (thiết kế: `docs/XOM_LA.md`, đã chốt phần lớn)
+
+Chế độ mới bên cạnh cờ tỷ phú cổ điển. **Phần luật làm song song với 0.7.0**, chơi thử một máy trước; phát hành sau 0.7.0.
+
+### Claude (luật, bot, ghép vào game)
+| Mã | Việc |
+|---|---|
+| X1 | **Bàn ẩn:** xáo 36 ô theo seed (ràng buộc: cùng quận gần nhau, ô hội làng rải đều), 4–6 ô lạ mỗi ván, ô chỉ mở khi dừng chân, thưởng khai hoang + quyền mua trước |
+| X2 | **Chọn cách đi** (tổng hoặc một con xúc xắc) + **12 vòng, chấm uy tín**, không loại ai ("đi làm thuê"); nhà tính 1,2 lần |
+| X3 | **Hội làng**: phase lựa chọn kín cùng lúc (chung cho mọi trò) + 3 trò: đấu giá kín, bầu cua, đoán giá chợ |
+| X4 | **Bot theo 4 kiểu người chơi** (Địa chủ, Liều, Thám tử, ngẫu nhiên) + giả lập 1 000 ván: đo độ dài ván, tỉ lệ thắng mỗi kiểu, số ô mở mỗi ván |
+| X5 | Công tắc chế độ trong sảnh + màn hình chuyền máy (chơi một máy) |
+| K3 | Ghép giao diện Xóm lạ (U9) và art (A9) |
+| X6 | Lệ làng (bước 2) — sau buổi chơi thử đầu tiên |
+
+**Xong bước 1 khi:** ván 12 vòng 3–4 người dưới 40 phút; không kiểu bot nào thắng quá 40%; một buổi chơi thử thật với bạn bè có mic.
+
+---
+
+## 0.9.0 — Mọi màn hình
 
 - [ ] Bố cục điện thoại dọc: bàn cờ phóng to / thu nhỏ, khay hành động dưới cùng.
 - [ ] Cử chỉ chạm: chụm để phóng to, chạm giữ để xem thẻ đất.
@@ -177,7 +220,7 @@ Kế hoạch art: `docs/ART_PIPELINE.md`. Hoạt ảnh: `docs/HOSTING.md` mục 
 
 ---
 
-## 0.9.0 — Có hồn
+## 0.10.0 — Có hồn
 
 - [ ] Xúc xắc lăn (lật mặt 2D, ≤ 600 ms), quân cờ nhảy từng ô.
 - [ ] Hiệu ứng tiền bay giữa người chơi khi trả tiền thuê.
@@ -189,7 +232,7 @@ Kế hoạch art: `docs/ART_PIPELINE.md`. Hoạt ảnh: `docs/HOSTING.md` mục 
 
 ---
 
-## 0.10.0 — Beta
+## 0.11.0 — Beta
 
 - [ ] Cân bằng giá và tiền thuê bằng giả lập 10 000 ván bot (độ dài ván, tỉ lệ thắng theo thứ tự đi).
 - [ ] 5 buổi chơi thử với người thật, ghi lại vấn đề.

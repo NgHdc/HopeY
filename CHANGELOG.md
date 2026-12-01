@@ -5,6 +5,35 @@ Quy trình phát hành và rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## [Chưa phát hành]
 
+## [0.7.0] — 2026-12-01 · Phòng bền
+
+Ghép vào game: Claude. Giao diện xã hội (U6), dải quân (U7): Codex. Biểu cảm, icon mạng, favicon (A7, A8): Agy.
+
+### Thêm
+- **Chat và biểu cảm trong ván online** (P5): khung "Chuyện trong xóm" giữ 30 tin, 10 biểu cảm pixel hiện bong bóng trên đầu quân 2 giây. Chủ phòng chuyển tiếp và chặn gửi dồn.
+- **Mic** (P8): bấm "Mở mic" để mọi người trong ván nghe bạn; hàng tên người đang nói sáng viền. Mic tắt sẵn. Hai máy khác mạng (4G) có thể không nghe được cho tới khi có TURN.
+- **Khán giả** (P3): phòng đủ 6 người hoặc ván đã bắt đầu thì người vào sau được ngồi xem (tối đa 10), vẫn chat được.
+- **Sảnh**: đổi tên, chủ phòng mời người ra (P4).
+- **Mở lại phòng** (P10): chủ phòng đóng tab hay tải lại trang thì trang đầu có nút "Mở lại phòng", khách tự nối lại đúng ghế.
+- **Nhãn mạng và huy hiệu** (K2): thanh trên cùng cho biết mạng ổn hay đang nối lại; hàng người chơi có huy hiệu chủ phòng / mất kết nối. Favicon pixel.
+- **Cảm giác bấm "đã tay"** (V2): xúc xắc pixel lăn rồi đáp, ra đôi thì bàn cờ rung và hiện "ĐÔI!"; tiền đếm số, nảy và có chữ +/− bay lên; con dấu "ĐÃ MUA", "SANG TÊN", "ĐỦ KHU!", "PHÁ SẢN"; thẻ lật khi rút; nền hoa văn pixel trôi chậm, chuyển đỏ khi âm tiền, lóe vàng khi thu lớn; âm thanh kiểu máy game cũ (nút "Tắt tiếng").
+
+### Đổi
+- **Mỗi máy chỉ nhận phần mình được thấy** (P9): khách không còn nhận mầm xúc xắc, thứ tự thẻ và ô còn sương của Xóm lạ. `PROTOCOL_VERSION` lên 5: máy bản cũ không vào chung phòng với bản này.
+- Ô đông người: quân tự gom và thu nhỏ, không tràn khỏi ô (P0).
+
+### Thêm (thử nghiệm)
+- **Chế độ Xóm lạ, bước 1** (bật ô "Xóm lạ (thử)" khi chơi trên một máy, hoặc `?local=3&xomla`). Thiết kế: `docs/XOM_LA.md`.
+  - Bàn cờ **xáo mỗi ván** (giữ 4 góc, đất cùng quận đứng liền nhau) và **phủ sương**: ô chỉ mở khi có người dừng chân, người mở được thưởng khai hoang 10.
+  - **Chọn cách đi**: theo tổng hai xúc xắc hoặc theo một con.
+  - **12 vòng, thắng bằng uy tín** (tài sản/100, nhà tính 1,2 lần, mỗi 5 ô khai hoang +1). Không ai bị loại: hết tiền thì đi làm thuê (nửa lương, không mua đất).
+  - Giao diện tạm; bản pixel do Codex (U9) và Agy (A9) làm.
+
+### Sửa
+- **Online: khách bấm link mà chủ phòng không thấy ai vào.** Khi hai máy ở hai mạng khác nhau (4G, wifi công ty), mạng chặn kết nối trực tiếp và trước đây cả hai bên chỉ chờ im lặng. Giờ sau 20 giây cả khách và chủ phòng đều được báo rõ "mạng chặn kết nối trực tiếp", kèm gợi ý dùng chung wifi. Thêm STUN của Cloudflare.
+- Khách bấm link phòng mà chưa nối được thì thấy màn hình "Chưa vào được phòng" kèm lý do, thay cho sảnh "0 / 6" ghế trông như đã vào.
+- Chuẩn bị máy chủ chuyển tiếp TURN (`src/net/ice.js`): điền khóa Metered Open Relay là chơi được qua 4G.
+
 ## [0.6.0] — 2026-11-28 · Pixel
 
 Art: Agy (bản đồ, nhân vật, UI kit). Theme và sprite: Codex. Ghép vào game: Claude.

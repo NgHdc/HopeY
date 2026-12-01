@@ -21,7 +21,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9300 + Math.floor(Math.random() * 500);
-const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'pg-'))}`, 'about:blank'], { stdio: 'ignore' });
+const br = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'pg-'))}`, 'about:blank'], { stdio: 'ignore' });
 
 let ver;
 for (let i = 0; i < 50 && !ver; i++) { try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch { await sleep(200); } }
@@ -135,10 +135,46 @@ try {
   await sleep(400); await B.shot('online-lobby-guest.png');
   await B.ev(`document.querySelector('[data-act=piece][data-arg="3"]').click()`);
   check(await until(() => A.ev('__phogiay.app.seats[1].piece === 3')), 'online: khách chọn quân lục giác');
+  // P4: đổi tên trong sảnh, chủ phòng mời một người ra
+  await B.ev(`document.getElementById('rename').value = 'Minh Hai'; document.querySelector('[data-act=rename]').click()`);
+  check(await until(() => A.ev(`__phogiay.app.seats[1].name === 'Minh Hai'`)), 'P4: khách đổi tên trong sảnh');
+  const D = await openPage(BASE);
+  await D.ev(`__phogiay.startGuest('Dung', '${code}')`);
+  check(await until(() => A.ev('__phogiay.app.seats.length === 3')), 'P4: người thứ ba vào sảnh');
+  await A.ev(`document.querySelector('[data-act=kick][data-arg="2"]').click()`);
+  await until(() => A.ev(`!!document.querySelector('.modal [data-act=modal-ok]')`), 3000);
+  await A.ev(`document.querySelector('.modal [data-act=modal-ok]').click()`);
+  check(await until(() => D.ev(`__phogiay.app.screen === 'error'`)) && await A.ev('__phogiay.app.seats.length === 2'), 'P4: chủ phòng mời người thứ ba ra, họ thấy thông báo');
   await A.shot('online-lobby-host.png');
   await A.ev('__phogiay.startOnlineGame()');
   check(await until(() => B.ev(`__phogiay.app.screen === 'game' && __phogiay.app.me === 1`)), 'online: khách nhận bàn cờ');
   check(await B.ev(`__phogiay.app.truth.map === 'vietnam'`), 'online: khách nhận đúng map chủ phòng chọn');
+  // P3: vào khi ván đã bắt đầu → làm khán giả
+  const C = await openPage(BASE);
+  await C.ev(`__phogiay.startGuest('Xem', '${code}')`);
+  check(await until(() => C.ev(`__phogiay.app.screen === 'game' && __phogiay.app.me === -1`)), 'P3: người vào muộn thành khán giả, thấy bàn cờ');
+  check(await until(() => A.ev('__phogiay.app.watchers.size === 1')), 'P3: chủ phòng đếm được 1 người xem');
+  await C.ev(`__phogiay.act({ type: 'roll' })`); await sleep(500);
+  check(await A.ev(`__phogiay.app.truth.phase === 'roll' && __phogiay.app.truth.turn === 0`), 'P3: khán giả không thao tác được');
+  // P5: chat + biểu cảm
+  await B.ev(`document.getElementById('chat-msg').value = 'Chào cả xóm <b>'; document.querySelector('#chat-form button').click()`);
+  check(await until(() => A.ev(`[...document.querySelectorAll('#chat-log li')].some(li => li.textContent === 'Minh Hai: Chào cả xóm <b>')`), 8000), 'P5: chủ phòng thấy tin chat của khách (chữ thô, không thành HTML)');
+  check(await until(() => C.ev(`document.querySelectorAll('#chat-log li').length === 1`), 8000), 'P5: khán giả cũng thấy tin chat');
+  await C.ev(`document.getElementById('chat-msg').value = 'xem thôi'; document.querySelector('#chat-form button').click()`);
+  check(await until(() => B.ev(`[...document.querySelectorAll('#chat-log li')].some(li => li.textContent === 'Xem (xem): xem thôi')`), 8000), 'P5: khán giả chat được, tên có ghi (xem)');
+  check(await C.ev(`!document.querySelector('[data-act=emote]')`), 'P5: khán giả không có nút biểu cảm');
+  await B.ev(`document.querySelector('[data-act=emote][data-arg=heart]').click()`);
+  check(await until(() => A.ev(`!!document.querySelector('.pc[data-seat="1"] .social-bubble img[src$="heart.png"]')`), 8000), 'P5: biểu cảm hiện trên đầu quân của khách ở máy chủ phòng');
+  await A.shot('online-chat-host.png');
+  // K2: nhãn mạng + huy hiệu
+  check(await A.ev(`!!document.querySelector('.topbar .social-net') && /chủ phòng/.test(document.querySelector('.players .pl .social-badge')?.textContent || '')`), 'K2: chủ phòng có nhãn mạng và huy hiệu chủ phòng');
+  // P8: khách mở mic → chủ phòng nhận tiếng; khán giả không có nút mic
+  check(await C.ev(`!document.querySelector('[data-act=mic]')`), 'P8: khán giả không có nút mic');
+  await B.ev(`document.querySelector('[data-act=mic]').click()`);
+  check(await until(() => A.ev(`__phogiay.app.seats[1].mic === true && document.querySelectorAll('audio.voice').length === 1`), 10000), 'P8: khách mở mic, chủ phòng nhận được tiếng');
+  check(await B.ev(`document.querySelector('[data-act=mic]').getAttribute('aria-pressed') === 'true'`), 'P8: nút mic của khách ở trạng thái đang mở');
+  await B.ev(`document.querySelector('[data-act=mic]').click()`);
+  check(await until(() => A.ev(`__phogiay.app.seats[1].mic === false && document.querySelectorAll('audio.voice').length === 0`), 10000), 'P8: khách tắt mic, chủ phòng thôi nhận tiếng');
   await B.ev(`__phogiay.act({ type: 'roll' })`); await sleep(800);
   check(await A.ev(`__phogiay.app.truth.turn === 0 && __phogiay.app.truth.phase === 'roll'`), 'online: khách lăn trái lượt bị chặn');
   for (let k = 0; k < 24; k++) {
@@ -154,6 +190,15 @@ try {
   const pick = 'JSON.stringify({ m: __phogiay.app.truth.players.map(p => p.money), o: __phogiay.app.truth.owner, r: __phogiay.app.truth.round })';
   const sa = await A.ev(pick), sb = await B.ev(pick);
   check(sa === sb, `online: hai máy cùng trạng thái ${sa}`);
+  check(await B.ev(`__phogiay.app.truth.rng === 0 && Object.values(__phogiay.app.truth.decks).every(d => d.every(x => x === -1))`), 'P9: khách không nhận mầm xúc xắc và thứ tự thẻ');
+  // P10: chủ phòng tải lại trang → mở lại ván, khách tự nối lại
+  await A.ev('setTimeout(() => location.reload(), 50), true');
+  await sleep(1500);
+  check(await until(() => A.ev(`__phogiay.app.screen === 'game' && __phogiay.app.net.isOpen()`), 60000), 'P10: chủ phòng tải lại trang, ván mở lại');
+  check(await until(() => A.ev(`__phogiay.app.truth.players[1].online === true`), 60000), 'P10: khách tự nối lại sau khi chủ phòng tải lại');
+  await sleep(800);
+  const sa2 = await A.ev(pick), sb2 = await B.ev(pick);
+  check(sa2 === sa && sb2 === sa, 'P10: sau khi nối lại, hai máy vẫn cùng trạng thái cũ');
   await B.shot('online-game-guest.png');
   await A.shot('online-game-host.png');
   await B.ev(`document.querySelector('[data-act=exit]').click()`);
