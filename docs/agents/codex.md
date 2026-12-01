@@ -81,3 +81,12 @@
 - Nối ảnh sương, chiếu bầu cua, sáu mặt, hột lăn và phong bì A9 vào `design/lab/xomla.html` và `design/themes/xomla.css`.
 - Các URL sẽ hiện sau khi Claude merge nhánh `agy/assets` vào dev; chưa chụp được ảnh vì dev server 5173 không chạy.
 - Tiếp theo: báo Claude mở cổng duyệt 3; vướng: chờ merge ảnh Agy để xem trực quan.
+## 2026-12-01 · C7
+- Merge G8 của Agy; thêm `src/render/objects.js`, CSS sprite baked và lab `design/lab/board3d.html` với 40 ô, nút xây nhà, góc nghiêng, đo FPS.
+- Thêm `tests/render/objects.test.mjs`: ô trống, góc 16 khung, khách sạn, ga và tiện ích đều qua; lab đạt 60 FPS với 40 khối ở 1440×900 và 390×844.
+- Ảnh kiểm tra: `design/lab/check/c7-wide.png`, `c7-mobile.png`. Tiếp theo: hoàn thiện L1 và kiểm tra e2e; chưa vướng.
+## 2026-12-01 · L1
+- Ghép `objectHtml` vào `.board-objs` đứng thẳng, cập nhật vị trí sau `camera()`; thu bàn desktop để dock không che cạnh dưới, chỉnh camera theo ô đang xem trên điện thoại.
+- Hàng tiền gọn trong 390px; khi bật thẻ, camera đưa ô đang xem lên vùng trống. Đặt `go` làm bố cục mặc định, giữ nút “Bố cục cũ”.
+- Ảnh: `design/lab/check/l1-wide.png`, `l1-mobile.png`; `npm test` (101) và render (9) xanh. E2E phần chơi thử qua, nhưng bản đầy đủ dừng khi tải thêm trang online (cả khi ép layout classic); nghi trang PeerJS ngoài mạng chặn khởi động.
+- Tiếp theo: Claude duyệt ảnh và kiểm tra lại E2E khi CDN ổn định; không vướng phần code L1.

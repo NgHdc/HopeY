@@ -32,22 +32,45 @@
   100% { transform: translate(-50%, -190%); opacity: 0; }
 }
 
-/* con dấu */
+/* con dấu: sprite A10 (đã nghiêng sẵn), phóng ×2 / ×3 */
 .fx-stamp {
-  position: fixed; z-index: 61; pointer-events: none; white-space: nowrap;
-  transform: translate(-50%, -50%) rotate(-10deg);
-  font: 26px/1 var(--font-pixel, "VT323", monospace); text-transform: uppercase; letter-spacing: .04em;
-  color: var(--accent, #C93420); background: var(--surface, #fff);
-  border: 3px solid var(--accent, #C93420); padding: 2px 10px 4px;
-  box-shadow: 3px 3px 0 var(--ink, #1F1A2E);
+  position: fixed; z-index: 61; pointer-events: none; line-height: 0;
+  transform: translate(-50%, -50%); filter: drop-shadow(2px 2px 0 rgba(31, 26, 46, .6));
   animation: fx-stamp 1.6s steps(16) both;
 }
-.fx-stamp.big { font-size: 40px; border-width: 4px; }
+.fx-stamp img { image-rendering: pixelated; display: block; }
+
+/* xu vàng A10 bắn ra khi thu tiền lớn */
+.fx-coin {
+  position: fixed; z-index: 62; pointer-events: none; width: 24px; height: 24px; margin: -12px 0 0 -12px;
+  background: url("../assets/ui/fx/coin-spin.png") 0 0 / 600% 100% no-repeat; image-rendering: pixelated;
+  animation: fx-coin-spin .5s steps(6) infinite, fx-coin-fly .9s cubic-bezier(.2, .7, .4, 1) both;
+}
+@keyframes fx-coin-spin { from { background-position-x: 0%; } to { background-position-x: 120%; } }
+@keyframes fx-coin-fly { 0% { transform: translate(0, 0); opacity: 1; } 60% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 60px)); opacity: 0; } }
+
+/* hàng người đang tới lượt: khung sáng A10 */
+body[data-map] .pl.cur {
+  outline: none; border: calc(6 * var(--px, 2px)) solid transparent; border-bottom-width: calc(8 * var(--px, 2px));
+  border-image: url("../assets/ui/fx/frame-active.png") 6 6 8 6 fill / 1 / 0 stretch; image-rendering: pixelated;
+}
+body[data-map="classic"] .pl.cur { border-image-source: url("../assets/ui/fx/frame-active-classic.png"); }
+
+/* lật thẻ: nửa đầu thấy mặt sau A10 */
+.card.ev { position: relative; }
+.card.ev.fx-flip::after {
+  content: ""; position: absolute; inset: -2px; z-index: 3; pointer-events: none;
+  background: url("../assets/ui/fx/card-back-vanmenh.png") center / cover no-repeat; image-rendering: pixelated;
+  animation: fx-back .42s steps(1) both;
+}
+.card.ev.fx-flip[data-deck="q"]::after { background-image: url("../assets/ui/fx/card-back-cauhoi.png"); }
+.card.ev.fx-flip[data-deck="h"]::after { background-image: url("../assets/ui/fx/card-back-hangxom.png"); }
+@keyframes fx-back { 0% { opacity: 1; } 45% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes fx-stamp {
-  0% { transform: translate(-50%, -50%) rotate(-22deg) scale(2.4); opacity: 0; }
-  12% { transform: translate(-50%, -50%) rotate(-10deg) scale(.92); opacity: 1; }
-  20%, 80% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 0; }
+  0% { transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); opacity: 0; }
+  12% { transform: translate(-50%, -50%) scale(.92); opacity: 1; }
+  20%, 80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
 }
 
 /* rung bàn cờ */
@@ -64,10 +87,10 @@
 .btn:not(:disabled):hover { transform: translateY(-1px); }
 
 @media (prefers-reduced-motion: reduce) {
-  .die.fx-tumble, .die.fx-land, .money.fx-bump, .fx-pop, .fx-stamp, .board-sec.fx-shake, .board-sec.fx-shake-big, .card.ev.fx-flip { animation-duration: .01s; }
+  .die.fx-tumble, .die.fx-land, .money.fx-bump, .fx-pop, .fx-stamp, .fx-coin, .board-sec.fx-shake, .board-sec.fx-shake-big, .card.ev.fx-flip { animation-duration: .01s; }
 }
 @media (max-width: 600px) {
   .fx-pop { font-size: 22px; }
-  .fx-pop.big, .fx-stamp.big { font-size: 30px; }
-  .fx-stamp { font-size: 20px; }
+  .fx-pop.big { font-size: 30px; }
+  .fx-stamp img { width: auto; height: 32px; }
 }

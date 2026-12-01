@@ -29,7 +29,10 @@ export async function loadAvatars(mapId, base = '../assets/avatars/') {
 function style(item, anim, scale, flip) {
   const [row, frames, fps] = spec(item, anim);
   const frame = item.frame * scale;
-  return `--frame:${frame}px;--row:${row};--frames:${frames};--fps:${fps};--duration:${frames / fps}s;--sheet-width:${item.frame * 4 * scale}px;--sheet-height:${item.frame * 4 * scale}px;--sprite-image:url(&quot;${esc(item.sheetUrl)}&quot;);${flip ? '--flip:-1' : '--flip:1'}`;
+  // Lưới sheet suy ra từ anims (A11 thêm jump/win: 6×6), sheet cũ vẫn là 4×4.
+  const all = Object.values(item.anims).filter(Array.isArray);
+  const cols = Math.max(4, ...all.map(a => a[1])), rows = Math.max(4, ...all.map(a => a[0] + 1));
+  return `--frame:${frame}px;--row:${row};--frames:${frames};--fps:${fps};--duration:${frames / fps}s;--sheet-width:${item.frame * cols * scale}px;--sheet-height:${item.frame * rows * scale}px;--sprite-image:url(&quot;${esc(item.sheetUrl)}&quot;);${flip ? '--flip:-1' : '--flip:1'}`;
 }
 
 export function spriteHtml(list, k, { anim = 'idle', scale = 1, flip = false, label = true } = {}) {

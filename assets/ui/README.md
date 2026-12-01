@@ -36,10 +36,11 @@ Mặc định (không hậu tố) dùng bảng màu **Dải đất (`vietnam`)**
 }
 ```
 
-## 2. Icon 16×16 (`assets/ui/icons/`)
+## 2. Icon ô 32×32 & Icon nhỏ 16×16 (`assets/ui/icons/`)
 
-Phóng nguyên bội `calc(16 * var(--px))` hoặc `16px` / `32px` / `48px` kèm `image-rendering: pixelated`.
-Các icon hoạt ảnh 2 khung (`net-wait.png`, `speaking.png`) có kích thước `32×16` (2 khung `16×16` xếp ngang, dùng `background-size: 200% 100%` + `steps(2)`).
+Phóng nguyên bội kèm `image-rendering: pixelated`.
+- **13 icon ô & công trình đã nâng cấp lên `32×32` ở A11** (3 tông sáng–giữa–tối, cùng hướng sáng trên trái, giữ nguyên tên file cũ): `start.png`, `jail.png`, `go-jail.png`, `park.png`, `station.png`, `util-power.png`, `util-water.png`, `tax.png`, `card-v.png`, `card-q.png`, `card-h.png`, `house.png`, `hotel.png`.
+- **Icon nhỏ `16×16`:** `coin.png`, `dice-1.png`…`dice-6.png`, `ticket.png`, `plane.png`, `warn.png`, và bộ trạng thái/mic A8 (`net-ok.png`, `net-wait.png` 32×16 2 khung, `net-lost.png`, `host.png`, `watch.png`, `mic-on.png`, `mic-off.png`, `speaking.png` 32×16 2 khung).
 
 | Nhóm | File |
 |---|---|
@@ -59,6 +60,14 @@ Các icon hoạt ảnh 2 khung (`net-wait.png`, `speaking.png`) có kích thư�
 Danh sách đầy đủ khai báo trong `assets/ui/emotes/emotes.json` (`id`, `name`, `file`):
 `wave.png` (Vẫy tay), `smile.png` (Cười), `laugh.png` (Cười lớn), `sad.png` (Buồn), `angry.png` (Giận), `heart.png` (Tim), `wow.png` (Ngạc nhiên), `expensive.png` (Đắt quá!), `thanks.png` (Cảm ơn), `sleep.png` (Ngủ).
 
+## 2d. Sprite hiệu ứng pixel (`assets/ui/fx/` — A10)
+
+Xem chi tiết kích thước, số khung, FPS và `border-image-slice` trong `assets/ui/fx/README.md`:
+- Dải hoạt ảnh: `dice-roll.png` (96×16, 6 khung), `coin-spin.png` (72×12, 6 khung), `sparkle.png` (32×8, 4 khung), `dust.png` (64×8, 4 khung).
+- 5 con dấu tiếng Việt: `stamp-bought.png`, `stamp-transfer.png`, `stamp-bankrupt.png`, `stamp-double.png`, `stamp-monopoly.png`.
+- 3 mặt sau thẻ 96×128: `card-back-vanmenh.png`, `card-back-cauhoi.png`, `card-back-hangxom.png`.
+- Khung 9 ô hàng đang tới lượt 24×24: `frame-active.png`, `frame-active-classic.png`.
+
 ## 3. Bảng màu sử dụng (trích `design/themes/palettes.md`)
 
 - **Dải đất (`vietnam`, mặc định):** mực `#1F1A2E`, nền thẻ `#FFFFFF`, nền bảng `#FFE8B0` (sáng `#FFF6DC`, bóng `#E5C272`), nút chính `#C93420` (sáng `#F0664A`, bóng `#8F1D10`), nút phụ `#F5B71A` (sáng `#FFE066`, bóng `#C48708`).
@@ -72,3 +81,7 @@ Danh sách đầy đủ khai báo trong `assets/ui/emotes/emotes.json` (`id`, `n
 ![Icon trạng thái, mic và favicon A8 phóng ×4](check/a8-status-mic-favicon.png)
 
 ![10 biểu cảm và khung bong bóng A7 phóng ×4](check/a7-emotes-bubble.png)
+
+![Sprite hiệu ứng pixel A10 phóng ×4](check/a10-fx.png)
+
+![So sánh 13 icon ô A11 (16×16 cũ vs 32×32 3 tông mới)](check/a11-icons-before-after.png)

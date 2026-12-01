@@ -284,7 +284,7 @@ function secretHtml(S, d) {
 
 export function eventCardHtml(S, v) {
   const M = mapOf(S), D = M.decks[v.deck], c = D.cards[v.id];
-  return `<article class="card ev">
+  return `<article class="card ev" data-deck="${esc(v.deck)}">
     <div class="strip"><span>${esc(M.name)} / ${esc(D.name)}</span><span>thẻ ${String(v.id + 1).padStart(2, '0')}</span></div>
     <div class="k-row"><span class="kicker">${c.k}</span>${D.mark ? `<span class="mark" aria-hidden="true">${D.mark}</span>` : ''}</div>
     <h3 class="ev-title">${c.t}</h3>
@@ -443,16 +443,54 @@ export function gameHtml(S, ctx) {
   const picking = ctx.mine && (S.phase === 'fly' || S.phase === 'downgrade');
   const picks = picking ? new Set(choiceTiles(S)) : null;
   const where = ctx.mode === 'local' ? 'ván thử trên máy này' : `phòng ${esc(ctx.room)}`;
-  return `<header class="topbar">
+  const head = `<header class="topbar">
       <div class="l"><span class="brand">Phố Giấy</span><span class="label">${esc(M.name)}${S.xl ? ' · Xóm lạ' : ''} · ${where} · ${roundLabel(S)} · ${S.players.length} người${ctx.watchers ? ` · ${ctx.watchers} người xem` : ''}${ctx.mode === 'guest' && ctx.me < 0 ? ' · <b>bạn đang xem</b>' : ''}</span></div>
-      <div class="r">${ctx.net ? `<span class="social-net${ctx.net.ok ? '' : ' offline'}" role="status">${esc(ctx.net.text)}</span>` : ''}${S.winner != null ? btn('review-end', 'Xem kết quả', 'xs') : ''}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}</div>
+      <div class="r">${ctx.net ? `<span class="social-net${ctx.net.ok ? '' : ' offline'}" role="status">${esc(ctx.net.text)}</span>` : ''}${S.winner != null ? btn('review-end', 'Xem kết quả', 'xs') : ''}${btn('layout', ctx.layout === 'go' ? 'Bố cục cũ' : 'Bố cục mới (thử)', 'xs ghost')}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}</div>
     </header>
     ${ctx.banner ? `<div class="banner" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" aria-hidden="true"><path d="M3 12 a9 9 0 1 1 3 6.7"/><path d="M3 20 V13 H10"/></svg><b>${esc(ctx.banner)}</b><span class="human" style="font-size:14px">Bàn cờ vẫn ở đây. Đang thử nối lại mỗi 3 giây…</span></div>` : ''}
+`;
+  if (ctx.layout === 'go') return head + goHtml(S, ctx, v, sel, picks, picking);
+  return `${head}
     <main class="game" data-map="${M.id}">
       <section class="board-sec" aria-label="Bàn cờ">
         <div class="board${picking ? ' picking' : ''}">${M.tiles.map((t, i) => tileHtml(S, ctx, t, i, sel, picks)).join('')}${centerHtml(S, ctx)}</div>
       </section>
       ${sideHtml(S, ctx)}
+    </main>`;
+}
+
+/**
+ * L1 (bố cục thử `?layout=go`): bàn cờ chiếm cả màn, nghiêng 3D (CSS), thông tin nổi trên bàn.
+ * Trên cùng: tiền mọi người. Dưới cùng: nút hành động. Thẻ đất / thẻ rút: cửa sổ bật lên.
+ * Phần còn lại (đất, nhật ký, chat, công cụ dev) nằm trong ngăn kéo.
+ */
+function goHtml(S, ctx, v, sel, picks, picking) {
+  const M = mapOf(S), local = ctx.mode === 'local';
+  const chips = S.players.map((x, k) => `<div class="pl ${k === S.turn ? 'cur' : ''} ${x.out ? 'out' : ''}" title="${esc(x.name)}">
+      ${pieceSvg(x.piece, 20)}<span class="nm">${esc(x.name)}${k === ctx.me && !local ? ' <small>(bạn)</small>' : ''}</span>
+      <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span></div>`).join('');
+  const pop = ctx.popup && v ? (v.kind === 'card' ? eventCardHtml(S, v) : isFog(S, v.i) ? fogCardHtml() : deedHtml(S, v.i)) : '';
+  return `
+    <main class="game go" data-map="${M.id}">
+      <div class="players go-players" aria-label="Người chơi">${chips}</div>
+      <section class="board-sec go-stage" aria-label="Bàn cờ">
+        <div class="cam"><div class="board-3d">
+          <div class="board${picking ? ' picking' : ''}">${M.tiles.map((t, i) => tileHtml(S, ctx, t, i, sel, picks)).join('')}<div class="center go-center" aria-hidden="true"></div></div>
+        </div></div><div class="board-objs" aria-hidden="true"></div>
+      </section>
+      <div class="go-dice">
+        <span class="label">${roundLabel(S)}</span>
+        <div class="dice-row">${dieSvg(S.dice[0], 'xúc xắc')}${dieSvg(S.dice[1], 'xúc xắc')}<span class="dice-sum">${S.dice[0] + S.dice[1]}</span></div>
+        <p class="msg" aria-live="polite">${esc(S.msg)}</p>
+        ${gambleResultHtml(S)}
+      </div>
+      ${pop ? `<div class="go-pop" role="dialog" aria-label="Thông tin ô">${pop}${btn('go-close', 'Đóng', 'xs ghost')}</div>` : ''}
+      <div class="go-dock">${dockHtml(S, ctx)}</div>
+      ${btn('drawer', ctx.drawer ? 'Đóng bảng' : 'Đất · nhật ký · chat', 'sm go-menu')}
+      <div class="go-drawer${ctx.drawer ? ' open' : ''}">
+        <div class="go-drawer-acts">${btn('layout', 'Bố cục cũ', 'xs ghost')}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}${btn('drawer', 'Đóng', 'xs ghost')}</div>
+        ${sideHtml(S, ctx)}
+      </div>
     </main>`;
 }
 

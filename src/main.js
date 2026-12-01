@@ -10,6 +10,7 @@ import * as V from './ui/view.js';
 import { createPieces, fpsMeter } from './ui/pieces.js';
 import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
+import { loadObjects, objectHtml } from './render/objects.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
 import { createVoice } from './net/voice.js';
 
@@ -25,6 +26,11 @@ const isLocalhost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const cast = new Map(); // mapId → list (đã nạp) | 'loading'
 const sprite = () => ({ list: V.avatars(), html: (list, k) => spriteHtml(list, k, { label: false }), setAnim });
 const pieces = createPieces({ pieceSvg: V.pieceSvg, sprite });
+let objectsReady = false, objectsLoading = false;
+// L1: bố cục thử. `?layout=go` bật, `?layout=classic` tắt; nhớ lựa chọn trên máy này.
+const LAYOUT_KEY = 'phogiay-layout';
+const layoutParam = new URLSearchParams(location.search).get('layout');
+if (layoutParam === 'go' || layoutParam === 'classic') try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layoutParam)); } catch { /* bỏ qua */ }
 const fx = createFx(); // hiệu ứng phản hồi pixel: xúc xắc lăn, tiền nảy số, con dấu, lật thẻ, nền động, âm thanh
 if (params.has('fps')) fpsMeter();
 
@@ -47,6 +53,7 @@ const store = {
   set: (k, v, s = localStorage) => { try { s.setItem(k, JSON.stringify(v)); } catch { /* đầy bộ nhớ */ } },
   del: (k, s = localStorage) => { try { s.removeItem(k); } catch { /* bỏ qua */ } },
 };
+Object.assign(app, { layout: store.get(LAYOUT_KEY) === 'classic' ? 'classic' : 'go', drawer: false, popup: false });
 const roomKey = code => 'phogiay-room-' + code;
 { const m = store.get(MAP_KEY); if (MAPS[m]) app.mapId = m; }
 function persist() {
@@ -76,7 +83,8 @@ const roomUrl = code => location.href.split(/[?#]/)[0] + '?room=' + code;
 function ctx() {
   const S = app.S;
   const sv = JSON.stringify(S.view);
-  if (sv !== app.lastView) { app.lastView = sv; app.viewOverride = null; }
+  // L1: thẻ vừa rút thì tự bật lên; đổi sang ô khác thì đóng
+  if (sv !== app.lastView) { app.lastView = sv; app.viewOverride = null; app.popup = !!(S.view && S.view.kind === 'card'); }
   const me = app.mode === 'local' ? S.turn : app.me;
   const lost = app.mode === 'guest' && app.started && !app.statusOk;
   return {
@@ -85,6 +93,7 @@ function ctx() {
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
     social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen, mic: app.voice && app.me >= 0 ? { on: app.voice.on, msg: app.micMsg || '' } : null },
     sound: fx.sound, net: netBadge(),
+    layout: app.layout, drawer: app.drawer, popup: app.popup || (S.phase === 'buy' && me === S.turn),
   };
 }
 /** K2: nhãn mạng trên thanh trên cùng (chỉ ván online). */
@@ -128,8 +137,50 @@ function render() {
   const cm2 = $('#chat-msg');
   if (cm2 && keep) { cm2.value = keep.v; if (keep.f) { cm2.focus(); try { cm2.setSelectionRange(keep.s, keep.s); } catch { /* bỏ qua */ } } }
   const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
+  document.body.dataset.layout = app.screen === 'game' ? app.layout : '';
+  if (app.screen === 'game') camera();
   fx.after(app.screen === 'game' ? app.S : null);
   paintSpeaking();
+}
+/**
+ * L1: khung nhìn. Màn rộng: thấy cả bàn. Điện thoại: phóng to và đặt ô của người đang tới lượt
+ * (hoặc ô đang xem) vào giữa. Đổi khung xong thì đặt lại quân (lớp quân đọc vị trí ô trên màn hình).
+ */
+function camera() {
+  const cam = $('.go .cam');
+  if (!cam || !app.S) return;
+  if (!objectsReady && !objectsLoading) {
+    objectsLoading = true;
+    loadObjects(mapOf(app.S).id).then(() => { objectsReady = true; camera(); }).catch(console.error);
+  }
+  cam.style.transform = '';
+  const narrow = innerWidth < 700;
+  if (narrow) {
+    const v = app.viewOverride && app.viewOverride.kind === 'tile' ? app.viewOverride.i : (app.pos || app.S.players.map(p => p.pos))[app.S.turn];
+    const t = $(`.board [data-tile="${v}"]`), st = $('.go-stage');
+    if (t && st) {
+      const a = t.getBoundingClientRect(), b = st.getBoundingClientRect(), s = 1.25;
+      const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+      const focusY = app.popup || app.S.phase === 'buy' ? 0.22 : 0.62;
+      const dy = a.top + a.height / 2 - (b.top + b.height * focusY);
+      cam.style.transform = `translate(${-dx}px, ${-dy}px) scale(${s})`;
+    }
+  }
+  const layer = $('.go .board-objs'), stage = $('.go-stage');
+  if (layer && stage && objectsReady) {
+    const bounds = stage.getBoundingClientRect();
+    layer.innerHTML = mapOf(app.S).tiles.map((_, i) => {
+      const tile = $(`.go .board [data-tile="${i}"]`);
+      if (!tile) return '';
+      const box = tile.getBoundingClientRect();
+      const scale = Math.min(.85, Math.max(.4, box.width / 90));
+      const html = objectHtml({ tile: i, houses: app.S.houses[i] || 0,
+        owner: app.S.owner[i] ?? -1, angle: Math.floor(i / 10) * 90,
+        scale, mapId: mapOf(app.S).id });
+      return html ? `<span class="tile-obj" data-tile="${i}" style="left:${box.left + box.width / 2 - bounds.left}px;top:${box.top + box.height / 2 - bounds.top}px">${html}</span>` : '';
+    }).join('');
+  }
+  syncPieces();
 }
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
 function syncPieces() { pieces.sync(app.screen === 'game' ? app.S : null, app.pos); }
@@ -153,7 +204,7 @@ function show(next, events = []) {
       render(); // một lần: khóa nút, hiện số tiền mới; quân vẫn đứng chỗ cũ
       for (const e of events) {
         // quân trượt trên lớp riêng, không vẽ lại trang ở mỗi bước
-        if (e.type === 'move' && e.path.length) { await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; }
+        if (e.type === 'move' && e.path.length) { await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; pieces.emote(e.seat, 'jump', 420); }
         else if (e.type === 'jump') { await pieces.jump(next, app.pos, e.seat, e.to); app.pos[e.seat] = e.to; }
         else if (e.type === 'card') { render(); await sleep(700); }
       }
@@ -181,13 +232,14 @@ function stamps(prev, next, events) {
     const a = prev.owner[k], b = next.owner[k], t = T[k];
     if (b == null || a === b) continue;
     const district = t && t.type === 'prop' && t.d != null && full(next, b, t.d) && !full(prev, b, t.d);
-    fx.stamp(`.board [data-tile="${k}"]`, district ? 'Đủ khu!' : a == null ? 'Đã mua' : 'Sang tên', district ? 'big' : '');
+    fx.stamp(`.board [data-tile="${k}"]`, district ? 'district' : a == null ? 'bought' : 'transfer', district ? 'big' : '');
     if (district) fx.shake();
   }
   next.players.forEach((p, k) => {
-    if (p.out && prev.players[k] && !prev.players[k].out) { fx.stamp(`.players .pl:nth-child(${k + 1})`, 'Phá sản', 'big'); fx.shake(true); fx.play('lose'); }
+    if (p.out && prev.players[k] && !prev.players[k].out) { fx.stamp(`.players .pl:nth-child(${k + 1})`, 'bankrupt', 'big'); fx.shake(true); fx.play('lose'); }
   });
-  if (events.some(e => e.type === 'money' && e.to != null && e.amt >= 300)) fx.gold();
+  const big = events.find(e => e.type === 'money' && e.to != null && e.amt >= 300);
+  if (big) fx.gold(big.to);
 }
 
 /** Nhận tiền thì vui, mất tiền (thuê, thuế, phạt) hoặc vào Tù thì buồn. */
@@ -544,7 +596,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('click', e => {
   const tile = e.target.closest('[data-tile]');
-  if (tile && app.S && app.screen === 'game') { ctx(); app.viewOverride = { kind: 'tile', i: +tile.dataset.tile }; render(); return; }
+  if (tile && app.S && app.screen === 'game') { ctx(); app.viewOverride = { kind: 'tile', i: +tile.dataset.tile }; app.popup = true; render(); return; }
   const b = e.target.closest('[data-act]');
   if (!b) return;
   if (b.classList.contains('modal-bg') && e.target.closest('.modal')) return; // bấm trong hộp thoại, không phải nền
@@ -554,6 +606,9 @@ document.addEventListener('click', e => {
     case 'modal-ok': { const f = app.modal && app.modal.onOk; closeModal(); if (f) f(); return; }
     case 'modal-cancel': return closeModal();
     case 'sound': fx.setSound(!fx.sound); return render();
+    case 'layout': app.layout = app.layout === 'go' ? 'classic' : 'go'; store.set(LAYOUT_KEY, app.layout); app.drawer = false; return render();
+    case 'drawer': app.drawer = !app.drawer; return render();
+    case 'go-close': app.popup = false; app.viewOverride = null; return render();
     case 'mic': return toggleMic();
     case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M) }); }
     case 'map':
@@ -639,7 +694,7 @@ else if (ses && ses.mode === 'local' && resumeLocal()) { /* đã mở lại ván
 else if (params.has('local')) startLocal(Math.min(6, Math.max(2, +params.get('local') || 3)), isLocalhost || params.has('dev'), app.mapId, params.has('xomla'));
 else render();
 
-addEventListener('resize', syncPieces);
+addEventListener('resize', () => (app.screen === 'game' && app.layout === 'go' ? camera() : syncPieces()));
 if (typeof ResizeObserver === 'function') new ResizeObserver(syncPieces).observe($('#root'));
 if (document.fonts) document.fonts.ready.then(syncPieces);
 

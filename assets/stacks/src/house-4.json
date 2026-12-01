@@ -1,0 +1,13 @@
+{
+  "style": "pixel",
+  "slices": 26,
+  "side_nose": "left",
+  "top_nose": "down",
+  "order": "reading",
+  "colours": 18,
+  "shade": 0.16,
+  "bg_tol": 12,
+  "dark_thresh": 0,
+  "spacing": 1.0,
+  "squash": 0.75
+}

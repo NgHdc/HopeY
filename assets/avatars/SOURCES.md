@@ -5,11 +5,13 @@ Mọi avatar trong thư mục này đều do dự án tự vẽ dạng **sprite 
 
 ## Công cụ & quy chuẩn chung
 - **Công cụ:** Python 3 + Pillow + NumPy, vẽ từng pixel theo mảng RGBA từ bảng màu `design/themes/palettes.md`.
-- **Cấu trúc sheet `<id>.png` (128×128 = 4×4 ô 32×32):**
+- **Cấu trúc sheet `<id>.png` (192×192 = 6×6 ô 32×32, mở rộng từ 128×128 ở A11):**
   - Hàng 0: `idle` (4 khung, 4 fps) — đứng thở, chớp mắt.
   - Hàng 1: `walk` (4 khung, 8 fps) — bước đi quay phải (lật ngang là đi trái).
   - Hàng 2: `happy` (4 khung, 6 fps) — nhảy vui, giơ tay, lấp lánh.
   - Hàng 3: `sad` (3 khung, 4 fps) — cúi đầu, giọt mồ hôi rơi.
+  - Hàng 4: `jump` (4 khung, 10 fps, A11) — lấy đà nén nhẹ, bật cao + bóng nhỏ, hạ xuống, đáp đất kèm 2 đốm bụi nhỏ.
+  - Hàng 5: `win` (6 khung, 8 fps, A11) — ăn mừng chiến thắng, nhảy liên hoàn kèm sao vàng và pháo giấy.
 
 ## A2p · 6 sprite Dải đất (`assets/avatars/vietnam/`, 2026-11-28)
 
@@ -32,3 +34,7 @@ Mọi avatar trong thư mục này đều do dự án tự vẽ dạng **sprite 
 | `be-den-long` | Bé Lồng Đèn | `#F0B41C` (vàng nắng) | Áo vàng nắng viền đỏ, 2 búi tóc tròn viền đỏ, tay xách đèn lồng đỏ sáng lung linh. |
 | `co-vuon` | Chị Vườn Sen | `#1B7D44` (xanh lá vườn) | Áo & yếm xanh lá vườn, kính tròn, mũ vải xanh có mầm lá non mọc trên đỉnh. |
 | `hai-dang` | Bác Hải Đăng | `#C73236` (đỏ – trắng hải đăng) | Áo sọc đỏ – trắng ngọn hải đăng (tách hẳn màu xanh của Ông Lái Đò), mũ thủy thủ trắng sao vàng, râu bạc gọn, đèn hiệu biển. |
+
+## A11 · Mở rộng hoạt ảnh `jump` & `win` cho cả 12 nhân vật (2026-12-01)
+- **Công cụ:** Python 3 + Pillow, mở rộng trực tiếp từ 12 sheet gốc A2p/A3p (`128×128` → `192×192`, 6×6 ô `32×32`, mỗi file 3,8–4,8 KB), giữ nguyên 4 hàng đầu (0..3) và bổ sung hàng 4 (`jump`, 4 khung, 10 fps) + hàng 5 (`win`, 6 khung, 8 fps).
+- **Cập nhật:** `assets/avatars/vietnam/avatars.json`, `assets/avatars/classic/avatars.json` (thêm `anims.jump = [4, 4, 10]`, `anims.win = [5, 6, 8]`), kèm ảnh kiểm tra ×3 `assets/avatars/check/a11-vietnam-jump-win.png` và `assets/avatars/check/a11-classic-jump-win.png`.

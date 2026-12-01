@@ -1,5 +1,41 @@
 # Nhật ký agent Agy
 
+## 2026-12-01 · G8 (Trọn bộ khối 3D pixel cho bàn Dải đất + nhà cấp 1–4 + khách sạn + ga/tiện ích — chờ duyệt)
+- Đã dựng đủ toàn bộ **21 khối 3D sprite stacking** mới theo `assets/stacks/STYLE.md` (`python -I tools/art/build_stacks.py --only <id> --bake16`), mọi file trong `assets/stacks/out/` đều ≤ 23,5 KB (< 60 KB), đáy vừa 1 ô, chiều cao ≤ 2× đáy, cập nhật `assets/stacks/manifest.json` và ghi nguồn đầy đủ vào `assets/stacks/SOURCES.md`:
+  - **Phần 1 (`house-1`..`house-4`, `hotel`)**: 4 cấp nhà ống Việt Nam cao dần (mái ngói đỏ, cửa chớp xanh, mái hiên sọc, ban công cây xanh) và khách sạn nhiều tầng có biển chữ **H** vàng nền đỏ son (`"kind": "house"`, `"level": 1..5`), ảnh kiểm tra `assets/stacks/check/g8-houses.png`.
+  - **Phần 2 (`station`, `util-power`, `util-water`)**: Ga tàu Đông Dương kèm đoàn tàu Thống Nhất (`"kind": "station"`, `"tiles": [5, 15, 25, 35]`), Trạm Điện lực có tháp cao thế (`"kind": "util"`, `"tile": 12`), Nhà máy Nước sạch có thủy đài tròn & bể lọc (`"kind": "util"`, `"tile": 28`), ảnh kiểm tra `assets/stacks/check/g8-infra.png`.
+  - **Phần 3 (13 địa danh còn thiếu → đủ 22/22 ô đất map `vietnam`)**: `ct-ben-ninh-kieu` (13), `ct-cho-noi-cai-rang` (14), `hue-cau-truong-tien` (16), `hue-chua-thien-mu` (18), `hue-dai-noi-ngo-mon` (19), `hp-do-son-cat-ba` (21), `hp-cang-hai-phong` (23), `hp-nha-hat-lon` (24), `dn-ngu-hanh-son` (26), `dn-cau-vang` (29), `hcm-nha-tho-duc-ba` (31), `hcm-landmark-81` (34), `hn-van-mieu` (37) — đều gắn `"tile"` trong `manifest.json`; ảnh kiểm tra `assets/stacks/check/g8-landmarks-a.png`, `g8-landmarks-b.png` và toàn cảnh bàn cờ `g8-board.png`.
+- Việc tiếp theo: chờ Claude/người dùng duyệt và merge G8 để Codex (C7) và Claude (L1) dùng trên bàn cờ 2.5D. Đang vướng: không.
+
+| Nhà 1–4 & Khách sạn | Ga tàu, Điện lực, Nước sạch |
+|---|---|
+| ![G8 nhà và khách sạn](../../assets/stacks/check/g8-houses.png) | ![G8 ga và tiện ích](../../assets/stacks/check/g8-infra.png) |
+
+![G8 toàn bộ bàn cờ Dải đất 3D pixel](../../assets/stacks/check/g8-board.png)
+
+## 2026-12-01 · A11 (13 icon ô 32×32 3 tông + hoạt ảnh `jump`, `win` cho 12 nhân vật — chờ duyệt)
+- Đã vẽ lại 13 icon ô & công trình ở kích thước gốc `32×32` (3 tông sáng–giữa–tối, thống nhất hướng sáng trên trái, viền 1px `--ink`, mọi file 276–558 B, giữ nguyên tên file cũ) trong `assets/ui/icons/`: `start`, `jail`, `go-jail`, `park`, `station`, `util-power`, `util-water`, `tax`, `card-v`, `card-q`, `card-h`, `house`, `hotel`; kèm ảnh so sánh trước/sau `assets/ui/check/a11-icons-before-after.png`.
+- Đã mở rộng cả 12 sprite sheet nhân vật (6 Dải đất `assets/avatars/vietnam/*.png` + 6 Phố Giấy `assets/avatars/classic/*.png`) từ `128×128` (4×4) lên `192×192` (6×6 ô `32×32`, mỗi file 3,8–4,8 KB), giữ nguyên 4 hàng đầu và thêm hàng 4 `jump` (`[4, 4, 10]`, nhảy lấy đà → bật cao → rơi → đáp kèm bụi) + hàng 5 `win` (`[5, 6, 8]`, ăn mừng nhảy liên hoàn kèm sao vàng & pháo giấy); cập nhật `avatars.json`, `SOURCES.md`, ảnh kiểm tra `assets/avatars/check/a11-vietnam-jump-win.png` và `a11-classic-jump-win.png`.
+- **Đề xuất bắt buộc gửi Codex / Claude (không tự sửa `src/render/`):** dòng 32 của `src/render/sprite.js` hiện đang cố định `--sheet-width:${item.frame * 4 * scale}px;--sheet-height:${item.frame * 4 * scale}px`. Khi merge A11 (sheet `192×192` = 6×6 ô 32×32), cần sửa `sprite.js` tự tính `cols = Math.max(4, ...Object.values(item.anims).map(a => a[1]))` và `rows = Math.max(4, ...Object.values(item.anims).map(a => a[0] + 1))` để `background-size` luôn khớp kích thước sheet thực tế.
+- Việc tiếp theo: chờ duyệt A10 và A11 (Đợt 4 của Agy đã xong đủ). Đang vướng: không.
+
+![A11 so sánh 13 icon ô 32x32](../../assets/ui/check/a11-icons-before-after.png)
+
+| Hoạt ảnh `jump` & `win` Dải đất | Hoạt ảnh `jump` & `win` Phố Giấy |
+|---|---|
+| ![A11 Vietnam jump/win](../../assets/avatars/check/a11-vietnam-jump-win.png) | ![A11 Classic jump/win](../../assets/avatars/check/a11-classic-jump-win.png) |
+
+## 2026-12-01 · A10 (Sprite hiệu ứng pixel trong `assets/ui/fx/` — chờ duyệt)
+- Đã vẽ trọn bộ 14 file PNG hiệu ứng pixel (bảng màu A1, viền 1px `--ink`, mọi file 225 B – 2,28 KB, không khử răng cưa, nền trong suốt) trong `assets/ui/fx/`:
+  - 4 dải hoạt ảnh: `dice-roll.png` (96×16, 6 khung 16×16, 15 fps), `coin-spin.png` (72×12, 6 khung 12×12, 12 fps), `sparkle.png` (32×8, 4 khung 8×8, 12 fps), `dust.png` (64×8, 4 khung 16×8, 12 fps).
+  - 5 con dấu tiếng Việt có dấu sắc nét, viền đỏ son, hơi nghiêng bậc thang pixel: `stamp-bought.png` ("ĐÃ MUA"), `stamp-transfer.png` ("SANG TÊN"), `stamp-bankrupt.png` ("PHÁ SẢN"), `stamp-double.png` ("ĐÔI!"), `stamp-monopoly.png` ("MUA ĐỦ KHU!").
+  - 3 mặt sau thẻ 96×128: `card-back-vanmenh.png` (Vận mệnh), `card-back-cauhoi.png` (Câu hỏi), `card-back-hangxom.png` (Hàng xóm).
+  - 2 khung 9 ô hàng người đang tới lượt 24×24 (`slice 6 6 8 6 fill`): `frame-active.png` (Dải đất) và `frame-active-classic.png` (Phố Giấy).
+- Đã viết `assets/ui/fx/README.md`, cập nhật `assets/ui/README.md`, `assets/ui/SOURCES.md` và xuất ảnh kiểm tra phóng ×4 `assets/ui/check/a10-fx.png`. Đã nhắn Claude và Codex (cho U10).
+- Việc tiếp theo: làm **A11** (vẽ lại icon ô 32×32 3 tông sáng–giữa–tối cùng hướng sáng trên trái + thêm hoạt ảnh `jump` và `win` cho nhân vật). Đang vướng: không.
+
+![A10 sprite hiệu ứng pixel](../../assets/ui/check/a10-fx.png)
+
 ## 2026-11-28 · G3a (6 địa danh đợt 1 kiểu A · Pixel — chờ duyệt, dừng chờ Cổng duyệt 3)
 - Đã dựng đủ 6 địa danh đợt 1 theo đúng `assets/stacks/STYLE.md` (kiểu A · Pixel, `spacing=1.0`, `squash=0.75`), chạy `python -I tools/art/build_stacks.py --only <id> --bake16`, kiểm tra trực quan cả 6 check sheet 4 góc + tách lớp và sửa triệt để gầm cầu & vòm rỗng của Cầu Hàm Rồng và Cầu Cần Thơ:
   - Ô 1 · `hy-lang-nom` (Làng Nôm, 21 lát `32×44`, 3 parts)

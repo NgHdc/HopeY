@@ -1,0 +1,4 @@
+.obj3d { position: absolute; display: block; width: var(--obj-w); height: var(--obj-h); left: 0; top: 0; transform: translate(-50%, calc(-1 * var(--obj-base))); background-image: var(--obj-image); background-repeat: no-repeat; background-position: var(--obj-x) 0; background-size: var(--obj-sheet) var(--obj-h); image-rendering: pixelated; pointer-events: none; }
+.obj3d.grow { animation: obj-grow .28s steps(4) both; transform-origin: 50% 100%; }
+@keyframes obj-grow { from { scale: 1 .05; opacity: .4; } to { scale: 1 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .obj3d.grow { animation: none; } }

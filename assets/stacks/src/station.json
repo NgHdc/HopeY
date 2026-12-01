@@ -1,0 +1,32 @@
+{
+  "style": "pixel",
+  "side_nose": "left",
+  "top_nose": "down",
+  "order": "reading",
+  "colours": 20,
+  "shade": 0.16,
+  "bg_tol": 12,
+  "dark_thresh": 0,
+  "spacing": 1.0,
+  "squash": 0.75,
+  "parts": [
+    {
+      "file": "station-hall.png",
+      "slices": 23,
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "station-train.png",
+      "slices": 9,
+      "offset": [
+        0,
+        -10,
+        2
+      ]
+    }
+  ]
+}
