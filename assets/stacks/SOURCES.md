@@ -46,3 +46,11 @@ Mọi ảnh trong thư mục này đều do dự án tự dựng, không lấy t
 | `house-3` | `kind: "house", level: 3` | `16×18×21` | Nhà ống 3 tầng phố cổ, 2 tầng ban công cây xanh, cửa chớp xanh sáng đèn vàng `#F8D05E`, mái ngói đỏ. |
 | `house-4` | `kind: "house", level: 4` | `18×18×26` | Nhà ống 4 tầng mặt phố có 2 trụ góc trắng ngà, 3 tầng ban công, cửa sổ xanh lam & đèn ấm, mái ngói đỏ cao. |
 | `hotel` | `kind: "house", level: 5` | `22×22×33` | Khách sạn nhiều tầng tách 2 phần (`-body` + `-sign`): sảnh mái đón đỏ–vàng, 4 tầng cửa sổ sáng đèn, mái mansard ngói đỏ, biển hiệu chữ **H** vàng trên nền đỏ son. |
+
+### Phần 2 · Ga tàu (`station`), Điện lực (`util-power`), Nước sạch (`util-water`)
+
+| Asset ID | Manifest | Cỡ (`W×L×H`) | Mô tả & bảng màu |
+|---|---|---|---|
+| `station` | `kind: "station", tiles: [5,15,25,35]` | `32×28×23` | Ga tàu hỏa Đông Dương tách 2 phần (`-hall` + `-train`): sân ga 3 cửa vòm, đồng hồ sảnh giữa, mái ngói đỏ `#C93420`, đường ray + đoàn tàu Thống Nhất xanh–đỏ `#1D73B2`/`#C93420`. |
+| `util-power` | `kind: "util", tile: 12` | `28×28×26` | Trạm Điện lực tách 2 phần (`-station` + `-pylon`): nhà biến áp có biển tia sét vàng `#F5C232`, trụ biến thế, tháp điện cao thế thép `#737E91` có sứ xanh ngọc `#4FC4D4` và đèn đỉnh đỏ. |
+| `util-water` | `kind: "util", tile: 28` | `28×28×26` | Nhà máy Nước sạch tách 2 phần (`-base` + `-tank`): bể lọc nước xanh trong `#66D0E8`/`#2E98BA`, nhà bơm và thủy đài tròn cổ điển trắng ngà sọc xanh lam `#1D73B2` mái nón. |

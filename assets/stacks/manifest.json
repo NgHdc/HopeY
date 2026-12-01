@@ -199,6 +199,26 @@
       "tile": 3
     },
     {
+      "id": "station",
+      "w": 32,
+      "h": 28,
+      "count": 23,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/station.png",
+      "baked": "out/station.16.png",
+      "frameW": 63,
+      "frameH": 77,
+      "kind": "station",
+      "tiles": [
+        5,
+        15,
+        25,
+        35
+      ]
+    },
+    {
       "id": "th-cau-ham-rong",
       "w": 18,
       "h": 52,
@@ -239,6 +259,36 @@
       "frameW": 73,
       "frameH": 86,
       "tile": 9
+    },
+    {
+      "id": "util-power",
+      "w": 28,
+      "h": 28,
+      "count": 26,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/util-power.png",
+      "baked": "out/util-power.16.png",
+      "frameW": 60,
+      "frameH": 77,
+      "kind": "util",
+      "tile": 12
+    },
+    {
+      "id": "util-water",
+      "w": 28,
+      "h": 28,
+      "count": 26,
+      "spacing": 1.0,
+      "squash": 0.75,
+      "style": "pixel",
+      "strip": "out/util-water.png",
+      "baked": "out/util-water.16.png",
+      "frameW": 60,
+      "frameH": 77,
+      "kind": "util",
+      "tile": 28
     }
   ]
 }
