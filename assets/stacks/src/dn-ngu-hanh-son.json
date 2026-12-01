@@ -1,0 +1,32 @@
+{
+  "style": "pixel",
+  "side_nose": "left",
+  "top_nose": "down",
+  "order": "reading",
+  "colours": 24,
+  "shade": 0.16,
+  "bg_tol": 12,
+  "dark_thresh": 0,
+  "spacing": 1.0,
+  "squash": 0.75,
+  "parts": [
+    {
+      "file": "dn-ngu-hanh-son-base.png",
+      "slices": 18,
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "file": "dn-ngu-hanh-son-peak.png",
+      "slices": 22,
+      "offset": [
+        0,
+        -6,
+        4
+      ]
+    }
+  ]
+}

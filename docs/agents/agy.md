@@ -1,5 +1,18 @@
 # Nhật ký agent Agy
 
+## 2026-12-01 · G8 (Trọn bộ khối 3D pixel cho bàn Dải đất + nhà cấp 1–4 + khách sạn + ga/tiện ích — chờ duyệt)
+- Đã dựng đủ toàn bộ **21 khối 3D sprite stacking** mới theo `assets/stacks/STYLE.md` (`python -I tools/art/build_stacks.py --only <id> --bake16`), mọi file trong `assets/stacks/out/` đều ≤ 23,5 KB (< 60 KB), đáy vừa 1 ô, chiều cao ≤ 2× đáy, cập nhật `assets/stacks/manifest.json` và ghi nguồn đầy đủ vào `assets/stacks/SOURCES.md`:
+  - **Phần 1 (`house-1`..`house-4`, `hotel`)**: 4 cấp nhà ống Việt Nam cao dần (mái ngói đỏ, cửa chớp xanh, mái hiên sọc, ban công cây xanh) và khách sạn nhiều tầng có biển chữ **H** vàng nền đỏ son (`"kind": "house"`, `"level": 1..5`), ảnh kiểm tra `assets/stacks/check/g8-houses.png`.
+  - **Phần 2 (`station`, `util-power`, `util-water`)**: Ga tàu Đông Dương kèm đoàn tàu Thống Nhất (`"kind": "station"`, `"tiles": [5, 15, 25, 35]`), Trạm Điện lực có tháp cao thế (`"kind": "util"`, `"tile": 12`), Nhà máy Nước sạch có thủy đài tròn & bể lọc (`"kind": "util"`, `"tile": 28`), ảnh kiểm tra `assets/stacks/check/g8-infra.png`.
+  - **Phần 3 (13 địa danh còn thiếu → đủ 22/22 ô đất map `vietnam`)**: `ct-ben-ninh-kieu` (13), `ct-cho-noi-cai-rang` (14), `hue-cau-truong-tien` (16), `hue-chua-thien-mu` (18), `hue-dai-noi-ngo-mon` (19), `hp-do-son-cat-ba` (21), `hp-cang-hai-phong` (23), `hp-nha-hat-lon` (24), `dn-ngu-hanh-son` (26), `dn-cau-vang` (29), `hcm-nha-tho-duc-ba` (31), `hcm-landmark-81` (34), `hn-van-mieu` (37) — đều gắn `"tile"` trong `manifest.json`; ảnh kiểm tra `assets/stacks/check/g8-landmarks-a.png`, `g8-landmarks-b.png` và toàn cảnh bàn cờ `g8-board.png`.
+- Việc tiếp theo: chờ Claude/người dùng duyệt và merge G8 để Codex (C7) và Claude (L1) dùng trên bàn cờ 2.5D. Đang vướng: không.
+
+| Nhà 1–4 & Khách sạn | Ga tàu, Điện lực, Nước sạch |
+|---|---|
+| ![G8 nhà và khách sạn](../../assets/stacks/check/g8-houses.png) | ![G8 ga và tiện ích](../../assets/stacks/check/g8-infra.png) |
+
+![G8 toàn bộ bàn cờ Dải đất 3D pixel](../../assets/stacks/check/g8-board.png)
+
 ## 2026-12-01 · A11 (13 icon ô 32×32 3 tông + hoạt ảnh `jump`, `win` cho 12 nhân vật — chờ duyệt)
 - Đã vẽ lại 13 icon ô & công trình ở kích thước gốc `32×32` (3 tông sáng–giữa–tối, thống nhất hướng sáng trên trái, viền 1px `--ink`, mọi file 276–558 B, giữ nguyên tên file cũ) trong `assets/ui/icons/`: `start`, `jail`, `go-jail`, `park`, `station`, `util-power`, `util-water`, `tax`, `card-v`, `card-q`, `card-h`, `house`, `hotel`; kèm ảnh so sánh trước/sau `assets/ui/check/a11-icons-before-after.png`.
 - Đã mở rộng cả 12 sprite sheet nhân vật (6 Dải đất `assets/avatars/vietnam/*.png` + 6 Phố Giấy `assets/avatars/classic/*.png`) từ `128×128` (4×4) lên `192×192` (6×6 ô `32×32`, mỗi file 3,8–4,8 KB), giữ nguyên 4 hàng đầu và thêm hàng 4 `jump` (`[4, 4, 10]`, nhảy lấy đà → bật cao → rơi → đáp kèm bụi) + hàng 5 `win` (`[5, 6, 8]`, ăn mừng nhảy liên hoàn kèm sao vàng & pháo giấy); cập nhật `avatars.json`, `SOURCES.md`, ảnh kiểm tra `assets/avatars/check/a11-vietnam-jump-win.png` và `a11-classic-jump-win.png`.
