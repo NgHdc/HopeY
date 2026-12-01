@@ -10,6 +10,7 @@ import * as V from './ui/view.js';
 import { createPieces, fpsMeter } from './ui/pieces.js';
 import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
+import { loadObjects, objectHtml } from './render/objects.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
 import { createVoice } from './net/voice.js';
 
@@ -25,6 +26,7 @@ const isLocalhost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const cast = new Map(); // mapId → list (đã nạp) | 'loading'
 const sprite = () => ({ list: V.avatars(), html: (list, k) => spriteHtml(list, k, { label: false }), setAnim });
 const pieces = createPieces({ pieceSvg: V.pieceSvg, sprite });
+let objectsReady = false, objectsLoading = false;
 // L1: bố cục thử. `?layout=go` bật, `?layout=classic` tắt; nhớ lựa chọn trên máy này.
 const LAYOUT_KEY = 'phogiay-layout';
 const layoutParam = new URLSearchParams(location.search).get('layout');
@@ -51,7 +53,7 @@ const store = {
   set: (k, v, s = localStorage) => { try { s.setItem(k, JSON.stringify(v)); } catch { /* đầy bộ nhớ */ } },
   del: (k, s = localStorage) => { try { s.removeItem(k); } catch { /* bỏ qua */ } },
 };
-Object.assign(app, { layout: store.get(LAYOUT_KEY) === 'go' ? 'go' : 'classic', drawer: false, popup: false });
+Object.assign(app, { layout: store.get(LAYOUT_KEY) === 'classic' ? 'classic' : 'go', drawer: false, popup: false });
 const roomKey = code => 'phogiay-room-' + code;
 { const m = store.get(MAP_KEY); if (MAPS[m]) app.mapId = m; }
 function persist() {
@@ -147,16 +149,36 @@ function render() {
 function camera() {
   const cam = $('.go .cam');
   if (!cam || !app.S) return;
+  if (!objectsReady && !objectsLoading) {
+    objectsLoading = true;
+    loadObjects(mapOf(app.S).id).then(() => { objectsReady = true; camera(); }).catch(console.error);
+  }
   cam.style.transform = '';
   const narrow = innerWidth < 700;
   if (narrow) {
     const v = app.viewOverride && app.viewOverride.kind === 'tile' ? app.viewOverride.i : (app.pos || app.S.players.map(p => p.pos))[app.S.turn];
     const t = $(`.board [data-tile="${v}"]`), st = $('.go-stage');
     if (t && st) {
-      const a = t.getBoundingClientRect(), b = st.getBoundingClientRect(), s = 1.5;
-      const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height * 0.48);
-      cam.style.transform = `scale(${s}) translate(${-dx}px, ${-dy}px)`;
+      const a = t.getBoundingClientRect(), b = st.getBoundingClientRect(), s = 1.25;
+      const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+      const focusY = app.popup || app.S.phase === 'buy' ? 0.22 : 0.62;
+      const dy = a.top + a.height / 2 - (b.top + b.height * focusY);
+      cam.style.transform = `translate(${-dx}px, ${-dy}px) scale(${s})`;
     }
+  }
+  const layer = $('.go .board-objs'), stage = $('.go-stage');
+  if (layer && stage && objectsReady) {
+    const bounds = stage.getBoundingClientRect();
+    layer.innerHTML = mapOf(app.S).tiles.map((_, i) => {
+      const tile = $(`.go .board [data-tile="${i}"]`);
+      if (!tile) return '';
+      const box = tile.getBoundingClientRect();
+      const scale = Math.min(.85, Math.max(.4, box.width / 90));
+      const html = objectHtml({ tile: i, houses: app.S.houses[i] || 0,
+        owner: app.S.owner[i] ?? -1, angle: Math.floor(i / 10) * 90,
+        scale, mapId: mapOf(app.S).id });
+      return html ? `<span class="tile-obj" data-tile="${i}" style="left:${box.left + box.width / 2 - bounds.left}px;top:${box.top + box.height / 2 - bounds.top}px">${html}</span>` : '';
+    }).join('');
   }
   syncPieces();
 }
