@@ -36,10 +36,11 @@ Mặc định (không hậu tố) dùng bảng màu **Dải đất (`vietnam`)**
 }
 ```
 
-## 2. Icon 16×16 (`assets/ui/icons/`)
+## 2. Icon ô 32×32 & Icon nhỏ 16×16 (`assets/ui/icons/`)
 
-Phóng nguyên bội `calc(16 * var(--px))` hoặc `16px` / `32px` / `48px` kèm `image-rendering: pixelated`.
-Các icon hoạt ảnh 2 khung (`net-wait.png`, `speaking.png`) có kích thước `32×16` (2 khung `16×16` xếp ngang, dùng `background-size: 200% 100%` + `steps(2)`).
+Phóng nguyên bội kèm `image-rendering: pixelated`.
+- **13 icon ô & công trình đã nâng cấp lên `32×32` ở A11** (3 tông sáng–giữa–tối, cùng hướng sáng trên trái, giữ nguyên tên file cũ): `start.png`, `jail.png`, `go-jail.png`, `park.png`, `station.png`, `util-power.png`, `util-water.png`, `tax.png`, `card-v.png`, `card-q.png`, `card-h.png`, `house.png`, `hotel.png`.
+- **Icon nhỏ `16×16`:** `coin.png`, `dice-1.png`…`dice-6.png`, `ticket.png`, `plane.png`, `warn.png`, và bộ trạng thái/mic A8 (`net-ok.png`, `net-wait.png` 32×16 2 khung, `net-lost.png`, `host.png`, `watch.png`, `mic-on.png`, `mic-off.png`, `speaking.png` 32×16 2 khung).
 
 | Nhóm | File |
 |---|---|
@@ -82,3 +83,5 @@ Xem chi tiết kích thước, số khung, FPS và `border-image-slice` trong `a
 ![10 biểu cảm và khung bong bóng A7 phóng ×4](check/a7-emotes-bubble.png)
 
 ![Sprite hiệu ứng pixel A10 phóng ×4](check/a10-fx.png)
+
+![So sánh 13 icon ô A11 (16×16 cũ vs 32×32 3 tông mới)](check/a11-icons-before-after.png)
