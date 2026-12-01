@@ -59,6 +59,14 @@ Các icon hoạt ảnh 2 khung (`net-wait.png`, `speaking.png`) có kích thư�
 Danh sách đầy đủ khai báo trong `assets/ui/emotes/emotes.json` (`id`, `name`, `file`):
 `wave.png` (Vẫy tay), `smile.png` (Cười), `laugh.png` (Cười lớn), `sad.png` (Buồn), `angry.png` (Giận), `heart.png` (Tim), `wow.png` (Ngạc nhiên), `expensive.png` (Đắt quá!), `thanks.png` (Cảm ơn), `sleep.png` (Ngủ).
 
+## 2d. Sprite hiệu ứng pixel (`assets/ui/fx/` — A10)
+
+Xem chi tiết kích thước, số khung, FPS và `border-image-slice` trong `assets/ui/fx/README.md`:
+- Dải hoạt ảnh: `dice-roll.png` (96×16, 6 khung), `coin-spin.png` (72×12, 6 khung), `sparkle.png` (32×8, 4 khung), `dust.png` (64×8, 4 khung).
+- 5 con dấu tiếng Việt: `stamp-bought.png`, `stamp-transfer.png`, `stamp-bankrupt.png`, `stamp-double.png`, `stamp-monopoly.png`.
+- 3 mặt sau thẻ 96×128: `card-back-vanmenh.png`, `card-back-cauhoi.png`, `card-back-hangxom.png`.
+- Khung 9 ô hàng đang tới lượt 24×24: `frame-active.png`, `frame-active-classic.png`.
+
 ## 3. Bảng màu sử dụng (trích `design/themes/palettes.md`)
 
 - **Dải đất (`vietnam`, mặc định):** mực `#1F1A2E`, nền thẻ `#FFFFFF`, nền bảng `#FFE8B0` (sáng `#FFF6DC`, bóng `#E5C272`), nút chính `#C93420` (sáng `#F0664A`, bóng `#8F1D10`), nút phụ `#F5B71A` (sáng `#FFE066`, bóng `#C48708`).
@@ -72,3 +80,5 @@ Danh sách đầy đủ khai báo trong `assets/ui/emotes/emotes.json` (`id`, `n
 ![Icon trạng thái, mic và favicon A8 phóng ×4](check/a8-status-mic-favicon.png)
 
 ![10 biểu cảm và khung bong bóng A7 phóng ×4](check/a7-emotes-bubble.png)
+
+![Sprite hiệu ứng pixel A10 phóng ×4](check/a10-fx.png)

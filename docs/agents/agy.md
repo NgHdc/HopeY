@@ -1,5 +1,16 @@
 # Nhật ký agent Agy
 
+## 2026-12-01 · A10 (Sprite hiệu ứng pixel trong `assets/ui/fx/` — chờ duyệt)
+- Đã vẽ trọn bộ 14 file PNG hiệu ứng pixel (bảng màu A1, viền 1px `--ink`, mọi file 225 B – 2,28 KB, không khử răng cưa, nền trong suốt) trong `assets/ui/fx/`:
+  - 4 dải hoạt ảnh: `dice-roll.png` (96×16, 6 khung 16×16, 15 fps), `coin-spin.png` (72×12, 6 khung 12×12, 12 fps), `sparkle.png` (32×8, 4 khung 8×8, 12 fps), `dust.png` (64×8, 4 khung 16×8, 12 fps).
+  - 5 con dấu tiếng Việt có dấu sắc nét, viền đỏ son, hơi nghiêng bậc thang pixel: `stamp-bought.png` ("ĐÃ MUA"), `stamp-transfer.png` ("SANG TÊN"), `stamp-bankrupt.png` ("PHÁ SẢN"), `stamp-double.png` ("ĐÔI!"), `stamp-monopoly.png` ("MUA ĐỦ KHU!").
+  - 3 mặt sau thẻ 96×128: `card-back-vanmenh.png` (Vận mệnh), `card-back-cauhoi.png` (Câu hỏi), `card-back-hangxom.png` (Hàng xóm).
+  - 2 khung 9 ô hàng người đang tới lượt 24×24 (`slice 6 6 8 6 fill`): `frame-active.png` (Dải đất) và `frame-active-classic.png` (Phố Giấy).
+- Đã viết `assets/ui/fx/README.md`, cập nhật `assets/ui/README.md`, `assets/ui/SOURCES.md` và xuất ảnh kiểm tra phóng ×4 `assets/ui/check/a10-fx.png`. Đã nhắn Claude và Codex (cho U10).
+- Việc tiếp theo: làm **A11** (vẽ lại icon ô 32×32 3 tông sáng–giữa–tối cùng hướng sáng trên trái + thêm hoạt ảnh `jump` và `win` cho nhân vật). Đang vướng: không.
+
+![A10 sprite hiệu ứng pixel](../../assets/ui/check/a10-fx.png)
+
 ## 2026-11-28 · G3a (6 địa danh đợt 1 kiểu A · Pixel — chờ duyệt, dừng chờ Cổng duyệt 3)
 - Đã dựng đủ 6 địa danh đợt 1 theo đúng `assets/stacks/STYLE.md` (kiểu A · Pixel, `spacing=1.0`, `squash=0.75`), chạy `python -I tools/art/build_stacks.py --only <id> --bake16`, kiểm tra trực quan cả 6 check sheet 4 góc + tách lớp và sửa triệt để gầm cầu & vòm rỗng của Cầu Hàm Rồng và Cầu Cần Thơ:
   - Ô 1 · `hy-lang-nom` (Làng Nôm, 21 lát `32×44`, 3 parts)
