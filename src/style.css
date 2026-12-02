@@ -285,7 +285,9 @@ a:hover { color: var(--accent); }
 /* Lớp quân cờ (src/ui/pieces.js): nằm ngoài #root, trượt bằng transform */
 .pieces-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; }
 .pieces-layer .pc { position: absolute; left: 0; top: 0; will-change: transform; transform-origin: 0 0; line-height: 0; }
-.pieces-layer .pc.moving { z-index: 1; }
+/* .moving không còn đè z-index: độ sâu do pieces.js đặt theo chân quân */
+.pieces-layer .objs-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.pieces-layer .tile-obj { position: absolute; width: 0; height: 0; pointer-events: none; }
 .pieces-layer .pc svg { display: block; }
 .pieces-layer .pc .pc-body { display: block; transform-origin: 50% 100%; }
 .fps { position: fixed; right: 8px; bottom: 8px; z-index: 30; background: var(--ink); color: var(--paper); font: 12px var(--font-mono); padding: 4px 8px; pointer-events: none; }

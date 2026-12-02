@@ -30,6 +30,11 @@ export function createPieces({ pieceSvg, sprite }) {
   layer.className = 'pieces-layer';
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
+  // Khối 3D trên bàn (bố cục go) ở chung lớp với quân để xếp trước–sau theo chân trên màn hình (painter's order):
+  // vật nào thấp hơn trên màn hình thì gần người nhìn hơn, vẽ đè lên. Lớp con này không tạo stacking context riêng.
+  const objs = document.createElement('div');
+  objs.className = 'objs-layer';
+  layer.append(objs);
   const els = new Map(); // seat → { el, piece, size, list, emote }
 
   /** Vị trí trên trang của ô i (null nếu chưa có bàn cờ). `spot`: chỗ dành cho quân (span .pieces trong ô). */
@@ -63,7 +68,8 @@ export function createPieces({ pieceSvg, sprite }) {
     if (goMode()) {
       // chân đặt ở 2/3 ô, nhiều người cùng ô thì đứng so le, gối nhau nửa thân
       const n = here.length, j = here.indexOf(seat), spread = size * 0.45;
-      return { x: b.x + b.w / 2 - size / 2 + (j - (n - 1) / 2) * spread, y: b.y + b.h * 0.68 - size + (j % 2) * size * 0.08, k: 1 };
+      // chân ở mép trước ô (khối 3D đứng nửa sau ô, xem main.js camera), nên quân đứng trước khối, không đè lên
+      return { x: b.x + b.w / 2 - size / 2 + (j - (n - 1) / 2) * spread, y: b.y + b.h * 0.86 - size + (j % 2) * size * 0.06, k: 1 };
     }
     const sp = b.spot;
     // Vùng cho quân: dải .pieces (U7). Góc: dải cao 0 ở mép dưới, quân xếp lên trên tới nửa ô.
@@ -125,7 +131,9 @@ export function createPieces({ pieceSvg, sprite }) {
   }
 
   const tf = p => `translate(${p.x}px, ${p.y}px) scale(${p.k ?? 1})`;
-  const place = (el, p) => { el.style.transform = tf(p); };
+  /** Độ sâu theo chân quân: cùng thang với khối 3D (toạ độ y đáy trên trang). */
+  const depth = (el, p) => { el.style.zIndex = String(Math.round(p.y + (p.size || el.offsetHeight || 0))); };
+  const place = (el, p) => { el.style.transform = tf(p); depth(el, p); };
 
   /**
    * Đặt mọi quân đúng chỗ, không hoạt ảnh. Gọi sau mỗi render() và khi đổi kích thước.
@@ -179,6 +187,9 @@ export function createPieces({ pieceSvg, sprite }) {
       }
       frames.push({ offset: 1, transform: tf(last) });
       squash(o, hopFrames(n), n * stepMs);
+      // thứ tự trước–sau đổi theo ô đang tới (giữa mỗi bước nhảy, lúc quân ở trên cao)
+      const steps = [];
+      for (let s = r.from + 1; s <= r.to; s++) steps.push(setTimeout(() => depth(o.el, { ...pts[s], size }), (s - r.from - 0.5) * stepMs));
       await run(o, frames, n * stepMs, last);
     }
     pose(o, 'idle');
@@ -247,7 +258,10 @@ export function createPieces({ pieceSvg, sprite }) {
 
   function clear() { for (const o of els.values()) { clearTimeout(o.emote); o.el.remove(); } els.clear(); layer.hidden = true; }
 
-  return { sync, walk, jump, emote, bubble, clear, layer };
+  /** Thay các khối 3D (chuỗi HTML, mỗi khối có z-index = y đáy). */
+  function setObjects(html) { if (objs.innerHTML !== html) objs.innerHTML = html; }
+
+  return { sync, walk, jump, emote, bubble, clear, layer, setObjects };
 }
 
 /** Phần của vùng `a` nằm trong khung `b` (cả hai dạng {x, y, w, h}). */

@@ -169,10 +169,9 @@ function camera() {
       cam.style.transform = `translate(${-dx}px, ${-dy}px) scale(${s})`;
     }
   }
-  const layer = $('.go .board-objs'), stage = $('.go-stage');
-  if (layer && stage && objectsReady) {
-    const bounds = stage.getBoundingClientRect();
-    layer.innerHTML = mapOf(app.S).tiles.map((_, i) => {
+  // Khối 3D: đặt trong lớp quân (painter's order), đáy ở 40% chiều sâu ô — nửa sau ô, chừa mép trước cho quân đứng
+  if ($('.go-stage') && objectsReady) {
+    pieces.setObjects(mapOf(app.S).tiles.map((_, i) => {
       const tile = $(`.go .board [data-tile="${i}"]`);
       if (!tile) return '';
       const box = tile.getBoundingClientRect();
@@ -180,9 +179,10 @@ function camera() {
       const html = objectHtml({ tile: i, houses: app.S.houses[i] || 0,
         owner: app.S.owner[i] ?? -1, angle: Math.floor(i / 10) * 90,
         scale, mapId: mapOf(app.S).id });
-      return html ? `<span class="tile-obj" data-tile="${i}" style="left:${box.left + box.width / 2 - bounds.left}px;top:${box.top + box.height / 2 - bounds.top}px">${html}</span>` : '';
-    }).join('');
-  }
+      const x = box.left + box.width / 2 + scrollX, y = box.top + box.height * 0.42 + scrollY;
+      return html ? `<span class="tile-obj" data-tile="${i}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">${html}</span>` : '';
+    }).join(''));
+  } else pieces.setObjects('');
   syncPieces();
 }
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
