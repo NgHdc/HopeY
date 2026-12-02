@@ -3,7 +3,7 @@
 //   host : chủ phòng online, giữ trạng thái thật và chạy luật
 //   guest: khách online, gửi thao tác và vẽ trạng thái nhận được
 import { APP_VERSION, PROTOCOL_VERSION, migrate } from './core/version.js';
-import { createGame, applyAction, setOnline, viewFor } from './core/rules.js';
+import { createGame, applyAction, setOnline, viewFor, HOST_SEAT, FEST_TIMEOUT } from './core/rules.js';
 import { groupOf } from './core/board.js';
 import { MAPS, DEFAULT_MAP, mapOf } from './core/maps/index.js';
 import * as V from './ui/view.js';
@@ -85,10 +85,12 @@ function ctx() {
   const sv = JSON.stringify(S.view);
   // L1: thẻ vừa rút thì tự bật lên; đổi sang ô khác thì đóng
   if (sv !== app.lastView) { app.lastView = sv; app.viewOverride = null; app.popup = !!(S.view && S.view.kind === 'card'); }
-  const me = app.mode === 'local' ? S.turn : app.me;
+  // Hội làng: mọi người chọn kín. Một máy thì lần lượt từng người chưa chọn.
+  const fest = S.phase === 'secret' && S.fest && !S.fest.done ? S.fest : null;
+  const me = app.mode === 'local' ? (fest ? festPicker(S) : S.turn) : app.me;
   const lost = app.mode === 'guest' && app.started && !app.statusOk;
   return {
-    me, mine: S.winner == null && me === S.turn, mode: app.mode, room: app.room, status: app.status,
+    me, mine: S.winner == null && (fest ? fest.seats.includes(me) && !fest.picked.includes(me) : me === S.turn), mode: app.mode, room: app.room, status: app.status,
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
     social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen, mic: app.voice && app.me >= 0 ? { on: app.voice.on, msg: app.micMsg || '' } : null },
@@ -140,6 +142,7 @@ function render() {
   document.body.dataset.layout = app.screen === 'game' ? app.layout : '';
   if (app.screen === 'game') camera();
   fx.after(app.screen === 'game' ? app.S : null);
+  festClock();
   paintSpeaking();
 }
 /**
@@ -161,7 +164,7 @@ function camera() {
     if (t && st) {
       const a = t.getBoundingClientRect(), b = st.getBoundingClientRect(), s = 1.25;
       const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-      const focusY = app.popup || app.S.phase === 'buy' ? 0.22 : 0.62;
+      const focusY = app.popup || app.S.phase === 'buy' || app.S.phase === 'secret' ? 0.22 : 0.62;
       const dy = a.top + a.height / 2 - (b.top + b.height * focusY);
       cam.style.transform = `translate(${-dx}px, ${-dy}px) scale(${s})`;
     }
@@ -259,9 +262,10 @@ function ask(m) { app.modal = m; render(); const b = document.querySelector('.mo
 function closeModal() { app.modal = null; render(); }
 
 // ---------- thao tác ----------
+const festPicker = S => S.fest.seats.find(k => !S.fest.picked.includes(k));
 function act(action) {
   if (!app.truth) return;
-  if (app.mode === 'local') commit(app.truth.turn, action);
+  if (app.mode === 'local') commit(app.truth.phase === 'secret' ? festPicker(app.truth) : app.truth.turn, action);
   else if (app.mode === 'host') commit(0, action);
   else if (app.mode === 'guest' && app.net) app.net.send({ t: 'act', action });
 }
@@ -269,10 +273,30 @@ function commit(seat, action) {
   const r = applyAction(app.truth, seat, action);
   if (!r.ok) return false;
   app.truth = r.state;
+  festTimer();
   persist();
   broadcastState(r.events);
   show(r.state, r.events);
   return true;
+}
+
+/**
+ * Hội làng: chủ phòng chờ tối đa FEST_TIMEOUT giây, hết giờ thì ai chưa chọn lấy mặc định.
+ * Mọi máy (trừ một máy) hiện đếm ngược, tính từ lúc máy đó thấy trò mở.
+ */
+function festTimer() {
+  const S = app.truth, open = S && S.phase === 'secret';
+  if (app.mode === 'host' && open && !app.festTimer) {
+    app.festTimer = setTimeout(() => { app.festTimer = null; if (app.truth && app.truth.phase === 'secret') commit(HOST_SEAT, { type: 'fest-default' }); }, FEST_TIMEOUT * 1000);
+  } else if (!open && app.festTimer) { clearTimeout(app.festTimer); app.festTimer = null; }
+}
+function festClock() {
+  const S = app.S, open = app.screen === 'game' && S && S.phase === 'secret' && app.mode !== 'local';
+  if (!open) { clearInterval(app.festTick); app.festTick = null; app.festSince = null; return; }
+  app.festSince ||= Date.now();
+  const paint = () => { const el = $('#festleft'); if (el) el.textContent = Math.max(0, Math.ceil(FEST_TIMEOUT - (Date.now() - app.festSince) / 1000)); };
+  paint();
+  app.festTick ||= setInterval(paint, 500);
 }
 
 // ---------- ván thử trên máy ----------
@@ -399,7 +423,8 @@ function onHostData(peerId, d) {
     if (seat > 0 && !app.started && name) { app.seats[seat].name = name; broadcastLobby(); render(); }
   } else if (d.t === 'act' && d.action && typeof d.action === 'object') {
     const seat = seatOfPeer(peerId), a = d.action;
-    if (seat > 0) commit(seat, { type: String(a.type), i: Number.isInteger(a.i) ? a.i : undefined, bet: Number.isInteger(a.bet) ? a.bet : undefined, pick: a.pick === 'even' || a.pick === 'odd' ? a.pick : undefined, n: Number.isInteger(a.n) ? a.n : undefined });
+    const value = Number.isInteger(a.value) ? a.value : a.value && typeof a.value === 'object' ? { face: String(a.value.face), bet: Number.isInteger(a.value.bet) ? a.value.bet : 0 } : undefined;
+    if (seat > 0) commit(seat, { type: String(a.type), i: Number.isInteger(a.i) ? a.i : undefined, bet: Number.isInteger(a.bet) ? a.bet : undefined, pick: a.pick === 'even' || a.pick === 'odd' ? a.pick : undefined, n: Number.isInteger(a.n) ? a.n : undefined, value });
   }
 }
 function choosePiece(seat, piece) {
@@ -666,11 +691,16 @@ document.addEventListener('click', e => {
     case 'fly': case 'downgrade': return act({ type: a, i: arg });
     case 'move': return act({ type: 'move', n: arg });
     case 'gamble': return act({ type: 'gamble', bet: +$('#bet').value, pick: arg });
+    case 'pick': {
+      const kind = app.S && app.S.fest && app.S.fest.kind, v = +($('#fv') || {}).value || 0;
+      return act({ type: 'pick', value: kind === 'baucua' ? { face: arg, bet: v } : kind === 'auction' && arg === 0 ? 0 : v });
+    }
     case 'build': case 'sell': case 'mort': case 'unmort': return act({ type: a, i: arg });
     default: return act({ type: a });
   }
 });
 document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.out) { const o = $('#' + e.target.dataset.out); if (o) o.textContent = e.target.value; return; }
   if (e.target.id !== 'bet') return;
   app.bet = +e.target.value;
   const v = $('#betv'), w = $('#betw');

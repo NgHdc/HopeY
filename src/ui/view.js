@@ -2,7 +2,7 @@
 // Bố cục theo mockup 0.4 "Giấy mới". Màu/font: design/tokens.css (qua class trong style.css).
 import { CUR, BAIL, SALARY, START_MONEY, GO_JAIL, buyable, groupOf, unmortCost } from '../core/board.js';
 import { MAPS, mapOf } from '../core/maps/index.js';
-import { ownsGroup, ownedOfType, canManage, rentFor, netWorth, choiceTiles, betRange, prestige } from '../core/rules.js';
+import { ownsGroup, ownedOfType, canManage, rentFor, netWorth, choiceTiles, betRange, prestige, festBounds, BC_FACES } from '../core/rules.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const pad = n => String(n + 1).padStart(2, '0');
@@ -239,7 +239,7 @@ function centerHtml(S, ctx) {
 export function deedHtml(S, i) {
   const M = mapOf(S), TILES = M.tiles, DISTRICTS = M.districts, group = d => groupOf(TILES, d);
   const t = TILES[i], o = S.owner[i];
-  const kick = { prop: 'Ai sống ở đây?', station: 'Đi đâu hôm nay?', util: 'Ai giữ cho phố sáng?', tax: 'Phải đóng gì?', card: 'Rút một thẻ?', corner: 'Dừng lại ở đâu?' }[t.type];
+  const kick = { prop: 'Ai sống ở đây?', station: 'Đi đâu hôm nay?', util: 'Ai giữ cho phố sáng?', tax: 'Phải đóng gì?', card: 'Rút một thẻ?', corner: 'Dừng lại ở đâu?', fest: 'Hội làng!' }[t.type];
   const grp = t.type === 'prop' ? DISTRICTS[t.d].name : t.type === 'station' ? 'Nhà ga' : t.type === 'util' ? 'Tiện ích' : t.name;
   let body = '';
   if (t.type === 'prop') {
@@ -262,6 +262,8 @@ export function deedHtml(S, i) {
     body = `<div class="foot2">đóng <b>${t.amount} ${CUR}</b> cho phố</div>`;
   } else if (t.type === 'card') {
     body = `<div class="foot2">dừng ở đây → rút một thẻ ${t.name}</div>`;
+  } else if (t.type === 'fest') {
+    body = `<p class="human">${esc(t.desc)}</p>`;
   }
   const owner = buyable(t) ? `<div class="note">${o == null ? 'chưa có ai ở' : 'chủ: ' + esc(S.players[o].name) + (S.mort[i] ? ' · đang thế chấp' : '')}</div>` : '';
   return `<article class="card">
@@ -292,7 +294,46 @@ export function eventCardHtml(S, v) {
   </article>`;
 }
 
+export const FEST_NAMES = { auction: 'Đấu giá kín', baucua: 'Bầu cua', market: 'Đoán giá chợ' };
+const BC_NAMES = { bau: 'Bầu', cua: 'Cua', tom: 'Tôm', ca: 'Cá', ga: 'Gà', nai: 'Nai' };
+/**
+ * Hội làng (X3): ô chọn kín. Mỗi người chỉ thấy lựa chọn của mình; ai đã chọn thì hiện "đã chọn".
+ * Bản tạm bằng nút + thanh trượt; K3 thay bằng cửa sổ có art (phong bì, chiếu bầu cua, cái cân).
+ */
+function festDockHtml(S, ctx) {
+  const f = S.fest, me = ctx.me, busy = ctx.busy;
+  const left = f.seats.filter(k => !f.picked.includes(k)).map(k => esc(S.players[k].name));
+  const wait = `<span class="label">${FEST_NAMES[f.kind]} · ${left.length ? 'đang chờ ' + left.join(', ') : 'đang lật'}${ctx.mode !== 'local' ? ' · còn <b id="festleft">…</b> giây' : ''}</span>`;
+  if (!ctx.mine) {
+    const msg = f.seats.includes(me) ? 'Bạn đã chọn xong. Chờ mọi người rồi lật cùng lúc.' : 'Bạn không chơi trò này, xem mọi người chọn.';
+    return `<div class="dock fest"><span style="font-weight:700">${msg}</span>${wait}</div>`;
+  }
+  const b = festBounds(S, me);
+  const who = ctx.mode === 'local' ? `<span class="kicker">lượt chọn kín của ${esc(S.players[me].name)} · người khác đừng nhìn</span>` : '';
+  const range = (v, unit) => `<label class="bet"><span class="label">${b.min}–${b.max}</span><input type="range" id="fv" data-out="fvv" min="${b.min}" max="${b.max}" step="${b.step}" value="${v}"${busy ? ' disabled' : ''}><b id="fvv">${v}</b>${unit}</label>`;
+  let body = '';
+  if (f.kind === 'auction') {
+    const t = mapOf(S).tiles[f.data.i];
+    body = `<span style="font-weight:700">Phong bì kín cho ${esc(t.name)} · giá gốc ${t.price} ${CUR}</span>
+      ${range(b.min, ' ' + CUR)}
+      <div class="row">${btn('pick', 'Bỏ phong bì', 'primary', { disabled: busy })}${btn('pick', 'Không đặt', '', { arg: '0', disabled: busy })}</div>
+      <span class="label">giá sàn ${b.min} · giá cao nhất được đất · hòa thì người ngồi gần người dừng chân hơn</span>`;
+  } else if (f.kind === 'baucua') {
+    body = `<span style="font-weight:700">Đặt một cửa bầu cua</span>
+      ${range(b.min, ' ' + CUR)}
+      <div class="row">${BC_FACES.map(x => btn('pick', BC_NAMES[x], '', { arg: x, disabled: busy })).join('')}</div>
+      <span class="label">mỗi hột trùng cửa của bạn: +1 lần tiền cược · không trùng: mất cược</span>`;
+  } else {
+    body = `<span style="font-weight:700">Ghi kín một số từ 0 đến 100</span>
+      ${range(50, '')}
+      <div class="row">${btn('pick', 'Ghi kín số này', 'primary', { disabled: busy })}</div>
+      <span class="label">ai gần 2/3 trung bình của cả bàn nhất thì thắng</span>`;
+  }
+  return `<div class="dock fest">${who}${body}${wait}</div>`;
+}
+
 function dockHtml(S, ctx) {
+  if (S.phase === 'secret' && S.fest) return festDockHtml(S, ctx);
   const p = S.players[S.turn], { mine, mode, busy } = ctx;
   if (!mine) {
     let html = `<span class="label">${p.online === false ? esc(p.name) + ' đang mất kết nối…' : 'đang chờ ' + esc(p.name) + '…'}</span>`;

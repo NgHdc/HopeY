@@ -16,15 +16,24 @@ const fogTile = d => {
   if (!FOG.has(d)) FOG.set(d, Object.freeze({ type: 'fog', name: 'Ô chưa ai tới', short: '?', ...(d ? { d } : {}) }));
   return FOG.get(d);
 };
+// Ô hội làng (Xóm lạ): thay vài ô thẻ của map gốc, xem rules.js makeFests.
+const FEST_NAMES = { auction: 'Đấu giá kín', baucua: 'Bầu cua', market: 'Đoán giá chợ' };
+const FESTS = new Map();
+const festTile = kind => {
+  if (!FESTS.has(kind)) FESTS.set(kind, Object.freeze({ type: 'fest', kind, name: `Hội làng · ${FEST_NAMES[kind]}`, short: 'Hội', desc: 'Dừng ở đây thì cả xóm cùng chơi một trò, mọi người chọn kín rồi lật cùng lúc.' }));
+  return FESTS.get(kind);
+};
 const derived = new Map();
 export const mapOf = S => {
   const base = baseOf(S);
   if (!S || !Array.isArray(S.layout)) return base;
-  const key = base.id + ':' + S.layout.join(',');
+  const fests = (S.xl && S.xl.fests) || {};
+  const key = base.id + ':' + S.layout.join(',') + ':' + JSON.stringify(fests);
   let m = derived.get(key);
   if (!m) {
     if (derived.size > 32) derived.clear();
-    m = { ...base, tiles: S.layout.map(i => (i >= 0 ? base.tiles[i] : fogTile(-1 - i))), base };
+    const tile = i => (i < 0 ? fogTile(-1 - i) : fests[i] ? festTile(fests[i]) : base.tiles[i]);
+    m = { ...base, tiles: S.layout.map(tile), base };
     derived.set(key, m);
   }
   return m;
