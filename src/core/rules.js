@@ -18,7 +18,7 @@ export const XL_ROUNDS = 12, XL_EXPLORE = 10;
  * Các con số cân bằng của Xóm lạ, gom một chỗ để công cụ cân bằng (tools/balance.mjs) quét thử.
  * Trong game không ai đổi chúng; chỉ giả lập mới gán giá trị khác.
  */
-export const XL_TUNE = { houseMult: 1.2, exploreEvery: 5, marketPrize: 100 };
+export const XL_TUNE = { houseMult: 1.2, exploreEvery: 3, marketPrize: 100, bcPrestige: 1, bcCapPct: 10, betMax: BET_MAX };
 const CORNERS = [0, 10, 20, 30];
 // Hội làng (X3): 3 trò, mỗi trò một ô (thay 3 ô thẻ của map). Chủ phòng chờ tối đa FEST_TIMEOUT giây.
 export const FEST_KINDS = ['auction', 'baucua', 'market'];
@@ -100,7 +100,7 @@ function makeFests(S, tiles) {
 /** Vị trí hiện tại của ô gốc `orig` (thẻ "đến ô X" của map). */
 const posOf = (S, orig) => (S.layout ? S.layout.indexOf(orig) : orig);
 
-/** Uy tín của người k (chỉ chế độ Xóm lạ): tài sản/100 (nhà ×1,2) + mỗi 5 ô khai hoang + lệ + trò hội làng. */
+/** Uy tín của người k (chỉ chế độ Xóm lạ): tài sản/100 (nhà ×1,2) + mỗi XL_TUNE.exploreEvery (3) ô khai hoang + lệ + trò hội làng. */
 export function prestige(S, k) {
   if (!S.xl) return null;
   const p = S.players[k], T = tilesOf(S);
@@ -202,7 +202,7 @@ export function choiceTiles(S) {
 export function betRange(S, k = S.turn) {
   const m = S.players[k].money;
   if (m < BET_MIN) return null;
-  return { min: BET_MIN, max: Math.max(BET_MIN, Math.min(BET_MAX, Math.floor(m / 20) * 10)), step: 10 };
+  return { min: BET_MIN, max: Math.max(BET_MIN, Math.min(S.xl ? XL_TUNE.betMax : BET_MAX, Math.floor(m / 20) * 10)), step: 10 };
 }
 /** Ô thua cược sẽ bay tới: ô đối thủ có tiền thuê cao nhất; chưa ai có đất thì ô trống đắt nhất. */
 export function gambleTarget(S, k = S.turn) {
@@ -592,7 +592,7 @@ const FEST = {
     // cược tối đa: 10% tiền mặt (ít nhất BC_MIN), cộng 10 cho mỗi điểm uy tín người dẫn đầu hơn mình (người đang thua được cược lớn hơn)
     bounds(S, k) {
       const pr = S.players.map((_, j) => prestige(S, j).total), lead = Math.max(...pr);
-      const cap = Math.max(BC_MIN, Math.floor(S.players[k].money / 100) * 10) + 10 * (lead - pr[k]);
+      const cap = Math.max(BC_MIN, Math.floor(S.players[k].money * XL_TUNE.bcCapPct / 1000) * 10) + 10 * (lead - pr[k]);
       return { min: BC_MIN, max: Math.min(Math.floor(S.players[k].money / 10) * 10, cap), step: 10 };
     },
     valid(S, k, v) {
@@ -612,7 +612,7 @@ const FEST = {
       }
       const best = Math.max(...Object.values(net));
       const winners = best > 0 ? f.seats.filter(k => net[k] === best) : [];
-      for (const k of winners) S.xl.wins[k]++;
+      for (const k of winners) S.xl.wins[k] += XL_TUNE.bcPrestige;
       S.msg = winners.length ? `Bầu cua: ${winners.map(k => S.players[k].name).join(', ')} ăn đậm nhất (+${best} ${CUR}).` : 'Bầu cua: nhà cái ăn hết.';
       return { dice, net, winners };
     },

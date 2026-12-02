@@ -23,7 +23,7 @@ Ba phần này dùng chung một chủ đề là **khám phá**: chủ đề và
 - **Mỗi ván một bàn khác** (xếp theo seed của ván), nên không thuộc lòng được:
   - giữ khung 40 ô và 4 góc;
   - các ô còn lại (đất, ga, thuế, thẻ, ô hội làng) được xáo vị trí theo vài ràng buộc: đất cùng quận đứng gần nhau, không 2 ô thuế liền nhau, ô hội làng rải đều 4 cạnh.
-- **Thưởng khai hoang:** người mở một ô được +10 tiền và quyền **mua trước** (người đến trước được chọn trước). Mở được 5 ô thì +1 uy tín.
+- **Thưởng khai hoang:** người mở một ô được +10 tiền và quyền **mua trước** (người đến trước được chọn trước). Mở được 3 ô thì +1 uy tín (chỉnh 2026-12-02 theo phân tích cân bằng, `tools/balance.mjs`).
 - Ô chưa mở trông như đám mây pixel có dấu "?". Mở ô có hoạt ảnh lật.
 - **Lựa chọn khi đi (có ngay từ bước 1):** tung 2 xúc xắc, được chọn đi theo **tổng** hoặc theo **một con**. Người chơi tự chọn liều vào sương hay về ô đã biết (xem I.1).
 - **Mỗi ván thay 4–6 ô** bằng ô lạ rút từ một kho lớn hơn, để không đếm bài được hoàn toàn.
@@ -124,7 +124,7 @@ Ván không bao giờ hết bí ẩn. Thông tin lệch nhau làm người chơi
   - tài sản ròng / 100
   - \+ 5 cho mỗi lệ trình làng đúng (phần C), cộng tiền quỹ đình ẵm được
   - nhà tính **1,2 lần** giá xây
-  - \+ 1 cho mỗi 5 ô đã khai hoang (phần A)
+  - \+ 1 cho mỗi 3 ô đã khai hoang (phần A)
   - \+ điểm thắng các trò hội làng (phần B, mỗi trò thắng +1)
 - Có nhiều đường thắng: **giàu**, **hiểu xóm**, **đi nhiều**, **chơi hội giỏi**. Bảng uy tín hiện suốt ván.
 

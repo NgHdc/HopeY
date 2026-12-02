@@ -111,14 +111,14 @@ test(`hết ${XL_ROUNDS} vòng: ván kết thúc, người uy tín cao nhất th
   assert.equal(r.state.xl.final[0].worth, 30);
 });
 
-test('uy tín: nhà tính 1,2 lần, mỗi 5 ô khai hoang +1', () => {
+test('uy tín: nhà tính 1,2 lần, mỗi 3 ô khai hoang +1', () => {
   const S = structuredClone(xl(9));
   const T = mapOf(S).tiles, i = T.findIndex(t => t.type === 'prop');
   S.players[0].money = 0; S.owner[i] = 0; S.houses[i] = 1; S.xl.explored[0] = 11;
   const house = mapOf(S).districts[T[i].d].house;
   const r = prestige(S, 0);
   assert.equal(r.worth, Math.floor((T[i].price + house * 1.2) / 100));
-  assert.equal(r.explore, 2);
+  assert.equal(r.explore, 3); // 11 ô / 3
   assert.equal(prestige(createGame(['A', 'B'], { seed: 1 }), 0), null, 'chế độ cổ điển không có uy tín');
 });
 

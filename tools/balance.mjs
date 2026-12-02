@@ -81,6 +81,7 @@ function analyse(label) {
   return score;
 }
 
+if (process.env.TUNE) Object.assign(XL_TUNE, JSON.parse(process.env.TUNE));
 const base = { ...XL_TUNE };
 if (!process.argv.includes('--sweep')) analyse(`luật hiện tại ${JSON.stringify(base)}, ${G} ván/tổ hợp`);
 else {
