@@ -23,17 +23,114 @@ const rectFor = (i, size) => {
   return { x: axis(x), y: axis(y), w: span(x), h: span(y) };
 };
 const hash = (x, y, salt = 0) => ((x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)) >>> 0;
+const assetRoot = new URL('../../assets/ground/', import.meta.url);
+const atlases = new Map();
+const image = url => new Promise(resolve => {
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);
+  img.src = url.href;
+});
+
+/** Nạp trọn bộ ảnh trước khi thay mặt đất; ảnh hỏng sẽ dùng nét vẽ cũ. */
+export async function loadGroundAssets(map = 'vietnam') {
+  map = map === 'classic' ? 'classic' : 'vietnam';
+  if (atlases.has(map)) return atlases.get(map);
+  const loading = (async () => {
+    try {
+      const response = await fetch(new URL('manifest.json', assetRoot));
+      if (!response.ok) return null;
+      const manifest = await response.json();
+      const names = [...Object.values(manifest.terrains).map(t => t.file),
+        ...Object.values(manifest.transitions.sheets), manifest.path.file,
+        ...['outer', 'outerStone', 'inner', 'innerStone', 'corners'].map(k => manifest.slabs[k]),
+        manifest.transitions.reusableMask.file];
+      const entries = await Promise.all(names.map(async name => [name, await image(new URL(`${map}/${name}`, assetRoot))]));
+      const images = Object.fromEntries(entries);
+      if (names.some(name => !images[name])) return null;
+      return { manifest, images, map };
+    } catch { return null; }
+  })();
+  atlases.set(map, loading);
+  return loading;
+}
+
+const terrainFor = (manifest, map, tile, kind, i) => {
+  if (kind === 'fog') return 'fog';
+  const preset = manifest.boardPresets[map]?.[i];
+  if (preset && !tile?.type) return preset;
+  if (preset && groundKind(tile) === kind) return preset;
+  const fallback = manifest.groundKindFallback[kind];
+  return Array.isArray(fallback) ? fallback[((Number(tile?.d) || 1) - 1) % fallback.length] : (fallback || 'courtyard');
+};
+const blit = (ctx, img, sx, sy, sw, sh, x, y, w, h) => ctx.drawImage(img, sx, sy, sw, sh, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+
+function drawSprites(ctx, rects, tiles, kinds, atlas, size, waterFrame = 0) {
+  const { manifest, images, map } = atlas;
+  const terrain = kinds.map((kind, i) => terrainFor(manifest, map, tiles[i], kind, i));
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, size, size);
+  for (let i = 0; i < 40; i++) {
+    const r = rects[i], name = terrain[i];
+    if (!r) continue;
+    const variant = name === 'water' ? waterFrame % 3 : hash(i, i % 10) % 3;
+    blit(ctx, images[manifest.terrains[name].file], variant * 16, 0, 16, 16, r.x, r.y, r.w, r.h);
+  }
+  // Mép chuyển tiếp lấy chất liệu ô kề, mặt nạ alpha giúp mọi cặp đất ghép được.
+  const mask = images[manifest.transitions.reusableMask.file];
+  if (typeof document !== 'undefined') for (let i = 0; i < 40; i++) {
+    const j = (i + 1) % 40, a = rects[i], b = rects[j];
+    if (!a || !b || terrain[i] === terrain[j]) continue;
+    const vertical = Math.abs(a.x + a.w - b.x) < 1 || Math.abs(b.x + b.w - a.x) < 1;
+    const edge = vertical ? Math.max(a.x, b.x) : Math.max(a.y, b.y);
+    const lo = vertical ? Math.max(a.y, b.y) : Math.max(a.x, b.x);
+    const hi = vertical ? Math.min(a.y + a.h, b.y + b.h) : Math.min(a.x + a.w, b.x + b.w);
+    if (hi <= lo) continue;
+    const target = a.x < b.x || a.y < b.y ? b : a;
+    const source = target === b ? i : j;
+    const sheet = terrain[source].startsWith('grass') && terrain[target === b ? j : i] === 'stone' ? images['trans-grass-stone.png'] :
+      terrain[source].startsWith('grass') && terrain[target === b ? j : i] === 'water' ? images['trans-grass-water.png'] : null;
+    const x = vertical ? edge - 8 : lo, y = vertical ? lo : edge - 8, w = vertical ? 16 : hi - lo, h = vertical ? hi - lo : 16;
+    if (sheet) blit(ctx, sheet, vertical ? 16 : 0, 0, 16, 16, x, y, w, h);
+    else {
+      const off = document.createElement('canvas'); off.width = 16; off.height = 16;
+      const ox = off.getContext('2d'); ox.imageSmoothingEnabled = false;
+      blit(ox, images[manifest.terrains[terrain[source]].file], (hash(source, i) % 3) * 16, 0, 16, 16, 0, 0, 16, 16);
+      ox.globalCompositeOperation = 'destination-in';
+      ox.save(); ox.translate(8, 8); ox.rotate(vertical ? Math.PI / 2 : 0); ox.drawImage(mask, 0, 0, 16, 16, -8, -8, 16, 16); ox.restore();
+      blit(ctx, off, 0, 0, 16, 16, x, y, w, h);
+    }
+  }
+  const innerStart = Math.round(rects[20].x + rects[20].w);
+  ctx.clearRect(innerStart, innerStart, size - innerStart * 2, size - innerStart * 2);
+  const path = images[manifest.path.file];
+  rects.forEach((r, i) => {
+    const slot = i === 0 ? 5 : i === 10 ? 2 : i === 20 ? 3 : i === 30 ? 4 : i < 10 || i > 20 && i < 30 ? (i % 3 ? 0 : 6) : (i % 3 ? 1 : 7);
+    blit(ctx, path, slot * 16, 0, 16, 16, r.x, r.y, r.w, r.h);
+  });
+  const depth = 10, outerY = size - depth, innerY = size - innerStart - 1;
+  for (let x = 0; x < size; x += 16) {
+    const idx = Math.min(39, Math.floor(x / size * 11));
+    const stone = ['stone', 'brick', 'plaza'].includes(terrain[idx]);
+    const v = hash(x, idx) % 3;
+    blit(ctx, images[manifest.slabs[stone ? 'outerStone' : 'outer']], v * 16, 0, 16, 10, x, outerY, Math.min(16, size - x), depth);
+    if (x >= innerStart && x < size - innerStart) blit(ctx, images[manifest.slabs[stone ? 'innerStone' : 'inner']], v * 16, 0, 16, 10, x, innerY, Math.min(16, size - innerStart - x), depth);
+  }
+  blit(ctx, images[manifest.slabs.corners], 0, 0, 16, 10, 0, outerY, 16, depth);
+  blit(ctx, images[manifest.slabs.corners], 16, 0, 16, 10, size - 16, outerY, 16, depth);
+}
 const colorFor = (kind, tile, palette) => ({
   district: DISTRICT[((Number(tile?.d) || 1) - 1) % 8], stone: '#9ba39a',
   concrete: '#b2ada0', brick: '#b27762', square: '#c1a789', plaza: '#c6b597', fog: palette.fog,
 })[kind];
 
 /** Vẽ đúng một lần cho mỗi thay đổi trạng thái. w/h là kích thước bitmap, không phải CSS pixel. */
-export function drawGround(ctx2d, { tiles, layout, seen, w, h, palette = 'vietnam' }) {
+export function drawGround(ctx2d, { tiles, layout, seen, w, h, palette = 'vietnam', atlas = null, waterFrame = 0 }) {
   if (!ctx2d || !Array.isArray(tiles) || !w || !h) return [];
   const p = typeof palette === 'string' ? (PALETTES[palette] || PALETTES.vietnam) : palette;
   const size = Math.min(w, h), rects = layout?.rects || tiles.map((_, i) => rectFor(i, size));
   const kinds = tiles.map((tile, i) => groundKind(tile, seen ? !!seen[i] === false : !!tile?.hidden));
+  if (atlas) { drawSprites(ctx2d, rects, tiles, kinds, atlas, size, waterFrame); return kinds; }
   ctx2d.clearRect(0, 0, w, h);
   ctx2d.fillStyle = p.soil; ctx2d.fillRect(0, 0, size, size);
   for (let i = 0; i < Math.min(40, tiles.length); i++) {
@@ -85,26 +182,30 @@ export function drawGround(ctx2d, { tiles, layout, seen, w, h, palette = 'vietna
 /** Cầu nối UI: MutationObserver chỉ lên lịch sau render; canvas không vẽ mỗi frame. */
 export function installGround(root = document) {
   if (typeof document === 'undefined' || !root?.documentElement) return () => {};
-  let pending = false, last = '', canvas = null;
+  let pending = false, last = '', canvas = null, atlas = null, map = '', waterTimer = null, waterFrame = 0;
   const paint = () => {
     pending = false;
     const board = root.querySelector('.go .board'), holder = board?.parentElement;
     if (!board || !holder) { last = ''; return; }
     const nodes = [...board.querySelectorAll('.tile[data-tile]')];
     if (nodes.length !== 40) return;
-    const size = Math.max(1, Math.round(board.clientWidth / 2));
+    const size = 192;
     const tiles = nodes.map(n => ({ type: n.dataset.type, d: Number(n.dataset.d), hidden: n.classList.contains('fog') }));
-    const key = `${root.querySelector('.game.go')?.dataset.map}|${size}|${tiles.map(t => `${t.hidden ? 'f' : t.type}:${t.d}`).join(',')}`;
+    const currentMap = root.querySelector('.game.go')?.dataset.map === 'classic' ? 'classic' : 'vietnam';
+    if (currentMap !== map) { map = currentMap; atlas = null; loadGroundAssets(map).then(a => { if (map === currentMap) { atlas = a; last = ''; schedule(); } }); }
+    const key = `${map}|${size}|${waterFrame}|${!!atlas}|${tiles.map(t => `${t.hidden ? 'f' : t.type}:${t.d}`).join(',')}`;
     if (key === last && canvas?.parentElement === holder) return;
     last = key;
     if (!canvas || canvas.parentElement !== holder) { canvas = root.createElement('canvas'); canvas.className = 'ground-canvas'; canvas.setAttribute('aria-hidden', 'true'); holder.insertBefore(canvas, board); }
     canvas.width = size; canvas.height = size;
-    drawGround(canvas.getContext('2d'), { tiles, w: size, h: size, palette: root.querySelector('.game.go')?.dataset.map });
+    drawGround(canvas.getContext('2d'), { tiles, w: size, h: size, palette: map, atlas, waterFrame });
+    if (atlas && !waterTimer && tiles.some((t, i) => !t.hidden && terrainFor(atlas.manifest, map, t, groundKind(t), i) === 'water'))
+      waterTimer = setInterval(() => { waterFrame = (waterFrame + 1) % 3; schedule(); }, 333);
   };
   const schedule = () => { if (!pending) { pending = true; requestAnimationFrame(paint); } };
   const observer = new MutationObserver(schedule);
   observer.observe(root.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-map'] });
   addEventListener('resize', schedule);
   schedule();
-  return () => { observer.disconnect(); removeEventListener('resize', schedule); };
+  return () => { observer.disconnect(); removeEventListener('resize', schedule); clearInterval(waterTimer); };
 }

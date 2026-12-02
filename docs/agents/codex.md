@@ -107,3 +107,9 @@
 - Sửa `src/go.css` và đúng nhánh `tileHtml` khi `ctx.layout === 'go'` trong `src/ui/view.js`: ô trong suốt, bảng tên nhỏ, hàng rào quận, cờ chủ và ô chọn nổi.
 - Lab `design/lab/board-slab.html` thử hai map và Xóm lạ; `tests/render/ground.test.mjs` kiểm tra loại đất và sương. `npm test` 112/112, render 14/14 xanh.
 - Ảnh lab `design/lab/check/u14-*.png` cho hai map và trạng thái sương ở 1440/390; `tools/art/capture_u14.mjs` chờ canvas vẽ rồi chụp, đo 59–61 FPS. Tiếp theo Claude duyệt hình và ghép sprite A16 khi có.
+
+## 2026-12-02 · U14b
+- Dùng manifest A16 và sprite đất, chuyển tiếp, lối đi, mặt phiến trong src/render/ground.js; ảnh lỗi trở về nét vẽ cũ.
+- Trả bản đồ giấy vào giữa bàn go qua src/go.css; cập nhật lab design/lab/board-slab.html và test render.
+- Sáu ảnh design/lab/check/u14b-*.png ở 1440/390: Dải đất, Phố Giấy, Xóm lạ; FPS 58–60. npm.cmd test 112/112, render 15/15 xanh.
+- Tiếp theo: Claude duyệt và merge; không vướng.

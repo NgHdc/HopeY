@@ -23,7 +23,8 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
 }
 .go .ground-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; box-shadow: 0 10px 0 #594634, 0 14px 0 #372d2a, 0 24px 22px #271c2070; }
 .go .board-3d:has(.ground-canvas) { background: transparent; }
-.go .board-3d .go-center { background: transparent; border: 0; box-shadow: none; }
+.go .board-3d .go-center { background: #e6d8b4 url('../assets/themes/vietnam-map-paper.png') center / cover no-repeat; border: 0; box-shadow: inset 0 0 0 4px #70553d; }
+.game.go[data-map="classic"] .board-3d .go-center { background-image: url('../assets/themes/classic-map-paper.png'); }
 .go .board .go-tile { background: transparent; border: 0; border-image: none; padding: 0; overflow: visible; display: block; color: #241f1b; }
 .go .board .go-tile::before { content: none; }
 .go .board .go-tile .pieces { display: none; }
