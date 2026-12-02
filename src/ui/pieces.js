@@ -10,6 +10,20 @@ const MAX = 6;
  * `sprite()`: { list, html(list, k), setAnim(el, anim, list, k) } — nhân vật pixel của map; trả list rỗng khi chưa nạp.
  */
 const goMode = () => document.body.dataset.layout === 'go';
+// Tư thế co giãn: bình thường, bẹp (nhún / chạm đất), dãn (đang bay)
+const S1 = 'scale(1, 1)', SQ = 'scale(1.2, 0.8)', ST = 'scale(0.88, 1.14)';
+const SETTLE = [{ transform: SQ }, { transform: 'scale(0.95, 1.06)', offset: 0.5 }, { transform: S1 }];
+/** Khung co giãn cho n bước nhảy liên tiếp (offset theo cả đoạn). */
+function hopFrames(n) {
+  const f = [];
+  for (let k = 0; k < n; k++) {
+    const at = t => (k + t) / n;
+    f.push({ offset: at(0), transform: k ? SQ : S1 }, { offset: at(0.12), transform: SQ }, { offset: at(0.32), transform: ST },
+      { offset: at(0.5), transform: S1 }, { offset: at(0.8), transform: ST }, { offset: at(0.96), transform: SQ });
+  }
+  f.push({ offset: 1, transform: SQ });
+  return f;
+}
 
 export function createPieces({ pieceSvg, sprite }) {
   const layer = document.createElement('div');
@@ -76,7 +90,9 @@ export function createPieces({ pieceSvg, sprite }) {
     const list = sprite ? sprite().list : [];
     if (o.piece !== piece || o.size !== size || o.list !== list) {
       const html = list[piece] && sprite().html(list, piece);
-      o.el.innerHTML = html || pieceSvg(piece, size, false);
+      // .pc-body: lớp co giãn (squash & stretch) gốc ở chân, tách khỏi .sprite (đã dùng transform để lật trái/phải)
+      o.el.innerHTML = `<span class="pc-body">${html || pieceSvg(piece, size, false)}</span>`;
+      o.body = o.el.firstElementChild;
       o.sp = html ? o.el.querySelector('.sprite') : null;
       if (o.sp) {
         // cỡ khung theo ô (sprite.js chỉ nhận hệ số nguyên)
@@ -162,9 +178,20 @@ export function createPieces({ pieceSvg, sprite }) {
         frames.push({ offset: (k + 0.5) / n, transform: tf({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift, k: Math.max(a.k, b.k) }), easing: 'ease-in' });
       }
       frames.push({ offset: 1, transform: tf(last) });
+      squash(o, hopFrames(n), n * stepMs);
       await run(o, frames, n * stepMs, last);
     }
     pose(o, 'idle');
+    squash(o, SETTLE, 260);
+  }
+
+  /**
+   * Co giãn thân nhân vật (nguyên tắc hoạt hình: nhún trước khi nhảy, dãn khi bay, bẹp khi chạm đất).
+   * Chạy song song với hoạt ảnh vị trí, không chặn luồng.
+   */
+  function squash(o, frames, duration) {
+    if (!o.body || reduced()) return;
+    o.body.animate(frames, { duration, easing: 'linear' });
   }
 
   /** Nhân vật vui (`happy`) hoặc buồn (`sad`) một lúc rồi đứng yên lại. Không chặn luồng game. */
@@ -188,7 +215,12 @@ export function createPieces({ pieceSvg, sprite }) {
     if (!a || !b) return;
     if (reduced()) { place(o.el, b); return; }
     const mid = tf({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - o.size * 2, k: 1.6 });
-    await run(o, [{ transform: tf(a) }, { transform: mid, offset: 0.5 }, { transform: tf(b) }], ms, b);
+    // nhún lấy đà trước khi bay
+    squash(o, [{ transform: S1 }, { transform: SQ, offset: 0.7 }, { transform: S1 }], 160);
+    await new Promise(r => setTimeout(r, 120));
+    squash(o, [{ transform: SQ }, { transform: ST, offset: 0.2 }, { transform: S1, offset: 0.5 }, { transform: ST, offset: 0.85 }, { transform: SQ, offset: 0.97 }, { transform: S1 }], ms);
+    await run(o, [{ transform: tf(a), easing: 'ease-out' }, { transform: mid, offset: 0.5, easing: 'ease-in' }, { transform: tf(b) }], ms, b);
+    squash(o, SETTLE, 260);
   }
 
   async function run(o, frames, duration, end) {
