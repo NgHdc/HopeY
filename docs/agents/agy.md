@@ -1,5 +1,15 @@
 # Nhật ký agent Agy
 
+## 2026-12-02 · A13 (Huy hiệu uy tín 5 bậc, 4 danh hiệu cuối ván, banner vòng cuối — chờ duyệt)
+- Đã hoàn tất trọn bộ art pixel A13 trong `assets/xomla/` (bảng màu A1, viền 1px `--ink`, mọi PNG `386 B – 1,09 KB < 8 KB`):
+  - 5 huy hiệu uy tín `32×32`: `assets/xomla/badges/rep-1.png` … `rep-5.png`.
+  - 4 danh hiệu cuối ván `32×32` khớp `content/xomla.json`: `assets/xomla/titles/landlord.png`, `detective.png`, `gambler.png`, `trapper.png`.
+  - Banner vòng cuối `192×32` (`≤ 200 px` ở `×1`): `assets/xomla/banner-final.png` ("VÒNG 12 — VÒNG CUỐI").
+- Đã cập nhật `assets/xomla/README.md`, `assets/xomla/SOURCES.md` và ảnh kiểm tra phóng ×4 `assets/xomla/check/a13-badges-titles.png`; `node --test tests/*.test.mjs` xanh (101/101).
+- Việc tiếp theo: `git rebase dev`, sau đó làm **A14** (sprite công trường + bản đã cải tạo nhà 1–4 & khách sạn) rồi **A15** (thử Mesh2Motion). Đang vướng: không.
+
+![A13 huy hiệu uy tín, danh hiệu và banner vòng cuối](../../assets/xomla/check/a13-badges-titles.png)
+
 ## 2026-12-01 · G8 (Trọn bộ khối 3D pixel cho bàn Dải đất + nhà cấp 1–4 + khách sạn + ga/tiện ích — chờ duyệt)
 - Đã dựng đủ toàn bộ **21 khối 3D sprite stacking** mới theo `assets/stacks/STYLE.md` (`python -I tools/art/build_stacks.py --only <id> --bake16`), mọi file trong `assets/stacks/out/` đều ≤ 23,5 KB (< 60 KB), đáy vừa 1 ô, chiều cao ≤ 2× đáy, cập nhật `assets/stacks/manifest.json` và ghi nguồn đầy đủ vào `assets/stacks/SOURCES.md`:
   - **Phần 1 (`house-1`..`house-4`, `hotel`)**: 4 cấp nhà ống Việt Nam cao dần (mái ngói đỏ, cửa chớp xanh, mái hiên sọc, ban công cây xanh) và khách sạn nhiều tầng có biển chữ **H** vàng nền đỏ son (`"kind": "house"`, `"level": 1..5`), ảnh kiểm tra `assets/stacks/check/g8-houses.png`.
