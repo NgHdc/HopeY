@@ -90,3 +90,8 @@
 - Hàng tiền gọn trong 390px; khi bật thẻ, camera đưa ô đang xem lên vùng trống. Đặt `go` làm bố cục mặc định, giữ nút “Bố cục cũ”.
 - Ảnh: `design/lab/check/l1-wide.png`, `l1-mobile.png`; `npm test` (101) và render (9) xanh. E2E phần chơi thử qua, nhưng bản đầy đủ dừng khi tải thêm trang online (cả khi ép layout classic); nghi trang PeerJS ngoài mạng chặn khởi động.
 - Tiếp theo: Claude duyệt ảnh và kiểm tra lại E2E khi CDN ổn định; không vướng phần code L1.
+## 2026-12-02 · U12
+- Thêm `design/lab/festival.html`, `festival.js`, `festival.css`: ba cửa sổ hội làng trên bàn go, trạng thái nộp kín, đếm ngược 30 giây và lật kết quả.
+- Hàm thuần `festivalHtml(secret, me, ctx)` nhận cấu trúc `S.fest` hiện hành, chỉ hiện danh sách người đã chọn; không đọc `picks` kín.
+- Dùng ảnh A9 đang có; ảnh mới A12 có thể thế vào khi Claude merge. Tiếp theo: U13; không vướng phần code.
+- Ảnh kiểm tra 12 trạng thái ở `design/lab/check/u12-*.png` (1440 và 390, trước/sau lật cho mỗi trò); `npm.cmd test` và render xanh.
