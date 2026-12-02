@@ -1,5 +1,14 @@
 # Nhật ký agent Agy
 
+## 2026-12-02 · A17 bước đầu (1 nhân vật Dải đất trọn vẹn: Cô Hai `non-la` từ 3D Mesh2Motion → 32×32 → sửa tay — chờ Claude duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`d330b5e`), sao lưu bản vẽ tay gốc vào `assets/avatars/hand/vietnam/` (`non-la.png`, `non-la-portrait.png`), rồi hoàn thiện trọn quy trình A17 cho nhân vật Dải đất đầu tiên **Cô Hai (`non-la`)**:
+  - Nâng cấp lưới 3D chibi trong `assets/avatars/lab/non-la-mesh.glb` (28,9 KB) & `non-la-rigged.glb` (62,9 KB, 16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`): mở rộng tỷ lệ đầu chibi, gắn trọn quang gánh tre + 2 thúng trái cây vàng/xanh lên `spine_02`, chỉnh đầu `Walk` hướng camera 3/4, giảm góc cúi `Sad` để vành nón không che mắt và mở rộng góc tay `Win_Cheer` khỏi vành nón.
+  - Chạy `python -I tools/art/glb_to_sprite.py` ra bản thô `32×32` (`assets/avatars/lab/non-la-3d.png`), sau đó **sửa tay cả 25 khung `32×32`** (`assets/avatars/vietnam/non-la.png`, `192×192`, 8,36 KB, 24 màu thuần A1): khóa mắt/miệng/má hồng không lệch 1px giữa các khung, tách rõ miệng khỏi quai nón dưới cằm, chuốt 3 tông nón lá/áo bà ba/tạp dề kem/quang gánh, viền 1px `--ink`, bóng chân co nhỏ khi bật nhảy, thêm hiệu ứng chớp mắt (`idle`), lấp lánh (`happy`), giọt mồ hôi (`sad`), bụi đáp (`jump`), sao & pháo giấy (`win`).
+  - Dựng mới chân dung bán thân `48×48` từ chính mô hình 3D + sửa tay (`assets/avatars/vietnam/non-la-portrait.png`, 942 B, 19 màu thuần A1, cùng khung badge đỏ son với 5 nhân vật Dải đất còn lại) và xuất ảnh so sánh ×4 `assets/avatars/check/a17-vietnam.png` (Vẽ tay cũ vs 3D thô vs A17 3D + sửa tay + chân dung).
+- Việc tiếp theo: dừng lại chờ **Claude duyệt** mẫu Cô Hai (`non-la`) trước khi dựng tiếp 11 nhân vật còn lại (5 Dải đất + 6 Phố Giấy). Đang vướng: không.
+
+![A17 bước đầu so sánh Cô Hai cũ vs 3D + sửa tay](../../assets/avatars/check/a17-vietnam.png)
+
 ## 2026-12-02 · A16 (Bộ mặt đất autotile + chuyển tiếp + lối đi + mặt trước phiến cho 2 map — chờ duyệt)
 - Đã rebase sạch `agy/assets` lên `dev` (`cf5c448`), đọc chuẩn U14 (`src/render/ground.js` trên nhánh Codex) rồi dựng trọn bộ **41 PNG pixel** (`215 B – 2,36 KB/file`) trong `assets/ground/` cho cả 2 vùng đất **`vietnam`** (Dải đất) và **`classic`** (Phố Giấy), đúng bảng màu A1 (`design/themes/palettes.md`), hướng sáng trên–trái, không khử răng cưa:
   - **11 kiểu đất `16×16` × 3 biến thể liền mạch (`48×16`) mỗi map:** `grass-1`, `grass-2`, `grass-3` (3 sắc cỏ theo nhóm quận), `rice` (ruộng lúa / đồi chè), `stone` (đá lát), `brick` (sân gạch), `courtyard` (sân đình / sân hội), `sand` (cát), `water` (mặt nước dịch pha 3 khung), `plaza` (quảng trường góc), `fog` (đất trong sương khớp U14/Xóm lạ).
