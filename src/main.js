@@ -173,7 +173,8 @@ function camera() {
   if ($('.go-stage') && objectsReady) {
     pieces.setObjects(mapOf(app.S).tiles.map((_, i) => {
       const tile = $(`.go .board [data-tile="${i}"]`);
-      if (!tile) return '';
+      // ô còn sương (Xóm lạ): không vẽ khối, kẻo lộ loại ô
+      if (!tile || (app.S.xl && !app.S.xl.seen[i])) return '';
       const box = tile.getBoundingClientRect();
       const scale = Math.min(.85, Math.max(.4, box.width / 90));
       const html = objectHtml({ tile: i, houses: app.S.houses[i] || 0,
