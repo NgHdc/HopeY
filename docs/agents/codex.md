@@ -101,3 +101,9 @@
 - Lab design/lab/board3d.html có nút mở ô ngẫu nhiên: mây tan 360 ms rồi vật thể 3D mọc; giảm chuyển động thì bỏ hoạt ảnh.
 - Test bảo mật nội dung sương trong 	ests/render/objects.test.mjs; ảnh 1440/390 trước/sau ở design/lab/check/u13-*.png.
 - Tiếp theo: Claude ghép API vào giao diện thật; không vướng phần Codex.
+
+## 2026-12-02 · U14
+- Thêm `src/render/ground.js`: canvas nửa độ phân giải vẽ 40 phiến liền vành, dither biên, lối đi, mặt đất theo loại ô; ô sương chỉ vẽ đất trung tính.
+- Sửa `src/go.css` và đúng nhánh `tileHtml` khi `ctx.layout === 'go'` trong `src/ui/view.js`: ô trong suốt, bảng tên nhỏ, hàng rào quận, cờ chủ và ô chọn nổi.
+- Lab `design/lab/board-slab.html` thử hai map và Xóm lạ; `tests/render/ground.test.mjs` kiểm tra loại đất và sương. `npm test` 112/112, render 14/14 xanh.
+- Ảnh lab `design/lab/check/u14-*.png` cho hai map và trạng thái sương ở 1440/390; `tools/art/capture_u14.mjs` chờ canvas vẽ rồi chụp, đo 59–61 FPS. Tiếp theo Claude duyệt hình và ghép sprite A16 khi có.

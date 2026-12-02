@@ -184,6 +184,16 @@ function tileHtml(S, ctx, t, i, sel, picks) {
   const o = S.owner[i], h = S.houses[i] || 0;
   const cls = ['tile', t.type === 'corner' ? 'corner' : '', i === sel ? 'sel' : '', S.mort[i] ? 'mort' : '', picks && picks.has(i) ? 'can-pick' : ''].join(' ');
   const label = `${t.name}${o != null ? ', của ' + S.players[o].name : ''}`;
+  if (ctx.layout === 'go') {
+    const fog = isFog(S, i);
+    const price = buyable(t) ? t.price : t.type === 'tax' ? '−' + t.amount : '';
+    const short = fog ? '?' : esc(t.short || t.name);
+    const owner = !fog && o != null ? `<span class="go-flag" style="--flag:${pieceColor(S.players[o].piece)}" aria-hidden="true"></span>` : '';
+    return `<button type="button" class="${cls} go-tile${fog ? ' fog' : ''}" style="grid-row:${r};grid-column:${c}" data-tile="${i}" data-type="${fog ? '' : esc(t.type)}" data-d="${fog ? '' : (t.d || '')}" aria-label="${fog ? 'Ô chưa ai tới' : esc(label)}">
+      <span class="go-sign"><span class="go-sign-num">${pad(i)}</span><span class="go-sign-name">${short}</span>${price && !fog ? `<span class="go-sign-price">${price}</span>` : ''}${owner}</span>
+      ${!fog && t.type === 'prop' ? `<span class="go-fence" style="--district:${['#86a866','#91ad79','#a8b875','#97b38a','#8eab7b','#b5b477','#8eb18d','#a2b27c'][(t.d || 1) - 1]}"></span>` : ''}
+      <span class="pieces">${here}</span></button>`;
+  }
   if (isFog(S, i)) {
     // Xóm lạ: ô chưa ai dừng chân. Không lộ gì: không tên, không giá, không màu quận.
     return `<button type="button" class="tile fog ${i === sel ? 'sel' : ''} ${picks && picks.has(i) ? 'can-pick' : ''}" style="grid-row:${r};grid-column:${c}" data-tile="${i}" aria-label="Ô chưa ai tới"><span class="fog-q" aria-hidden="true">?</span><span class="pieces">${here}</span></button>`;

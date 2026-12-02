@@ -1,4 +1,7 @@
 import { frameFor, stackLayout } from './stack.js';
+import { installGround } from './ground.js';
+
+if (typeof document !== 'undefined') installGround();
 
 const maps = new Map();
 const manifestUrl = new URL('../../assets/stacks/manifest.json', import.meta.url);
