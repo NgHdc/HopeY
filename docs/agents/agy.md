@@ -1,5 +1,22 @@
 # Nhật ký agent Agy
 
+## 2026-12-02 · A16 (Bộ mặt đất autotile + chuyển tiếp + lối đi + mặt trước phiến cho 2 map — chờ duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`cf5c448`), đọc chuẩn U14 (`src/render/ground.js` trên nhánh Codex) rồi dựng trọn bộ **41 PNG pixel** (`215 B – 2,36 KB/file`) trong `assets/ground/` cho cả 2 vùng đất **`vietnam`** (Dải đất) và **`classic`** (Phố Giấy), đúng bảng màu A1 (`design/themes/palettes.md`), hướng sáng trên–trái, không khử răng cưa:
+  - **11 kiểu đất `16×16` × 3 biến thể liền mạch (`48×16`) mỗi map:** `grass-1`, `grass-2`, `grass-3` (3 sắc cỏ theo nhóm quận), `rice` (ruộng lúa / đồi chè), `stone` (đá lát), `brick` (sân gạch), `courtyard` (sân đình / sân hội), `sand` (cát), `water` (mặt nước dịch pha 3 khung), `plaza` (quảng trường góc), `fog` (đất trong sương khớp U14/Xóm lạ).
+  - **Chuyển tiếp mượt:** 3 sheet 16 mảnh (`64×64`, lưới `4×4`: 4 cạnh + 4 góc trong + 4 góc ngoài + 4 tổ hợp) cho `trans-path.png` (lối đi ↔ mọi đất), `trans-grass-stone.png` (cỏ ↔ đá lát), `trans-grass-water.png` (cỏ ↔ mặt nước); cộng thêm mặt nạ xoay 90° dùng chung `assets/ground/trans-edge-mask.png` (`48×16`: `edge-N`, `inner-NE`, `outer-NE`) để chuyển tiếp mượt giữa **mọi cặp đất bất kỳ** bằng `destination-in`.
+  - **Lối đi đất nện (`path.png`, `128×16` = 8 mảnh):** thẳng ngang/dọc (`0, 1`), 4 góc rẽ (`turn-ne/se/sw/nw` cho ô `10, 20, 30, 0`), và 2 biến thể đá bước (`6, 7`).
+  - **Mặt trước phiến `16×10`:** `slab-outer.png`, `slab-outer-stone.png`, `slab-inner.png`, `slab-inner-stone.png` (mỗi file `48×10`, 3 biến thể) và `slab-corners.png` (`32×10`, 2 đầu mút trái/phải vành ngoài).
+- Đã viết `assets/ground/manifest.json` (kèm gợi ý `boardPresets` cho đủ 40 ô mỗi map và `groundKindFallback` khớp `GROUND_KINDS`), `assets/ground/README.md`, `assets/ground/SOURCES.md` và xuất 5 ảnh kiểm tra phóng ×4 (`assets/ground/check/a16-vietnam-tiles.png`, `a16-classic-tiles.png`, `a16-transitions.png`, `a16-board-vietnam.png`, `a16-board-classic.png`). Đã kiểm tra trực quan, chỉnh mượt lại `rice`, `fog` và tim đường `path.png` không lặp khi nối dài.
+- Việc tiếp theo: chờ Claude duyệt A16 và Codex nạp vào `src/render/ground.js` (U14); sau đó làm **A17** (Đợt 9: 12 nhân vật Mesh2Motion + sửa tay, bắt đầu với 1 nhân vật Dải đất). Đang vướng: không.
+
+| Vành bàn 40 ô ghép thử · Dải đất (×4) | Vành bàn 40 ô ghép thử · Phố Giấy (×4) |
+|---|---|
+| ![A16 bàn Dải đất](../../assets/ground/check/a16-board-vietnam.png) | ![A16 bàn Phố Giấy](../../assets/ground/check/a16-board-classic.png) |
+
+| Bộ tile Dải đất (×4) | Kiểm tra chuyển tiếp (×4) |
+|---|---|
+| ![A16 tiles Dải đất](../../assets/ground/check/a16-vietnam-tiles.png) | ![A16 chuyển tiếp](../../assets/ground/check/a16-transitions.png) |
+
 ## 2026-12-02 · A15 (Thử nghiệm Mesh2Motion → Sprite pixel 32×32 cho Cô Hai `non-la` — chờ duyệt)
 - **Đã dựng quy trình 3D → Pixel không thêm dependency ngoài Pillow + NumPy (không ghi đè sprite cũ, toàn bộ file thử ở `assets/avatars/lab/`):**
   - `tools/art/make_chibi_glb.py`: dựng nhân vật low-poly chibi **Cô Hai** (`non-la`, 540 đỉnh / 944 tam giác, màu A1) xuất 2 file glTF 2.0: `assets/avatars/lab/non-la-mesh.glb` (19,7 KB, A-pose thả thẳng vào `app.mesh2motion.org`) và `assets/avatars/lab/non-la-rigged.glb` (46,6 KB, 16 khớp tên chuẩn Mesh2Motion Human Rig + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`). *(Ghi chú minh bạch: máy không cài Blender và agent chạy headless không bấm trực tiếp UI web `app.mesh2motion.org`, nên khung xương & keyframe được dựng chuẩn khớp Mesh2Motion bằng script; người dùng có thể nạp `non-la-mesh.glb` lên `app.mesh2motion.org`, tải `.glb` về rồi chạy thẳng `glb_to_sprite.py`.)*
