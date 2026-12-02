@@ -72,3 +72,16 @@ Mọi ảnh trong thư mục này đều do dự án tự dựng, không lấy t
 | 31 | `hcm-nha-tho-duc-ba` | Nhà thờ Đức Bà (TP.HCM) | `32×40×36` | 3 phần (`-nave` giáo đường gạch đỏ `#B8472F` cửa hoa hồng + công viên `--d7` `#157B52`, `-tower1`/`-tower2` 2 tháp chuông đôi chóp nhọn có thánh giá vàng). |
 | 34 | `hcm-landmark-81` | Landmark 81 (TP.HCM) | `33×33×44` | 2 phần (`-base` công viên ven sông Sài Gòn + khối đế TTTM, `-tower` cụm 25 ống kính bó tre giật cấp xanh lam `#4FC4D4`/`#2B78A8`/`#7EE0EC` + đèn đỉnh). |
 | 37 | `hn-van-mieu` | Văn Miếu (Hà Nội) | `34×36×26` | 2 phần (`-courtyard` tường bao gạch cổ + giếng Thiên Quang xanh `#2E6B6B` + bia tiến sĩ + 4 trụ Khuê Văn Các, `-khuevan` gác Khuê Văn Các đỏ son `#B83B28` cửa tròn mặt trời vàng). |
+
+## A14 · Bản "đã cải tạo" cho nhà 1–4 & khách sạn (2026-12-02)
+
+- **Công cụ dựng ảnh gốc 4 góc nhìn (1×4):** Python 3 + Pillow + NumPy (khối voxel trực giao cùng kích thước đáy & chiều cao với G8 `house-1..4` & `hotel`, chiếu trực giao nền trắng `#FFFFFF`).
+- **Bộ cắt lớp:** `python -I tools/art/build_stacks.py --only <id> --bake16`, mọi file strip/baked `< 16 KB` (`< 60 KB`).
+
+| Asset ID | Manifest | Cỡ (`W×L×H`) | Nâng cấp so với bản gốc |
+|---|---|---|---|
+| `house-1-renovated` | `kind: "house", level: 1, renovated: true` | `16×18×12` | Sơn mới vàng nắng Hội An `#FCE4A6`/`#FFF4CE`, bờ nóc vàng, biển hiệu đỏ–vàng trên hiên, 2 chậu hoa giấy hồng, 2 đèn lồng đỏ–vàng, hoa leo hông trái. |
+| `house-2-renovated` | `kind: "house", level: 2, renovated: true` | `16×18×16` | Sơn mới + mái hiên sọc đỏ–kem, biển hiệu đỏ–vàng, bồn hoa giấy & hoa cúc trên ban công tầng 2, 2 cặp đèn lồng, cửa chớp xanh ngọc sáng. |
+| `house-3-renovated` | `kind: "house", level: 3, renovated: true` | `16×18×21` | Sơn mới + trụ góc trắng kem, biển hiệu mặt tiền + biển vẫy đỏ–vàng hông phải, 2 tầng ban công hoa rực rỡ, đèn lồng sáng ấm, hoa giấy leo hông. |
+| `house-4-renovated` | `kind: "house", level: 4, renovated: true` | `18×18×26` | Sơn mới + phào chỉ trắng, 3 tầng ban công đầy hoa giấy & hoa cúc, biển hiệu mặt tiền + biển vẫy hông, đèn lồng tầng trệt & tầng thượng. |
+| `hotel-renovated` | `kind: "house", level: 5, renovated: true` | `22×22×33` | Tách 2 phần (`-body` + `-sign`): thảm đỏ viền vàng, mái đón VIP + bồn hoa + đèn lồng, 4 trụ góc mạ vàng, bảng đèn dọc hông, hoa mái thượng, biển chữ **H** đỏ–vàng có vương miện & 2 đèn lồng hai bên. |

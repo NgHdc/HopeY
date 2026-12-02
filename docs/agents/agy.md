@@ -1,5 +1,15 @@
 # Nhật ký agent Agy
 
+## 2026-12-02 · A14 (Sprite công trường & cải tạo + 5 khối nhà 3D đã cải tạo — chờ duyệt)
+- Đã vẽ trọn bộ 7 dải hoạt ảnh pixel công trường & cải tạo trong `assets/ui/fx/build/` (bảng màu A1/A10, viền 1px `--ink`, mọi PNG `390 B – 2,16 KB < 8 KB`): `scaffold.png` (`128×48`, 4 khung giàn giáo tre dựng lên + cờ đỏ), `hammer.png` (`64×16`, 4 khung búa gõ), `sparks.png` (`64×16`, 4 khung tia lửa), `dust-big.png` (`288×24`, 6 khung bụi lớn), `paint.png` (`120×24`, 5 khung chổi sơn quét), `shine.png` (`64×16`, 4 khung lấp lánh "nhà mới"), `crane.png` (`288×64`, 6 khung cần cẩu thả khối).
+- Đã dựng và bake16 5 khối 3D nhà đã cải tạo trong `assets/stacks/` (`house-1-renovated`…`house-4-renovated`, `hotel-renovated`, cùng kích thước G8, thêm sơn vàng kem mới, biển hiệu đỏ–vàng, hoa giấy/hoa cúc, đèn lồng; mọi `*.16.png` `7,2–15,4 KB < 60 KB`), cập nhật `assets/stacks/manifest.json` (`"kind": "house", "level": 1..5, "renovated": true`), `assets/ui/fx/README.md`, `assets/ui/SOURCES.md`, `assets/stacks/SOURCES.md` và ảnh kiểm tra `assets/ui/fx/check/a14-build-fx.png`, `a14-houses-renovated.png`.
+- **Đề xuất gửi Codex / Claude (không tự sửa `src/render/objects.js`):** hiện `objects.js:19` nạp `houses.set(entry.level, entry)` mà chưa phân biệt `entry.renovated`. Agy đã tạm xếp 5 mục `*-renovated` trước 5 mục gốc trong `manifest.json` để `tests/render/objects.test.mjs` vẫn xanh; khi ghép X7 cải tạo nhà, cần tách `renovatedHouses` theo `entry.renovated === true`.
+- Việc tiếp theo: làm **A15** (thử nghiệm Mesh2Motion cho 1 nhân vật Dải đất → `tools/art/glb_to_sprite.py` → so sánh với vẽ tay). Đang vướng: không.
+
+| Sprite công trường & cải tạo (×4) | So sánh nhà gốc vs đã cải tạo |
+|---|---|
+| ![A14 sprite công trường](../../assets/ui/fx/check/a14-build-fx.png) | ![A14 nhà đã cải tạo](../../assets/ui/fx/check/a14-houses-renovated.png) |
+
 ## 2026-12-02 · A13 (Huy hiệu uy tín 5 bậc, 4 danh hiệu cuối ván, banner vòng cuối — chờ duyệt)
 - Đã hoàn tất trọn bộ art pixel A13 trong `assets/xomla/` (bảng màu A1, viền 1px `--ink`, mọi PNG `386 B – 1,09 KB < 8 KB`):
   - 5 huy hiệu uy tín `32×32`: `assets/xomla/badges/rep-1.png` … `rep-5.png`.
