@@ -144,3 +144,7 @@ body[data-map="classic"] .pl.cur { border-image-source: url("../assets/ui/fx/fra
   100% { transform: translate(-50%, -90%) scale(1); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .fx-build, .fx-dust, .fx-spark, .fx-new, .tile.fx-reno::after, .tile.fx-thud { animation: none !important; } }
+
+/* sprite công trường A14 (fx.js sprite()) */
+.fx-sp { position: fixed; z-index: 62; pointer-events: none; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) { .fx-sp { display: none; } }

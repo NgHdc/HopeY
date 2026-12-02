@@ -178,7 +178,7 @@ function camera() {
       const scale = Math.min(.85, Math.max(.4, box.width / 90));
       const html = objectHtml({ tile: i, houses: app.S.houses[i] || 0,
         owner: app.S.owner[i] ?? -1, angle: Math.floor(i / 10) * 90,
-        scale, mapId: mapOf(app.S).id });
+        scale, mapId: mapOf(app.S).id, renovated: !!(app.S.reno && app.S.reno[i]) });
       const x = box.left + box.width / 2 + scrollX, y = box.top + box.height * 0.42 + scrollY;
       return html ? `<span class="tile-obj" data-tile="${i}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">${html}</span>` : '';
     }).join(''));

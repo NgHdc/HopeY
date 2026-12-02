@@ -16,7 +16,8 @@ export async function loadObjects(mapId, { manifest } = {}) {
   const tiles = new Map(), houses = new Map();
   if (key === 'vietnam') for (const entry of manifest.assets) {
     if (!entry.baked || !Number.isInteger(entry.frameW) || !Number.isInteger(entry.frameH)) continue;
-    if (entry.kind === 'house' && Number.isInteger(entry.level)) houses.set(entry.level, entry);
+    // nhà đã cải tạo (A14) có khóa riêng 'r<cấp>' để không đè bản thường cùng cấp
+    if (entry.kind === 'house' && Number.isInteger(entry.level)) houses.set(entry.renovated ? `r${entry.level}` : entry.level, entry);
     else for (const tile of entry.tiles ?? (Number.isInteger(entry.tile) ? [entry.tile] : [])) tiles.set(tile, entry);
   }
   const index = { tiles, houses };
@@ -25,10 +26,11 @@ export async function loadObjects(mapId, { manifest } = {}) {
 }
 
 /** Một sprite có đáy giữa tại (0,0) của phần tử chứa nó. */
-export function objectHtml({ tile, houses = 0, owner = -1, angle = 0, scale = 1, mapId = 'vietnam' } = {}) {
+export function objectHtml({ tile, houses = 0, owner = -1, angle = 0, scale = 1, mapId = 'vietnam', renovated = false } = {}) {
   const index = maps.get(mapId);
   if (!index || !Number.isInteger(tile)) return '';
-  const entry = houses > 0 && owner >= 0 ? index.houses.get(Math.min(5, houses)) : index.tiles.get(tile);
+  const lv = Math.min(5, houses);
+  const entry = houses > 0 && owner >= 0 ? (renovated && index.houses.get(`r${lv}`)) || index.houses.get(lv) : index.tiles.get(tile);
   if (!entry || !Number.isFinite(scale) || scale <= 0) return '';
   const frame = frameFor(angle);
   const layout = stackLayout(entry.w, entry.h, entry.count, entry.squash, entry.spacing);
