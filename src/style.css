@@ -288,6 +288,17 @@ a:hover { color: var(--accent); }
 /* .moving không còn đè z-index: độ sâu do pieces.js đặt theo chân quân */
 .pieces-layer .objs-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .pieces-layer .tile-obj { position: absolute; width: 0; height: 0; pointer-events: none; }
+.pieces-layer .tile-obj { transition: opacity .18s; }
+.pieces-layer .tile-obj.xray { opacity: .38; }
+/* camera bám quân (main.js applyZoom): sân khấu và lớp quân trượt/phóng cùng nhịp */
+.go-stage, .pieces-layer { transform-origin: 0 0; transition: transform .55s cubic-bezier(.25, .8, .25, 1); }
+/* tilt-shift: mờ dải trên/dưới cho mắt đọc bàn cờ là một sa bàn thu nhỏ nhìn từ trên cao */
+.tilt-shift { position: fixed; inset: 0; z-index: 5; pointer-events: none; display: none; }
+body[data-layout="go"]:has(.game.go) .tilt-shift { display: block; }
+.tilt-shift::before, .tilt-shift::after { content: ""; position: absolute; left: 0; right: 0; height: 30%; backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px); }
+.tilt-shift::before { top: 0; mask-image: linear-gradient(#000 10%, transparent); -webkit-mask-image: linear-gradient(#000 10%, transparent); }
+.tilt-shift::after { bottom: 0; mask-image: linear-gradient(transparent, #000 90%); -webkit-mask-image: linear-gradient(transparent, #000 90%); }
+@media (prefers-reduced-motion: reduce) { .go-stage, .pieces-layer { transition: none; } }
 .pieces-layer .pc svg { display: block; }
 .pieces-layer .pc .pc-body { display: block; transform-origin: 50% 100%; }
 .fps { position: fixed; right: 8px; bottom: 8px; z-index: 30; background: var(--ink); color: var(--paper); font: 12px var(--font-mono); padding: 4px 8px; pointer-events: none; }

@@ -10,6 +10,20 @@ const MAX = 6;
  * `sprite()`: { list, html(list, k), setAnim(el, anim, list, k) } — nhân vật pixel của map; trả list rỗng khi chưa nạp.
  */
 const goMode = () => document.body.dataset.layout === 'go';
+/** Cạnh bàn của ô i trên bố cục go: -1 cột trái (11–19), 1 cột phải (31–39), 0 hàng trên/dưới và góc. */
+export const goSide = i => (i > 10 && i < 20 ? -1 : i > 30 && i < 40 ? 1 : 0);
+/**
+ * Toạ độ trên trang của một hình chữ nhật trên bàn, bỏ phần camera bám đang phóng (.go-stage có transform,
+ * gốc 0 0). Lớp quân được phóng cùng phép biến đổi nên mọi vị trí quân/khối tính ở toạ độ gốc này.
+ */
+export function toBase(r) {
+  const x = r.left + scrollX, y = r.top + scrollY;
+  const st = document.querySelector('.go-stage'), tf = st && getComputedStyle(st).transform;
+  if (!tf || tf === 'none') return { x, y, w: r.width, h: r.height };
+  const m = new DOMMatrixReadOnly(tf), s = m.a || 1, g = st.parentElement.getBoundingClientRect();
+  const ax = g.left + scrollX + st.offsetLeft, ay = g.top + scrollY + st.offsetTop;
+  return { x: ax + (x - ax - m.e) / s, y: ay + (y - ay - m.f) / s, w: r.width / s, h: r.height / s };
+}
 // Tư thế co giãn: bình thường, bẹp (nhún / chạm đất), dãn (đang bay)
 const S1 = 'scale(1, 1)', SQ = 'scale(1.2, 0.8)', ST = 'scale(0.88, 1.14)';
 const SETTLE = [{ transform: SQ }, { transform: 'scale(0.95, 1.06)', offset: 0.5 }, { transform: S1 }];
@@ -41,12 +55,9 @@ export function createPieces({ pieceSvg, sprite }) {
   function box(i) {
     const t = document.querySelector(`.board [data-tile="${i}"]`);
     if (!t) return null;
-    const r = t.getBoundingClientRect(), s = t.querySelector('.pieces');
-    const q = s && s.getBoundingClientRect();
-    return {
-      x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height,
-      spot: q && { x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, corner: t.classList.contains('corner') },
-    };
+    const r = toBase(t.getBoundingClientRect()), s = t.querySelector('.pieces');
+    const q = s && toBase(s.getBoundingClientRect());
+    return { ...r, spot: q && { ...q, corner: t.classList.contains('corner') } };
   }
 
   /** Cỡ quân theo cỡ ô nhỏ nhất (ô thường). Nhân vật pixel: bội của 8 (16–32px) cho nét đều; quân hình học: 12–20px. */
@@ -54,7 +65,8 @@ export function createPieces({ pieceSvg, sprite }) {
     const b = box(1);
     if (!b) return 16;
     // Bàn 3D (bố cục go): nhân vật đứng nổi trên ô như con rối, to hơn ô (bội 16 để nét pixel đều)
-    if (goMode()) return pixel ? Math.max(48, Math.min(96, Math.floor(b.w * 1.2 / 16) * 16)) : Math.max(24, Math.min(40, Math.round(b.w * 0.6)));
+    // Bàn 3D (bố cục go): kiểu sa bàn — người cao khoảng nửa nhà; cảm giác "to" do camera bám quân phóng lên (main.js)
+    if (goMode()) return pixel ? Math.max(32, Math.min(64, Math.floor(b.w * 0.8 / 16) * 16)) : Math.max(20, Math.min(32, Math.round(b.w * 0.45)));
     const m = Math.min(b.w, b.h);
     return pixel ? Math.max(16, Math.min(32, Math.floor(m * 0.42 / 8) * 8)) : Math.max(12, Math.min(20, Math.round(m * 0.32)));
   }
@@ -67,9 +79,12 @@ export function createPieces({ pieceSvg, sprite }) {
     if (!here.includes(seat)) here.push(seat);
     if (goMode()) {
       // chân đặt ở 2/3 ô, nhiều người cùng ô thì đứng so le, gối nhau nửa thân
-      const n = here.length, j = here.indexOf(seat), spread = size * 0.45;
-      // chân ở mép trước ô (khối 3D đứng nửa sau ô, xem main.js camera), nên quân đứng trước khối, không đè lên
-      return { x: b.x + b.w / 2 - size / 2 + (j - (n - 1) / 2) * spread, y: b.y + b.h * 0.86 - size + (j % 2) * size * 0.06, k: 1 };
+      const n = here.length, j = here.indexOf(seat), spread = size * 0.4;
+      // Ô chia đường / lô (cùng quy ước với khối 3D trong main.js `lotOf`): hàng trên/dưới thì lô ở nửa xa camera,
+      // người đứng trên đường ở mép gần; cột trái/phải thì lô ở phía ngoài bàn, người đứng cạnh, phía trong.
+      const side = goSide(i), cx = side ? b.x + b.w * (side < 0 ? 0.7 : 0.3) : b.x + b.w / 2;
+      const fy = side ? 0.8 : 0.88;
+      return { x: cx - size / 2 + (j - (n - 1) / 2) * spread, y: b.y + b.h * fy - size + (j % 2) * size * 0.06, k: 1 };
     }
     const sp = b.spot;
     // Vùng cho quân: dải .pieces (U7). Góc: dải cao 0 ở mép dưới, quân xếp lên trên tới nửa ô.
@@ -155,6 +170,7 @@ export function createPieces({ pieceSvg, sprite }) {
       if (s) place(o.el, s);
     });
     for (const [k, o] of els) if (k >= S.players.length) { o.el.remove(); els.delete(k); }
+    xray();
   }
 
   /** Quân `seat` đi bộ qua từng ô của `path`, mỗi bước nhảy nhẹ. Trả Promise khi tới nơi. */
@@ -189,9 +205,10 @@ export function createPieces({ pieceSvg, sprite }) {
       squash(o, hopFrames(n), n * stepMs);
       // thứ tự trước–sau đổi theo ô đang tới (giữa mỗi bước nhảy, lúc quân ở trên cao)
       const steps = [];
-      for (let s = r.from + 1; s <= r.to; s++) steps.push(setTimeout(() => depth(o.el, { ...pts[s], size }), (s - r.from - 0.5) * stepMs));
+      for (let s = r.from + 1; s <= r.to; s++) steps.push(setTimeout(() => { depth(o.el, { ...pts[s], size }); xray(); }, (s - r.from - 0.5) * stepMs));
       await run(o, frames, n * stepMs, last);
     }
+    xray();
     pose(o, 'idle');
     squash(o, SETTLE, 260);
   }
@@ -259,9 +276,29 @@ export function createPieces({ pieceSvg, sprite }) {
   function clear() { for (const o of els.values()) { clearTimeout(o.emote); o.el.remove(); } els.clear(); layer.hidden = true; }
 
   /** Thay các khối 3D (chuỗi HTML, mỗi khối có z-index = y đáy). */
-  function setObjects(html) { if (objs.innerHTML !== html) objs.innerHTML = html; }
+  function setObjects(html) { if (objs.innerHTML !== html) objs.innerHTML = html; xray(); }
 
-  return { sync, walk, jump, emote, bubble, clear, layer, setObjects };
+  /**
+   * Nhìn xuyên: khối 3D nào đứng trước (gần camera hơn) và che quá 1/4 một quân thì mờ đi,
+   * để không bao giờ mất dấu quân sau một ngôi nhà.
+   */
+  function xray() {
+    const list = objs.children;
+    if (!list.length) return;
+    const ps = [...els.values()].filter(o => !o.el.hidden).map(o => ({ z: +o.el.style.zIndex || 0, r: o.el.getBoundingClientRect() }));
+    for (const t of list) {
+      const z = +t.style.zIndex || 0, b = t.firstElementChild && t.firstElementChild.getBoundingClientRect();
+      if (!b) continue;
+      const hit = ps.some(({ z: pz, r }) => {
+        if (pz >= z) return false;
+        const w = Math.min(r.right, b.right) - Math.max(r.left, b.left), h = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
+        return w > 0 && h > 0 && w * h > 0.25 * r.width * r.height;
+      });
+      t.classList.toggle('xray', hit);
+    }
+  }
+
+  return { sync, walk, jump, emote, bubble, clear, layer, setObjects, xray };
 }
 
 /** Phần của vùng `a` nằm trong khung `b` (cả hai dạng {x, y, w, h}). */

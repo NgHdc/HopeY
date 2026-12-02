@@ -7,7 +7,7 @@ import { createGame, applyAction, setOnline, viewFor, HOST_SEAT, FEST_TIMEOUT } 
 import { groupOf } from './core/board.js';
 import { MAPS, DEFAULT_MAP, mapOf } from './core/maps/index.js';
 import * as V from './ui/view.js';
-import { createPieces, fpsMeter } from './ui/pieces.js';
+import { createPieces, fpsMeter, toBase, goSide } from './ui/pieces.js';
 import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
 import { loadObjects, objectHtml } from './render/objects.js';
@@ -26,6 +26,8 @@ const isLocalhost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const cast = new Map(); // mapId → list (đã nạp) | 'loading'
 const sprite = () => ({ list: V.avatars(), html: (list, k) => spriteHtml(list, k, { label: false }), setAnim });
 const pieces = createPieces({ pieceSvg: V.pieceSvg, sprite });
+// lớp mờ tilt-shift cho bàn 3D (style.css)
+document.body.insertAdjacentHTML('beforeend', '<div class="tilt-shift" aria-hidden="true"></div>');
 let objectsReady = false, objectsLoading = false;
 // L1: bố cục thử. `?layout=go` bật, `?layout=classic` tắt; nhớ lựa chọn trên máy này.
 const LAYOUT_KEY = 'phogiay-layout';
@@ -152,6 +154,7 @@ function render() {
 function camera() {
   const cam = $('.go .cam');
   if (!cam || !app.S) return;
+  applyZoom(false);
   if (!objectsReady && !objectsLoading) {
     objectsLoading = true;
     loadObjects(mapOf(app.S).id).then(() => { objectsReady = true; camera(); }).catch(console.error);
@@ -175,17 +178,54 @@ function camera() {
       const tile = $(`.go .board [data-tile="${i}"]`);
       // ô còn sương (Xóm lạ): không vẽ khối, kẻo lộ loại ô
       if (!tile || (app.S.xl && !app.S.xl.seen[i])) return '';
-      const box = tile.getBoundingClientRect();
-      const scale = Math.min(.85, Math.max(.4, box.width / 90));
+      const box = toBase(tile.getBoundingClientRect());
+      // sa bàn: nhà cao khoảng gấp đôi người (pieces.js pieceSize)
+      const scale = Math.min(1.6, Math.max(.7, box.w / 50));
       const html = objectHtml({ tile: i, houses: app.S.houses[i] || 0,
         owner: app.S.owner[i] ?? -1, angle: Math.floor(i / 10) * 90,
         scale, mapId: mapOf(app.S).id, renovated: !!(app.S.reno && app.S.reno[i]) });
-      const x = box.left + box.width / 2 + scrollX, y = box.top + box.height * 0.42 + scrollY;
+      // lô đất: hàng trên/dưới ở nửa xa camera; cột trái/phải ở phía ngoài bàn (người đứng phía trong)
+      const side = goSide(i);
+      const x = box.x + box.w * (side < 0 ? 0.3 : side > 0 ? 0.7 : 0.5), y = box.y + box.h * (side ? 0.66 : 0.46);
       return html ? `<span class="tile-obj" data-tile="${i}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">${html}</span>` : '';
     }).join(''));
   } else pieces.setObjects('');
   syncPieces();
 }
+/**
+ * Camera bám quân (bàn 3D, màn rộng): phóng ZOOM lần quanh ô `app.focus`; null = toàn cảnh sa bàn.
+ * .go-stage và lớp quân nhận cùng một phép biến đổi (gốc 0 0) và cùng chuyển tiếp CSS, nên quân/khối
+ * (tính ở toạ độ gốc, xem pieces.toBase) luôn khớp ô trong lúc camera trượt.
+ */
+const ZOOM = 1.7;
+function zoomTo(i) { if (app.focus === i) return; app.focus = i; applyZoom(true); }
+function applyZoom(animate) {
+  const st = $('.go-stage'), layer = pieces.layer;
+  const off = !st || innerWidth < 700 || app.focus == null || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let s = 1, tx = 0, ty = 0, ax = 0, ay = 0;
+  if (st && !off) {
+    const t = $(`.go .board [data-tile="${app.focus}"]`), g = st.parentElement.getBoundingClientRect();
+    ax = g.left + scrollX + st.offsetLeft; ay = g.top + scrollY + st.offsetTop;
+    if (t) {
+      const r = toBase(t.getBoundingClientRect()), X = r.x + r.w / 2, Y = r.y + r.h / 2;
+      s = ZOOM; tx = st.offsetWidth / 2 - s * (X - ax); ty = st.offsetHeight * 0.5 - s * (Y - ay);
+    }
+  }
+  const one = s === 1, sTf = one ? '' : `translate(${tx}px, ${ty}px) scale(${s})`;
+  const lTf = one ? '' : `translate(${ax + tx - s * ax}px, ${ay + ty - s * ay}px) scale(${s})`;
+  const fresh = st && !st.dataset.zoom;
+  if (st) st.dataset.zoom = '1';
+  const els = [st, layer].filter(Boolean);
+  if (!animate || fresh) els.forEach(e => { e.style.transition = 'none'; });
+  if (st) st.style.transform = sTf;
+  layer.style.transform = lTf;
+  if (!animate || fresh) { void layer.offsetWidth; els.forEach(e => { e.style.transition = ''; }); }
+}
+/** Camera theo một đường đi: luôn nhắm trước quân 2 ô cho có cảm giác dẫn đường. */
+function followPath(path) {
+  path.forEach((i, k) => setTimeout(() => zoomTo(path[Math.min(path.length - 1, k + 2)]), k * STEP_MS));
+}
+
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
 function syncPieces() {
   const S = app.screen === 'game' ? app.S : null;
@@ -211,8 +251,10 @@ function show(next, events = []) {
       render(); // một lần: khóa nút, hiện số tiền mới; quân vẫn đứng chỗ cũ
       for (const e of events) {
         // quân trượt trên lớp riêng, không vẽ lại trang ở mỗi bước
-        if (e.type === 'move' && e.path.length) { await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; pieces.emote(e.seat, 'jump', 420); }
-        else if (e.type === 'jump') { await pieces.jump(next, app.pos, e.seat, e.to); app.pos[e.seat] = e.to; }
+        if (e.type === 'move' && e.path.length) {
+          zoomTo(app.pos[e.seat]); followPath(e.path);
+          await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; pieces.emote(e.seat, 'jump', 420);
+        } else if (e.type === 'jump') { zoomTo(e.to); await pieces.jump(next, app.pos, e.seat, e.to); app.pos[e.seat] = e.to; }
         else if (e.type === 'card') { render(); await sleep(700); }
       }
       app.pos = null; app.animating = false;
@@ -222,6 +264,8 @@ function show(next, events = []) {
     app.S = next; app.animating = false;
     render();
     if (live) stamps(prev, next, events);
+    // hết lượt, chờ người kế tiếp gieo: camera lùi về toàn cảnh sa bàn
+    if (next.phase === 'roll' || next.winner != null) { const f = app.focus; setTimeout(() => { if (app.focus === f && !app.animating) { app.focus = null; applyZoom(true); } }, moving ? 1100 : 0); }
     const k = events.find(e => e.type === 'kingdom');
     if (k && next.players[k.seat]) {
       const D = mapOf(next).districts[2];
