@@ -1,35 +1,60 @@
-# Art pixel chế độ "Xóm lạ" (`assets/xomla/`) — A9
+# Art pixel chế độ "Xóm lạ" (`assets/xomla/`) — A9 & A12
 
-Toàn bộ ảnh vẽ ở kích thước gốc, không khử răng cưa, nền trong suốt, dùng bảng màu `design/themes/palettes.md` (A1) và viền ngoài 1px màu `--ink` (`#1F1A2E` cho Dải đất, `#1B263B` cho Phố Giấy). Khi hiển thị dùng `image-rendering: pixelated` và phóng nguyên bội.
+Toàn bộ ảnh vẽ ở kích thước gốc, không khử răng cưa, nền trong suốt, dùng bảng màu `design/themes/palettes.md` (A1) và viền ngoài 1px màu `--ink` (`#1F1A2E` cho Dải đất, `#1B263B` cho Phố Giấy). Khi hiển thị dùng `image-rendering: pixelated` và phóng nguyên bội. Mọi file PNG đều `< 8 KB`.
 
 ## 1. Ô trong sương (`assets/xomla/fog/`)
 
-| File (Dải đất / Phố Giấy) | Kích thước | Ghi chú dùng trong UI (U9) |
+| File (Dải đất / Phố Giấy) | Kích thước | Ghi chú dùng trong UI (U9 / U13) |
 |---|---|---|
-| `fog-tile-h.png` / `fog-tile-h-classic.png` | 32×24 | Che ô nằm ngang (cạnh trên/dưới), đám mây pixel có dấu "?" |
-| `fog-tile-v.png` / `fog-tile-v-classic.png` | 24×32 | Che ô nằm dọc (cạnh trái/phải), đám mây pixel có dấu "?" |
-| `fog-clear.png` / `fog-clear-classic.png` | 96×32 | **3 khung 32×32 xếp ngang** (`steps(3)`), dùng khi mở ô tan sương |
+| `fog-tile-h.png` / `fog-tile-h-classic.png` | `32×24` | Che ô nằm ngang (cạnh trên/dưới), đám mây pixel có dấu "?" |
+| `fog-tile-v.png` / `fog-tile-v-classic.png` | `24×32` | Che ô nằm dọc (cạnh trái/phải), đám mây pixel có dấu "?" |
+| `fog-clear.png` / `fog-clear-classic.png` | `96×32` | **3 khung `32×32` xếp ngang** (`steps(3)`), dùng khi mở ô tan sương |
 
-## 2. Bầu cua (`assets/xomla/baucua/`)
+## 2. Bầu cua 3D & hoạt ảnh lắc hột (`assets/xomla/baucua/`)
 
-| Nhóm | File | Kích thước |
-|---|---|---|
-| 6 mặt linh vật | `nai.png`, `bau.png`, `ga.png`, `ca.png`, `cua.png`, `tom.png` | 32×32 |
-| 6 mặt hột xúc xắc | `die-nai.png`, `die-bau.png`, `die-ga.png`, `die-ca.png`, `die-cua.png`, `die-tom.png` | 16×16 |
-| Chiếu bầu cua 3×2 (có in sẵn linh vật) | `mat.png` (Dải đất), `mat-classic.png` (Phố Giấy) | 144×96 |
-| Chiếu bầu cua 3×2 (khung trống để đặt ô bấm riêng) | `mat-empty.png` (Dải đất), `mat-empty-classic.png` (Phố Giấy) | 144×96 |
+| Nhóm | File | Kích thước | Số khung / FPS gợi ý | Ghi chú |
+|---|---|---|---|---|
+| Chiếu bầu cua 3D nhẹ (có linh vật) | `mat.png` (Dải đất), `mat-classic.png` (Phố Giấy) | `192×120` | 1 | Hình thang 3D nhẹ (nhìn chéo như bàn `go`), gờ gỗ sơn mài dày 6px + tua cói 2 bên |
+| Chiếu bầu cua 3D nhẹ (khung trống) | `mat-empty.png`, `mat-empty-classic.png` | `192×120` | 1 | Lưới 3×2 trống để đặt nút bấm linh vật riêng nếu cần |
+| Bát sứ úp lắc | `baucua/bowl.png` (có bản sao `assets/xomla/bowl.png`) | `48×36` | 1 | Bát sứ men lam úp sấp (nhấc lên khi lật 3 hột) |
+| Dải hột bầu cua lăn | `baucua/dice-roll.png` | `96×16` | **6 khung `16×16`** (`15 fps`, `steps(6)`) | Dùng cho cả 3 hột khi đang lắc; dừng ở mặt nào thì đổi sang `die-<id>.png` |
+| 6 mặt linh vật | `nai.png`, `bau.png`, `ga.png`, `ca.png`, `cua.png`, `tom.png` | `32×32` | 1 | Linh vật cỡ lớn đặt trên chiếu hoặc bảng kết quả |
+| 6 mặt hột xúc xắc dừng | `die-nai.png`, `die-bau.png`, `die-ga.png`, `die-ca.png`, `die-cua.png`, `die-tom.png` | `16×16` | 1 | Khung dừng sau khi `baucua/dice-roll.png` lăn xong |
 
-Thứ tự 6 ô trên chiếu (trái → phải, trên → dưới): `nai`, `bau`, `ga` (hàng 1); `ca`, `cua`, `tom` (hàng 2). Tọa độ lõi từng ô trên chiếu `144×96`: rộng `44px` × cao `42px`, bắt đầu tại `x = 5 + col * 45`, `y = 5 + row * 44`.
+- **Thứ tự & toạ độ 6 ô trên chiếu 3D `192×120`** (trái → phải, trên → dưới):
+  - Hàng 1 (`y = 10..53`): `nai` (tâm `42, 31`), `bau` (tâm `95, 31`), `ga` (tâm `149, 31`).
+  - Hàng 2 (`y = 56..103`, gần người nhìn hơn): `ca` (tâm `39, 79`), `cua` (tâm `95, 79`), `tom` (tâm `152, 79`).
 
 ## 3. Đấu giá kín & Đoán giá chợ (`assets/xomla/`)
 
-| File | Kích thước | Công dụng |
-|---|---|---|
-| `envelope-closed.png` | 24×24 | Phong bì giá đóng kín có dấu sáp đỏ (đấu giá kín — chờ mở) |
-| `envelope-open.png` | 24×24 | Phong bì đã mở nắp lộ tờ giấy ghi giá |
-| `market-scale.png` | 32×32 | Cái cân đĩa chợ (trò Đoán giá chợ) |
+| File | Kích thước | Số khung / FPS gợi ý | Công dụng |
+|---|---|---|---|
+| `envelope-closed.png` | `24×24` | 1 | Phong bì giá đóng kín có dấu sáp đỏ (chờ mở) |
+| `envelope-open-anim.png` | `96×24` | **4 khung `24×24`** (`12 fps`, `330 ms`, `steps(4) forwards`) | Hoạt ảnh nứt dấu sáp → bật nắp → phiếu giá vọt lên kèm tia sáng |
+| `envelope-open.png` | `24×24` | 1 | Phong bì đã mở lộ tờ giấy ghi giá (khung tĩnh sau khi lật) |
+| `market-scale.png` | `32×32` | 1 | Cái cân đĩa chợ ở trạng thái cân bằng |
+| `market-scale-anim.png` | `160×32` | **5 khung `32×32`** (`10 fps` hoặc chọn khung `0..4`) | Thứ tự trái → phải: `0` lệch trái mạnh → `1` lệch trái nhẹ → `2` cân bằng → `3` lệch phải nhẹ → `4` lệch phải mạnh |
 
-## 4. 6 Icon Xóm lạ 16×16 (`assets/xomla/icons/`)
+## 4. 12 món hàng chợ `32×32` (`assets/xomla/market/`)
+
+Khớp 1:1 với `market.items` trong `content/xomla.json` (`assets/xomla/market/<id>.png`):
+
+| ID (`<id>.png`) | Tên món hàng | Kích thước |
+|---|---|---|
+| `bo-rau.png` | Bó rau muống | `32×32` |
+| `con-ga.png` | Con gà ta | `32×32` |
+| `noi-dong.png` | Nồi đồng | `32×32` |
+| `buong-chuoi.png` | Buồng chuối chín | `32×32` |
+| `bao-gao.png` | Bao gạo thơm | `32×32` |
+| `non-la.png` | Nón lá | `32×32` |
+| `xe-dap.png` | Xe đạp Phượng Hoàng | `32×32` |
+| `am-tra.png` | Ấm trà men lam | `32×32` |
+| `chieu-coi.png` | Chiếu cói Nga Sơn | `32×32` |
+| `thung-trung.png` | Thúng trứng quê | `32×32` |
+| `ca-chep.png` | Cá chép vàng | `32×32` |
+| `doi-dep.png` | Đôi dép tổ ong | `32×32` |
+
+## 5. 6 Icon Xóm lạ `16×16` (`assets/xomla/icons/`)
 
 | File | Ý nghĩa |
 |---|---|
@@ -40,6 +65,9 @@ Thứ tự 6 ô trên chiếu (trái → phải, trên → dưới): `nai`, `bau
 | `explore.png` | Khai hoang (cờ cắm trên mô đất xanh) |
 | `choose-move.png` | Chọn cách đi (2 hột xúc xắc + mũi tên rẽ hướng) |
 
-## 5. Ảnh kiểm tra
+## 6. Ảnh kiểm tra (phóng ×4 nearest-neighbor)
 
-![Tổng hợp art chế độ Xóm lạ phóng ×4](check/xomla-all.png)
+- A9 tổng hợp: `check/xomla-all.png`
+- A12 Bầu cua 3D + bát + hột lăn: `check/a12-baucua.png`
+- A12 Hoạt ảnh phong bì mở + cân nghiêng: `check/a12-anims.png`
+- A12 12 món hàng chợ: `check/a12-market.png`
