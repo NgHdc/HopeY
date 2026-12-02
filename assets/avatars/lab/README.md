@@ -6,9 +6,9 @@ Thư mục nghiên cứu A15, **không ghi đè** sprite đang dùng trong `asse
 
 | File | Kích thước | Mô tả |
 |---|---|---|
-| `non-la-mesh.glb` | ~19,7 KB | Lưới 3D low-poly chibi **Cô Hai (`non-la`)** ở tư thế A-pose (540 đỉnh, 944 tam giác, màu A1), thả thẳng vào [app.mesh2motion.org](https://app.mesh2motion.org/) để auto-rig |
-| `non-la-rigged.glb` | ~46,6 KB | Cùng lưới gắn 16 khớp xương theo đúng quy ước tên xương Human Rig của Mesh2Motion (`root`, `pelvis`, `spine_01/02`, `neck_01`, `head`, `upperarm_l/r`, `lowerarm_l/r`, `thigh_l/r`, `calf_l/r`, `foot_l/r`) + 6 clip keyframe (`Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`) |
-| `non-la-3d.png` | `192×192` (~6,8 KB) | Sprite sheet 6×6 ô `32×32` xuất bởi `tools/art/glb_to_sprite.py` (giảm màu về bảng màu A1 `vietnam`, viền 1px `--ink`) |
+| `non-la-mesh.glb` | ~28,9 KB | Lưới 3D low-poly chibi **Cô Hai (`non-la`)** ở tư thế A-pose (810 đỉnh, 1412 tam giác, có quang gánh + 2 thúng trái cây, màu A1), thả thẳng vào [app.mesh2motion.org](https://app.mesh2motion.org/) để auto-rig |
+| `non-la-rigged.glb` | ~62,9 KB | Cùng lưới gắn 16 khớp xương theo đúng quy ước tên xương Human Rig của Mesh2Motion (`root`, `pelvis`, `spine_01/02`, `neck_01`, `head`, `upperarm_l/r`, `lowerarm_l/r`, `thigh_l/r`, `calf_l/r`, `foot_l/r`) + 6 clip keyframe (`Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`) |
+| `non-la-3d.png` | `192×192` (~7,6 KB) | Sprite sheet 6×6 ô `32×32` xuất thô bởi `tools/art/glb_to_sprite.py` (trước khi sửa tay A17 thành `assets/avatars/vietnam/non-la.png`) |
 | `non-la-3d-raw.png` | `576×576` | Bản render 3D thô `96×96`/khung trước khi thu về `32×32` để dễ đối chiếu |
 
 ## Cách tự chạy với Mesh2Motion (trình duyệt)
