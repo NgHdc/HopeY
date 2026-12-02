@@ -84,6 +84,27 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
 .go-drawer .side > .players, .go-drawer .dock { display: none; }
 .go-drawer.open ~ .go-menu, .go-menu[aria-expanded] { z-index: 51; }
 
+/* ---------- nhân vật trên bàn 3D: to, có bảng tên, quân của mình có mũi tên ---------- */
+.pieces-layer .pc .pc-tag { display: none; }
+body[data-layout="go"] .pieces-layer .pc { filter: drop-shadow(0 3px 0 rgba(31, 26, 46, .35)); }
+body[data-layout="go"] .pieces-layer .pc .pc-tag {
+  display: block; position: absolute; left: 50%; top: 100%; transform: translate(-50%, -4px);
+  font: 13px/1 var(--font-pixel, "VT323", monospace); letter-spacing: .02em; white-space: nowrap;
+  padding: 2px 5px 3px; color: var(--ink); background: var(--surface); border: 2px solid var(--ink);
+  max-width: 8em; overflow: hidden; text-overflow: ellipsis;
+}
+body[data-layout="go"] .pieces-layer .pc.me .pc-tag { color: #fff; background: var(--accent); }
+body[data-layout="go"] .pieces-layer .pc.me::before {
+  content: ""; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 0; height: 0; margin-left: -9px;
+  border: 9px solid transparent; border-top: 12px solid var(--accent); border-bottom: 0;
+  filter: drop-shadow(0 2px 0 var(--ink)); animation: pc-bob .7s steps(2) infinite;
+}
+body[data-layout="go"] .pieces-layer .pc.turn::after {
+  content: ""; position: absolute; z-index: -1; left: 8%; right: 8%; bottom: -3px; height: 22%;
+  border-radius: 50%; background: rgba(255, 206, 64, .6); box-shadow: 0 0 0 2px rgba(255, 206, 64, .35);
+}
+@keyframes pc-bob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+
 /* ---------- điện thoại ---------- */
 @media (max-width: 700px) {
   body[data-layout="go"] .topbar { display: none; }
@@ -97,8 +118,10 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
   .go-dice .label, .go-dice .msg, .go-dice .gamble-res { display: none; }
   .go-dice .die { width: 32px; height: 32px; }
   .go-dice .dice-sum { display: none; }
-  .go-pop { top: auto; bottom: 150px; left: 50%; right: auto; transform: translateX(-50%); }
+  .go-pop { top: auto; bottom: 236px; left: 4vw; right: 4vw; width: auto; max-height: calc(100dvh - 300px); overflow-y: auto; }
+  .go-pop .card .human, .go-pop .card .note:empty { display: none; }
+  .go-pop .card .rent { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
   .go-dock { bottom: 56px; }
   .go-menu { bottom: 8px; right: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .go-pop, .go-drawer { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .go-pop, .go-drawer, .pieces-layer .pc.me::before { animation: none; transition: none; } }

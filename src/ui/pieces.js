@@ -9,6 +9,8 @@ const MAX = 6;
  * `pieceSvg(piece, size)`: quân hình học (dự phòng).
  * `sprite()`: { list, html(list, k), setAnim(el, anim, list, k) } — nhân vật pixel của map; trả list rỗng khi chưa nạp.
  */
+const goMode = () => document.body.dataset.layout === 'go';
+
 export function createPieces({ pieceSvg, sprite }) {
   const layer = document.createElement('div');
   layer.className = 'pieces-layer';
@@ -32,6 +34,8 @@ export function createPieces({ pieceSvg, sprite }) {
   function pieceSize(pixel) {
     const b = box(1);
     if (!b) return 16;
+    // Bàn 3D (bố cục go): nhân vật đứng nổi trên ô như con rối, to hơn ô (bội 16 để nét pixel đều)
+    if (goMode()) return pixel ? Math.max(48, Math.min(96, Math.floor(b.w * 1.2 / 16) * 16)) : Math.max(24, Math.min(40, Math.round(b.w * 0.6)));
     const m = Math.min(b.w, b.h);
     return pixel ? Math.max(16, Math.min(32, Math.floor(m * 0.42 / 8) * 8)) : Math.max(12, Math.min(20, Math.round(m * 0.32)));
   }
@@ -42,6 +46,11 @@ export function createPieces({ pieceSvg, sprite }) {
     if (!b) return null;
     const here = players.map((p, k) => k).filter(k => !players[k].out && pos[k] === i);
     if (!here.includes(seat)) here.push(seat);
+    if (goMode()) {
+      // chân đặt ở 2/3 ô, nhiều người cùng ô thì đứng so le, gối nhau nửa thân
+      const n = here.length, j = here.indexOf(seat), spread = size * 0.45;
+      return { x: b.x + b.w / 2 - size / 2 + (j - (n - 1) / 2) * spread, y: b.y + b.h * 0.68 - size + (j % 2) * size * 0.08, k: 1 };
+    }
     const sp = b.spot;
     // Vùng cho quân: dải .pieces (U7). Góc: dải cao 0 ở mép dưới, quân xếp lên trên tới nửa ô.
     let area = sp
@@ -83,6 +92,15 @@ export function createPieces({ pieceSvg, sprite }) {
     return o;
   }
 
+  /** Bảng tên dưới chân (chỉ hiện ở bố cục go) và đánh dấu quân của mình / người đang tới lượt. */
+  function tag(o, text, mine, turn) {
+    let t = o.el.querySelector('.pc-tag');
+    if (!t) { t = document.createElement('span'); t.className = 'pc-tag'; o.el.append(t); }
+    if (t.textContent !== text) t.textContent = text;
+    o.el.classList.toggle('me', mine);
+    o.el.classList.toggle('turn', turn);
+  }
+
   /** Đổi hoạt ảnh (idle/walk/happy/sad) và hướng nhìn của nhân vật. Quân hình học thì bỏ qua. */
   function pose(o, anim, flip) {
     if (!o.sp) return;
@@ -93,8 +111,11 @@ export function createPieces({ pieceSvg, sprite }) {
   const tf = p => `translate(${p.x}px, ${p.y}px) scale(${p.k ?? 1})`;
   const place = (el, p) => { el.style.transform = tf(p); };
 
-  /** Đặt mọi quân đúng chỗ, không hoạt ảnh. Gọi sau mỗi render() và khi đổi kích thước. */
-  function sync(S, pos) {
+  /**
+   * Đặt mọi quân đúng chỗ, không hoạt ảnh. Gọi sau mỗi render() và khi đổi kích thước.
+   * `me`: ghế của máy này (mũi tên + nhãn "BẠN"); chơi một máy thì là người đang tới lượt.
+   */
+  function sync(S, pos, { me = null } = {}) {
     const onBoard = S && document.querySelector('.board');
     layer.hidden = !onBoard;
     if (!onBoard) return;
@@ -104,6 +125,7 @@ export function createPieces({ pieceSvg, sprite }) {
     S.players.forEach((p, k) => {
       const o = ensure(k, p.piece, size);
       o.el.hidden = !!p.out;
+      tag(o, k === me ? 'BẠN' : p.name, k === me, k === S.turn);
       if (o.anim) return; // đang chạy hoạt ảnh: để yên
       const s = slot(at[k], k, at, S.players, size, !!o.sp);
       if (s) place(o.el, s);

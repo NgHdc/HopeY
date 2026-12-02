@@ -186,7 +186,10 @@ function camera() {
   syncPieces();
 }
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
-function syncPieces() { pieces.sync(app.screen === 'game' ? app.S : null, app.pos); }
+function syncPieces() {
+  const S = app.screen === 'game' ? app.S : null;
+  pieces.sync(S, app.pos, { me: S ? (app.mode === 'local' ? S.turn : app.me) : null });
+}
 function setStatus(s, ok = false) { app.status = s; app.statusOk = ok; if (app.screen !== 'home') render(); }
 
 /** Hiện trạng thái mới, chạy hiệu ứng đi từng ô theo các sự kiện. */

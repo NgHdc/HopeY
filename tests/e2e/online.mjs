@@ -61,7 +61,7 @@ try {
   await until(() => L.ev(`!__phogiay.app.animating && __phogiay.app.truth.phase === 'buy'`), 5000);
   check(await L.ev(`__phogiay.app.truth.players[0].pos === 3`), 'ván thử: đặt xúc xắc 1+2 → ô 3');
   // lớp quân (src/ui/pieces.js): quân đứng trong đúng ô, và #root không bị vẽ lại ở mỗi bước đi
-  const inTile = `(() => { const t = document.querySelector('.board [data-tile="' + __phogiay.app.S.players[0].pos + '"]').getBoundingClientRect(); const e = document.querySelector('.pieces-layer .pc[data-seat="0"]').getBoundingClientRect(); const x = e.left + e.width / 2, y = e.top + e.height / 2; return x > t.left && x < t.right && y > t.top && y < t.bottom; })()`;
+  const inTile = `(() => { const t = document.querySelector('.board [data-tile="' + __phogiay.app.S.players[0].pos + '"]').getBoundingClientRect(); const e = document.querySelector('.pieces-layer .pc[data-seat="0"]').getBoundingClientRect(); const x = e.left + e.width / 2, y = e.bottom - 3; /* chân quân (bố cục 3D: nhân vật đứng nổi trên ô) */ return x > t.left && x < t.right && y > t.top && y < t.bottom; })()`;
   check(await L.ev(inTile), 'lớp quân: quân nằm trong ô 3');
   await L.ev(`window.__rr = 0; new MutationObserver(l => { window.__rr += l.length; }).observe(document.getElementById('root'), { childList: true })`);
   await L.ev(`document.querySelector('[data-act=skip]').click()`); await sleep(150);
