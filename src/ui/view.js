@@ -50,50 +50,46 @@ const btn = (act, label, cls = '', { arg = '', disabled = false, id = '' } = {})
 export const mapSeg = cur => `<div class="seg" role="group" aria-label="Bàn cờ" id="maps">${Object.values(MAPS).map(m => `<button type="button" data-act="map" data-arg="${m.id}" class="${m.id === cur ? 'on' : ''}" aria-pressed="${m.id === cur}" title="${esc(m.blurb)}">${esc(m.name)}</button>`).join('')}</div>`;
 
 export function homeHtml({ name, code, online, hasLocalSave, devDefault, version, mapId, xomla, hostSave = null }) {
-  return `<main class="home">
-    <section class="home-art" aria-label="Bản đồ ${esc(MAPS[mapId].name)}">
-      <div class="strip"><span>${esc(MAPS[mapId].name)} / Bản đồ</span><span>8 quận · 40 ô</span></div>
-      <div class="home-map" role="img" aria-label="Bản đồ pixel ${esc(MAPS[mapId].name)}"></div>
-      <div class="home-cast">${AV.map((a, k) => pieceSvg(k, 48)).join('')}</div>
-    </section>
-    <section class="home-form">
-      <div class="strip"><span>Phố Giấy / Bắt đầu</span><span>v${version}</span></div>
-      <div class="home-head">
+  // Màn mở đầu kiểu game: bản đồ pixel nghiêng phủ nền, thẻ tiêu đề ở giữa, nút lớn. Giữ nguyên id cho main.js + e2e.
+  const cast = AV.map((a, k) => `<span class="hc" style="--d:${k * 0.13}s">${pieceSvg(k, 64)}</span>`).join('');
+  return `<main class="home title-screen">
+    <div class="ts-bg" aria-hidden="true"><div class="ts-map home-map"></div></div>
+    <section class="ts-card" aria-label="Bắt đầu">
+      <div class="ts-top"><span class="label">v${version}</span><a href="#" data-act="rules" class="label">Luật chơi</a></div>
+      <header class="ts-logo">
         <span class="kicker">Ai sẽ sống ở phố này?</span>
-        <h1 class="h1">Phố<br>Giấy</h1>
-        <p class="human">Mỗi người một máy, chung một con phố. Mua đất, xây nhà, đừng quên chào hàng xóm.</p>
-      </div>
-      <label class="field"><span class="label">tên của bạn</span><input id="nm" maxlength="14" value="${esc(name)}" placeholder="ví dụ: Lan" autocomplete="nickname"></label>
+        <h1 class="ts-title">Phố Giấy</h1>
+        <p class="ts-tag">Mỗi người một máy, chung một con phố.</p>
+      </header>
+      <div class="ts-cast" aria-hidden="true">${cast}</div>
+      <label class="field ts-name"><span class="label">tên của bạn</span><input id="nm" maxlength="14" value="${esc(name)}" placeholder="ví dụ: Lan" autocomplete="nickname"></label>
       ${!online ? '<p class="label">Không tải được thư viện kết nối nên chưa chơi online được (kiểm tra mạng). Vẫn chơi thử trên máy này được.</p>' : `
-      <div class="join-grid">
-        <div>
-          <span class="label">01 · mở phòng mới</span>
-          <p>Nhận một mã 5 ký tự, gửi link cho bạn bè.</p>
-          <button type="button" class="btn primary" id="create">Tạo phòng mới</button>
-          ${hostSave ? `<button type="button" class="btn ghost sm" id="resume-host" data-code="${esc(hostSave.code)}">Mở lại phòng ${esc(hostSave.code)} · vòng ${hostSave.round}</button>` : ''}
-        </div>
-        <div>
-          <span class="label">02 · vào phòng bạn bè</span>
-          <label style="display:flex;flex-direction:column;gap:4px"><span>Mã phòng</span><input id="code" class="code-in" maxlength="5" placeholder="K7Q2M" value="${esc(code)}" autocomplete="off"></label>
-          <button type="button" class="btn" id="join">Vào phòng</button>
-        </div>
+      <button type="button" class="btn primary ts-big" id="create">Tạo phòng mới</button>
+      ${hostSave ? `<button type="button" class="btn ghost sm" id="resume-host" data-code="${esc(hostSave.code)}">Mở lại phòng ${esc(hostSave.code)} · vòng ${hostSave.round}</button>` : ''}
+      <div class="ts-join">
+        <label class="sr" for="code">Mã phòng</label>
+        <input id="code" class="code-in" maxlength="5" placeholder="MÃ PHÒNG" value="${esc(code)}" autocomplete="off">
+        <button type="button" class="btn" id="join">Vào phòng</button>
       </div>`}
       <p class="err label" id="err" role="alert"></p>
-      <div class="local-box">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap">
-          <span class="kicker" style="color:var(--ink)">Thử trên một máy</span>
-          <span class="label">không cần mạng · bạn điều khiển mọi người</span>
-        </div>
-        <div class="local-row">${mapSeg(mapId)}<span class="label">${esc(MAPS[mapId].blurb)}</span></div>
+      <details class="ts-local"${hasLocalSave ? ' open' : ''}>
+        <summary><span>Chơi thử trên máy này</span><span class="label">không cần mạng</span></summary>
+        <div class="local-row">${mapSeg(mapId)}</div>
+        <span class="label">${esc(MAPS[mapId].blurb)}</span>
         <div class="local-row">
+          <span class="label">số người</span>
           <div class="seg" role="group" aria-label="Số người chơi" id="count">${[2, 3, 4, 5, 6].map(n => `<button type="button" data-n="${n}" class="${n === 3 ? 'on' : ''}" aria-pressed="${n === 3}">${n}</button>`).join('')}</div>
+        </div>
+        <div class="local-row">
           <label class="check" title="Bàn cờ phủ sương, xáo mỗi ván, chọn cách đi, 12 vòng tính uy tín"><input type="checkbox" id="xlchk" ${xomla ? 'checked' : ''}>Xóm lạ (thử)</label>
           <label class="check"><input type="checkbox" id="devchk" ${devDefault ? 'checked' : ''}>công cụ dev</label>
-          <button type="button" class="btn sm" id="local">Chơi thử ngay</button>
+        </div>
+        <div class="local-row">
+          <button type="button" class="btn" id="local">Chơi thử ngay</button>
           ${hasLocalSave ? '<button type="button" class="btn ghost sm" id="resume-local">Tiếp tục ván thử</button>' : ''}
         </div>
-      </div>
-      <div class="foot"><span>Phố Giấy v${version} · board game mua bán xây phố</span><span><a href="#" data-act="rules">Luật chơi</a> · <a href="../versions/">Các phiên bản</a></span></div>
+      </details>
+      <div class="foot"><span>board game mua bán xây phố</span><a href="../versions/">Các phiên bản</a></div>
     </section>
   </main>`;
 }

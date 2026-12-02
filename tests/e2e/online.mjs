@@ -43,7 +43,7 @@ async function openPage(url, width = 1440, height = 900) {
     return r.result.result.value;
   };
   const shot = async name => { if (!SHOTS) return; const r = await send('Page.captureScreenshot', { format: 'png' }, sessionId); writeFileSync(join(SHOTS, name), Buffer.from(r.result.data, 'base64')); };
-  const ready = async () => { for (let i = 0; i < 50; i++) { try { if (await ev('!!window.__phogiay')) return; } catch { /* đang tải */ } await sleep(200); } throw new Error('trang không tải được: ' + url); };
+  const ready = async () => { for (let i = 0; i < 125; i++) { try { if (await ev('!!window.__phogiay')) return; } catch { /* đang tải */ } await sleep(200); } throw new Error('trang không tải được: ' + url); };
   await ready();
   return { ev, shot };
 }
