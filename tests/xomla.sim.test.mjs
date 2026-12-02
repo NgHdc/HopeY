@@ -4,8 +4,7 @@
 //   - trung bình mỗi ván mở ≥ 60% số ô.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction } from '../src/core/rules.js';
-import { BOT_STYLES, botAct, botSeats } from '../src/core/bots.js';
+import { BOT_STYLES, playBotGame as playGame } from '../src/core/bots.js';
 import { MAP_IDS } from '../src/core/maps/index.js';
 
 const FULL = !!process.env.SIM;
@@ -13,25 +12,6 @@ const GAMES = Number(process.env.SIM_GAMES || (FULL ? 1000 : 60));
 const STYLES = Object.keys(BOT_STYLES);
 // ước lượng thời gian ván thật: mỗi lượt ~20 s, mỗi hội làng ~30 s
 const TURN_S = 20, FEST_S = 30;
-
-function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }; }
-
-/** Chơi một ván tới hết, trả về số liệu. */
-export function playGame(seed, styles, map) {
-  const r = rng(seed * 7 + 3);
-  let S = createGame(styles.map((s, k) => `${s}${k}`), { seed, map, xomla: true });
-  let turns = 0, fests = 0;
-  for (let n = 0; n < 20000 && S.winner == null; n++) {
-    const seat = botSeats(S)[0];
-    const a = botAct(S, seat, styles[seat], r);
-    const res = applyAction(S, seat, a);
-    if (!res.ok) throw new Error(`ván ${seed}: ${styles[seat]} làm sai ${JSON.stringify(a)} ở phase ${S.phase}`);
-    if (a.type === 'roll') turns++;
-    fests += res.events.filter(e => e.type === 'fest-reveal').length;
-    S = res.state;
-  }
-  return { S, turns, fests, opened: S.xl.seen.filter(Boolean).length };
-}
 
 test(`Xóm lạ · ${GAMES} ván 4 kiểu bot: ${FULL ? 'cổng cân bằng 0.9.0' : 'không kẹt'}`, () => {
   const wins = Object.fromEntries(STYLES.map(s => [s, 0])), played = { ...wins };

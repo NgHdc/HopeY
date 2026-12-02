@@ -45,6 +45,7 @@ export function botAction(S, r) {
   if (p.money < 0) return tryEach('sell', mine) || tryEach('mort', mine) || { type: 'bankrupt' };
   if (r() < 0.4) { const b = tryEach('build', mine.sort(() => r() - 0.5)); if (b) return b; }
   if (r() < 0.1) { const u = tryEach('unmort', mine); if (u) return u; }
+  if (r() < 0.15) { const c = tryEach('renovate', mine); if (c) return c; }
   return { type: 'end' };
 }
 

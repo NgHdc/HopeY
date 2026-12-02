@@ -7,15 +7,23 @@ import { MAPS, mapOf } from './maps/index.js';
 import { SCHEMA_VERSION } from './version.js';
 
 const LOG_MAX = 80;
+/** Cải tạo nhà: trả bằng giá một nhà, tiền thuê ô đó ×RENO_MULT; mỗi ô một lần, mất khi ô hết nhà. */
+export const RENO_MULT = 1.5;
 const MAX_DISCOUNT = 2, BET_MIN = 50, BET_MAX = 500;
 /** Phase chờ người chơi chọn giữa lượt. */
 export const CHOICE_PHASES = ['buy', 'downgrade', 'fly', 'gamble', 'move', 'secret'];
 // Chế độ Xóm lạ (docs/XOM_LA.md): bàn xáo + sương mù, chọn cách đi, 12 vòng chấm uy tín.
-export const XL_ROUNDS = 12, XL_EXPLORE = 10, XL_HOUSE_MULT = 1.2;
+export const XL_ROUNDS = 12, XL_EXPLORE = 10;
+/**
+ * Các con số cân bằng của Xóm lạ, gom một chỗ để công cụ cân bằng (tools/balance.mjs) quét thử.
+ * Trong game không ai đổi chúng; chỉ giả lập mới gán giá trị khác.
+ */
+export const XL_TUNE = { houseMult: 1.2, exploreEvery: 5, marketPrize: 100 };
 const CORNERS = [0, 10, 20, 30];
 // Hội làng (X3): 3 trò, mỗi trò một ô (thay 3 ô thẻ của map). Chủ phòng chờ tối đa FEST_TIMEOUT giây.
 export const FEST_KINDS = ['auction', 'baucua', 'market'];
-export const FEST_TIMEOUT = 30, BC_MIN = 10, BC_FACES = ['bau', 'cua', 'tom', 'ca', 'ga', 'nai'], MARKET_PRIZE = 100, MARKET_ITEMS = 12;
+export const FEST_TIMEOUT = 30, BC_MIN = 10, BC_FACES = ['bau', 'cua', 'tom', 'ca', 'ga', 'nai'], MARKET_ITEMS = 12;
+export const MARKET_PRIZE = 100; // giá trị gốc của XL_TUNE.marketPrize (test dùng)
 /** Ghế hệ thống: chỉ chủ phòng (hoặc máy chơi local) gửi được thao tác với ghế này, vd. hết giờ hội làng. */
 export const HOST_SEAT = -1;
 
@@ -46,7 +54,7 @@ export function createGame(names, opts = {}) {
     rng: (opts.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0,
     opts: { dev: !!opts.dev },
     players: names.map((name, i) => ({ name, money: START_MONEY, pos: 0, jail: 0, cards: 0, discount: 0, out: false, piece: (opts.pieces && opts.pieces[i] != null) ? opts.pieces[i] : i, creditor: null, online: true })),
-    owner: {}, houses: {}, mort: {},
+    owner: {}, houses: {}, mort: {}, reno: {},
     turn: 0, phase: 'roll', doubles: 0, dice: [1, 1], round: 1,
     log: [], decks: {}, choice: null, gamble: null, secret: {},
     view: { kind: 'tile', i: 0 }, winner: null,
@@ -101,11 +109,11 @@ export function prestige(S, k) {
     if (S.owner[i] !== k) continue;
     const t = T[i];
     worth += S.mort[i] ? t.price / 2 : t.price;
-    if (t.type === 'prop') worth += (S.houses[i] || 0) * houseCost(S, i) * XL_HOUSE_MULT;
+    if (t.type === 'prop') worth += ((S.houses[i] || 0) + (S.reno && S.reno[i] ? 1 : 0)) * houseCost(S, i) * XL_TUNE.houseMult;
   }
   const r = {
     worth: Math.floor(worth / 100),
-    explore: Math.floor((S.xl.explored[k] || 0) / 5),
+    explore: Math.floor((S.xl.explored[k] || 0) / XL_TUNE.exploreEvery),
     rules: 5 * ((S.xl.claims && S.xl.claims[k]) || 0),
     games: (S.xl.wins && S.xl.wins[k]) || 0,
   };
@@ -146,7 +154,7 @@ export function netWorth(S, k) {
     if (S.owner[i] !== k) continue;
     const t = T[i];
     w += S.mort[i] ? t.price / 2 : t.price;
-    if (t.type === 'prop') w += (S.houses[i] || 0) * houseCost(S, i);
+    if (t.type === 'prop') w += ((S.houses[i] || 0) + (S.reno && S.reno[i] ? 1 : 0)) * houseCost(S, i);
   }
   return w;
 }
@@ -164,7 +172,7 @@ export function rentFor(S, i) {
   if (t.type === 'station') return 25 * 2 ** (ownedOfType(S, o, 'station') - 1);
   if (t.type === 'util') return (S.dice[0] + S.dice[1]) * (ownedOfType(S, o, 'util') === 2 ? 10 : 4);
   const h = S.houses[i] || 0;
-  if (h) return t.rent[h];
+  if (h) return S.reno && S.reno[i] ? Math.round(t.rent[h] * RENO_MULT / 10) * 10 : t.rent[h];
   return ownsGroup(S, o, t.d) ? t.rent[0] * 2 : t.rent[0];
 }
 /** Ô i có đang là ô nhiều nhà nhất quận không (luật bán/hạ đều). */
@@ -180,6 +188,7 @@ export function canManage(S, type, i) {
   const g = groupIn(S, t.d), hs = g.map(j => S.houses[j] || 0);
   if (type === 'build') return ownsGroup(S, me, t.d) && g.every(j => !S.mort[j]) && h < 5 && h <= Math.min(...hs) && p.money >= houseCost(S, i);
   if (type === 'sell') return topOfGroup(S, i);
+  if (type === 'renovate') return h > 0 && !S.mort[i] && !(S.reno && S.reno[i]) && p.money >= houseCost(S, i);
   return false;
 }
 /** Các ô người đang tới lượt được chọn ở phase hiện tại (Hạ cấp, Máy bay). */
@@ -296,7 +305,7 @@ function step(G, seat, a) {
     case 'forfeit': // chủ phòng cho người mất kết nối rời ván
       if (p.online !== false) return false;
       return bankrupt(G, true);
-    case 'build': case 'sell': case 'mort': case 'unmort':
+    case 'build': case 'sell': case 'mort': case 'unmort': case 'renovate':
       if (!tileArg || !canManage(S, a.type, a.i)) return false;
       manage(G, a.type, a.i); return true;
     case 'debug': return debug(G, a);
@@ -496,7 +505,7 @@ function draw(G, p, deck) {
     if (!list.length) say(G, `${p.name} chưa có công trình nào, không mất gì.`);
     else {
       const i = list[Math.floor(rand(S) * list.length)], c2 = houseCost(S, i) / 2;
-      if (!--S.houses[i]) delete S.houses[i];
+      if (!--S.houses[i]) { delete S.houses[i]; if (S.reno) delete S.reno[i]; }
       p.money += c2;
       say(G, `${p.name} phải bán bớt một công trình ở ${T[i].name}, nhận ${c2} ${CUR}.`);
     }
@@ -620,7 +629,7 @@ const FEST = {
       const target = Math.round((2 / 3) * vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10;
       const dist = k => Math.abs(f.picks[k] - target), best = Math.min(...f.seats.map(dist));
       const winners = f.seats.filter(k => dist(k) === best);
-      const share = Math.floor(MARKET_PRIZE / winners.length / 10) * 10;
+      const share = Math.floor(XL_TUNE.marketPrize / winners.length / 10) * 10;
       addLog(S, `Đoán giá chợ: ${f.seats.map(k => `${S.players[k].name} ${f.picks[k]}`).join(', ')}; 2/3 trung bình = ${target}.`);
       for (const k of winners) { S.xl.wins[k]++; gain(G, S.players[k], share); }
       S.msg = `Đoán giá chợ: ${winners.map(k => S.players[k].name).join(', ')} đoán gần ${target} nhất.`;
@@ -672,8 +681,9 @@ function festStep(G, seat, a) {
 // ---------- quản lý đất ----------
 function manage(G, type, i) {
   const S = G.S, p = S.players[S.turn], t = tilesOf(S)[i];
-  if (type === 'build') { const c = houseCost(S, i); p.money -= c; S.houses[i] = (S.houses[i] || 0) + 1; say(G, `${p.name} xây ${S.houses[i] === 5 ? 'phố' : 'nhà'} ở ${t.name} (${c} ${CUR}).`); }
-  if (type === 'sell') { const c = houseCost(S, i) / 2; p.money += c; if (!--S.houses[i]) delete S.houses[i]; say(G, `${p.name} bán bớt nhà ở ${t.name}, nhận ${c} ${CUR}.`); }
+  if (type === 'build') { const c = houseCost(S, i); p.money -= c; S.houses[i] = (S.houses[i] || 0) + 1; G.ev.push({ type: 'build', i, seat: S.turn, level: S.houses[i] }); say(G, `${p.name} xây ${S.houses[i] === 5 ? 'phố' : 'nhà'} ở ${t.name} (${c} ${CUR}).`); }
+  if (type === 'sell') { const c = houseCost(S, i) / 2; p.money += c; if (!--S.houses[i]) { delete S.houses[i]; if (S.reno) delete S.reno[i]; } say(G, `${p.name} bán bớt nhà ở ${t.name}, nhận ${c} ${CUR}.`); }
+  if (type === 'renovate') { const c = houseCost(S, i); p.money -= c; (S.reno ||= {})[i] = true; G.ev.push({ type: 'renovate', i, seat: S.turn }); say(G, `${p.name} cải tạo ${t.name} (${c} ${CUR}): tiền thuê ×${RENO_MULT}.`); }
   if (type === 'mort') { const c = t.price / 2; p.money += c; S.mort[i] = true; say(G, `${p.name} thế chấp ${t.name}, nhận ${c} ${CUR}.`); }
   if (type === 'unmort') { const c = unmortCost(t); p.money -= c; delete S.mort[i]; say(G, `${p.name} chuộc lại ${t.name} (${c} ${CUR}).`); }
   if (p.money >= 0) p.creditor = null;
@@ -686,7 +696,7 @@ function bankrupt(G, forced) {
     // Xóm lạ: không ai bị loại. Đất về chủ nợ (hoặc về phố), xóa nợ, đi làm thuê tới hết ván.
     for (const i of Object.keys(S.owner)) {
       if (S.owner[i] !== S.turn) continue;
-      delete S.houses[i];
+      delete S.houses[i]; if (S.reno) delete S.reno[i];
       if (to != null && !S.players[to].out) S.owner[i] = to; else { delete S.owner[i]; delete S.mort[i]; }
     }
     p.money = 0; p.creditor = null; p.worker = true;
@@ -696,7 +706,7 @@ function bankrupt(G, forced) {
   }
   for (const i of Object.keys(S.owner)) {
     if (S.owner[i] !== S.turn) continue;
-    delete S.houses[i];
+    delete S.houses[i]; if (S.reno) delete S.reno[i];
     if (to != null && !S.players[to].out) S.owner[i] = to;
     else { delete S.owner[i]; delete S.mort[i]; }
   }

@@ -3,7 +3,7 @@ export const APP_VERSION = '0.8.0';
 // Tăng khi đổi định dạng tin nhắn giữa các máy → khác số thì không vào chung phòng.
 export const PROTOCOL_VERSION = 5;
 // Tăng khi đổi cấu trúc trạng thái ván đã lưu → viết thêm bước trong migrate().
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** Nâng trạng thái ván cũ lên SCHEMA_VERSION hiện tại. Trả về null nếu không đọc được. */
 export function migrate(state) {
@@ -31,6 +31,12 @@ export function migrate(state) {
     if (!state.secret) state.secret = {};
     if (!state.decks) state.decks = {};
     state.schemaVersion = 3;
+  }
+  // v3 (0.8.x) → v4: cải tạo nhà, hội làng (Xóm lạ)
+  if (state.schemaVersion < 4) {
+    if (!state.reno) state.reno = {};
+    if (!('fest' in state)) state.fest = null;
+    state.schemaVersion = 4;
   }
   return state;
 }

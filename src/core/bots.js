@@ -3,7 +3,7 @@
 // `r` là hàm số ngẫu nhiên [0, 1) của bên gọi (bot không dùng rng của ván để không làm lệch xúc xắc).
 import { BAIL, buyable } from './board.js';
 import { mapOf } from './maps/index.js';
-import { canManage, choiceTiles, betRange, festBounds, BC_FACES, prestige } from './rules.js';
+import { createGame, applyAction, canManage, choiceTiles, betRange, festBounds, BC_FACES, prestige } from './rules.js';
 
 export const BOT_STYLES = {
   landlord: 'Địa chủ', // mua hết, xây nhiều, trả giá cao
@@ -53,6 +53,11 @@ export function botAct(S, seat, style, r) {
     const b = mine.sort(() => r() - 0.5).find(i => canManage(S, 'build', i) && p.money - mapOf(S).districts[T[i].d].house >= reserve);
     if (b != null) return { type: 'build', i: b };
   }
+  // cải tạo: Địa chủ thích nhà đẹp, người khác thỉnh thoảng
+  if (r() < { landlord: 0.6, detective: 0.15, gambler: 0.25, random: 0.2 }[style]) {
+    const c = mine.find(i => canManage(S, 'renovate', i) && p.money - mapOf(S).districts[T[i].d].house >= reserve);
+    if (c != null) return { type: 'renovate', i: c };
+  }
   if (r() < 0.1) { const u = tryEach('unmort', mine); if (u) return u; }
   return { type: 'end' };
 }
@@ -84,9 +89,31 @@ function festPick(S, k, style, r) {
     const bet = style === 'gambler' ? b.max : style === 'random' ? b.min + Math.floor(r() * ((b.max - b.min) / b.step + 1)) * b.step : b.min;
     return { face: pickOf(BC_FACES, r), bet };
   }
-  // đoán giá chợ: người tính toán đoán thấp (2/3 của 2/3…), người liều đoán bừa
-  const g = { landlord: 33 + r() * 10, detective: 15 + r() * 12, gambler: r() * 100, random: r() * 100 }[style];
+  // đoán giá chợ: suy luận bậc k (k-level) như người thật — bậc 0 đoán quanh 50, mỗi bậc nhân 2/3.
+  // Mọi kiểu bot (trừ Ngẫu nhiên) cùng một mức khôn, để giả lập so CHIẾN LƯỢC chứ không so trí khôn.
+  const lv = Math.floor(r() * 4);
+  const g = style === 'random' ? r() * 100 : 50 * (2 / 3) ** lv + (r() - 0.5) * 8;
   return Math.max(0, Math.min(100, Math.round(g)));
+}
+
+/** Số ngẫu nhiên có seed cho bot (LCG), tách khỏi rng của ván. */
+export function botRng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }; }
+
+/** Cho bot chơi trọn một ván Xóm lạ. styles[ghế] = kiểu bot. Trả về trạng thái cuối + số liệu. */
+export function playBotGame(seed, styles, map) {
+  const r = botRng(seed * 7 + 3);
+  let S = createGame(styles.map((s, k) => `${s}${k}`), { seed, map, xomla: true });
+  let turns = 0, fests = 0;
+  for (let n = 0; n < 20000 && S.winner == null; n++) {
+    const seat = botSeats(S)[0];
+    const a = botAct(S, seat, styles[seat], r);
+    const res = applyAction(S, seat, a);
+    if (!res.ok) throw new Error(`ván ${seed}: ${styles[seat]} làm sai ${JSON.stringify(a)} ở phase ${S.phase}`);
+    if (a.type === 'roll') turns++;
+    fests += res.events.filter(e => e.type === 'fest-reveal').length;
+    S = res.state;
+  }
+  return { S, turns, fests, opened: S.xl.seen.filter(Boolean).length };
 }
 
 /** Danh hiệu cuối ván theo cách chơi (khớp `titles` trong content/xomla.json). */

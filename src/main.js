@@ -246,6 +246,11 @@ function stamps(prev, next, events) {
   });
   const big = events.find(e => e.type === 'money' && e.to != null && e.amt >= 300);
   if (big) fx.gold(big.to);
+  // công trường: nhà mới rơi xuống, cải tạo thì quét sơn + lấp lánh; chủ nhà vui
+  for (const e of events) {
+    if (e.type === 'build') { fx.build(e.i, e.level); pieces.emote(e.seat, 'happy', 900); }
+    if (e.type === 'renovate') { fx.renovate(e.i); pieces.emote(e.seat, 'happy', 1100); }
+  }
 }
 
 /** Nhận tiền thì vui, mất tiền (thuê, thuế, phạt) hoặc vào Tù thì buồn. */
@@ -698,7 +703,7 @@ document.addEventListener('click', e => {
       const kind = app.S && app.S.fest && app.S.fest.kind, v = +($('#fv') || {}).value || 0;
       return act({ type: 'pick', value: kind === 'baucua' ? { face: arg, bet: v } : kind === 'auction' && arg === 0 ? 0 : v });
     }
-    case 'build': case 'sell': case 'mort': case 'unmort': return act({ type: a, i: arg });
+    case 'build': case 'sell': case 'mort': case 'unmort': case 'renovate': return act({ type: a, i: arg });
     default: return act({ type: a });
   }
 });

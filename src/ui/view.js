@@ -403,10 +403,11 @@ function landsHtml(S, ctx) {
   const M = mapOf(S), TILES = M.tiles, DISTRICTS = M.districts;
   return `<div class="lands">${mine.map(i => {
     const t = TILES[i], h = S.houses[i] || 0;
-    const meta = S.mort[i] ? 'đang thế chấp' : t.type === 'prop' ? `${h === 5 ? 'phố' : h + ' nhà'} · thuê ${rentFor(S, i)}${!h && ownsGroup(S, me, t.d) ? ' (cả quận)' : ''}` : t.type === 'station' ? `${ownedOfType(S, me, 'station')} ga · thuê ${rentFor(S, i)}` : `${ownedOfType(S, me, 'util')} tiện ích`;
+    const meta = S.mort[i] ? 'đang thế chấp' : t.type === 'prop' ? `${h === 5 ? 'phố' : h + ' nhà'}${S.reno && S.reno[i] ? ' · đã cải tạo' : ''} · thuê ${rentFor(S, i)}${!h && ownsGroup(S, me, t.d) ? ' (cả quận)' : ''}` : t.type === 'station' ? `${ownedOfType(S, me, 'station')} ga · thuê ${rentFor(S, i)}` : `${ownedOfType(S, me, 'util')} tiện ích`;
     const acts = [];
     if (t.type === 'prop' && !S.mort[i]) {
       if (ownsGroup(S, me, t.d) && h < 5) acts.push(btn('build', `+ ${h === 4 ? 'Phố' : 'Nhà'} · ${DISTRICTS[t.d].house}`, 'sm', { arg: i, disabled: !ok('build', i) }));
+      if (h > 0 && !(S.reno && S.reno[i])) acts.push(btn('renovate', `Cải tạo · ${DISTRICTS[t.d].house}`, 'sm', { arg: i, disabled: !ok('renovate', i) }));
       if (h > 0) acts.push(btn('sell', `Bán · +${DISTRICTS[t.d].house / 2}`, 'sm', { arg: i, disabled: !ok('sell', i) }));
     }
     if (S.mort[i]) acts.push(btn('unmort', `Chuộc · ${unmortCost(t)}`, 'sm', { arg: i, disabled: !ok('unmort', i) }));
