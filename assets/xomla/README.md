@@ -1,4 +1,4 @@
-# Art pixel chế độ "Xóm lạ" (`assets/xomla/`) — A9 & A12
+# Art pixel chế độ "Xóm lạ" (`assets/xomla/`) — A9, A12 & A13
 
 Toàn bộ ảnh vẽ ở kích thước gốc, không khử răng cưa, nền trong suốt, dùng bảng màu `design/themes/palettes.md` (A1) và viền ngoài 1px màu `--ink` (`#1F1A2E` cho Dải đất, `#1B263B` cho Phố Giấy). Khi hiển thị dùng `image-rendering: pixelated` và phóng nguyên bội. Mọi file PNG đều `< 8 KB`.
 
@@ -65,9 +65,18 @@ Khớp 1:1 với `market.items` trong `content/xomla.json` (`assets/xomla/market
 | `explore.png` | Khai hoang (cờ cắm trên mô đất xanh) |
 | `choose-move.png` | Chọn cách đi (2 hột xúc xắc + mũi tên rẽ hướng) |
 
-## 6. Ảnh kiểm tra (phóng ×4 nearest-neighbor)
+## 6. Huy hiệu uy tín, danh hiệu cuối ván & banner vòng cuối — A13
+
+| Nhóm | File | Kích thước | Ghi chú |
+|---|---|---|---|
+| Huy hiệu uy tín 5 bậc | `badges/rep-1.png` … `badges/rep-5.png` | `32×32` | 5 bậc từ mộc bài gỗ (`rep-1`), đồng (`rep-2`), bạc (`rep-3`), vàng (`rep-4`) tới kim bài phượng hoàng (`rep-5`) |
+| 4 danh hiệu cuối ván | `titles/landlord.png`, `titles/detective.png`, `titles/gambler.png`, `titles/trapper.png` | `32×32` | Khớp `id` trong `titles` của `content/xomla.json` (Địa chủ, Thám tử, Liều ăn nhiều, Kẻ gài bẫy) |
+| Banner vòng cuối | `banner-final.png` | `192×32` | Dải băng rôn sơn son thếp vàng **"VÒNG 12 — VÒNG CUỐI"** (rộng `192px ≤ 200px` ở `×1`) |
+
+## 7. Ảnh kiểm tra (phóng ×4 nearest-neighbor)
 
 - A9 tổng hợp: `check/xomla-all.png`
 - A12 Bầu cua 3D + bát + hột lăn: `check/a12-baucua.png`
 - A12 Hoạt ảnh phong bì mở + cân nghiêng: `check/a12-anims.png`
 - A12 12 món hàng chợ: `check/a12-market.png`
+- A13 Huy hiệu uy tín + danh hiệu + banner vòng cuối: `check/a13-badges-titles.png`

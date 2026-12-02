@@ -1,5 +1,37 @@
 # Nhật ký agent Agy
 
+## 2026-12-02 · A15 (Thử nghiệm Mesh2Motion → Sprite pixel 32×32 cho Cô Hai `non-la` — chờ duyệt)
+- **Đã dựng quy trình 3D → Pixel không thêm dependency ngoài Pillow + NumPy (không ghi đè sprite cũ, toàn bộ file thử ở `assets/avatars/lab/`):**
+  - `tools/art/make_chibi_glb.py`: dựng nhân vật low-poly chibi **Cô Hai** (`non-la`, 540 đỉnh / 944 tam giác, màu A1) xuất 2 file glTF 2.0: `assets/avatars/lab/non-la-mesh.glb` (19,7 KB, A-pose thả thẳng vào `app.mesh2motion.org`) và `assets/avatars/lab/non-la-rigged.glb` (46,6 KB, 16 khớp tên chuẩn Mesh2Motion Human Rig + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`). *(Ghi chú minh bạch: máy không cài Blender và agent chạy headless không bấm trực tiếp UI web `app.mesh2motion.org`, nên khung xương & keyframe được dựng chuẩn khớp Mesh2Motion bằng script; người dùng có thể nạp `non-la-mesh.glb` lên `app.mesh2motion.org`, tải `.glb` về rồi chạy thẳng `glb_to_sprite.py`.)*
+  - `tools/art/glb_to_sprite.py`: đọc trực tiếp bất kỳ `.glb` có `skins` + `animations` (kể cả file xuất từ Mesh2Motion / Blender), tính skinning tuyến tính, rasterize trực giao cel-shading 3 bậc, thu về `32×32`, giảm màu về bảng màu A1, viền 1px `--ink` → xuất sheet `192×192` (`assets/avatars/lab/non-la-3d.png`, 5,06 KB) khớp cấu trúc 6 hàng của `avatars.json`.
+- **Đánh giá & so sánh (`assets/avatars/check/a15-mesh2motion-vs-hand.png`, ×4):**
+  - **Thời gian:** dựng 1 lưới chibi 3D + căn rig Mesh2Motion + chỉnh góc máy & sửa tay sub-pixel mất **~45–90 phút/nhân vật** (còn khi đã có rig mẫu thì render lại 25 khung chỉ mất ~5 giây). So với vẽ/dựng pixel 2D trực tiếp (`~30–45 phút/nhân vật`), 3D tốn công khởi tạo hơn cho 1 góc nhìn nhưng nhanh hơn nhiều nếu cần nhiều góc xoay.
+  - **Nét pixel có cần sửa tay không:** **Có, bắt buộc phải sửa tay ở cỡ `32×32`.** Ở `96×96` dáng đi (`Walk`), nhảy (`Jump`) và vẫy tay (`Happy_Wave`/`Win`) mượt và tự nhiên rõ rệt; nhưng khi thu xuống `32×32`, chi tiết 1–2px như mắt/má dễ bị dịch hoặc mất một bên khi quay người (`walk` khung 0–1), cánh tay giơ cao dính vào vành nón (`win` khung 4), khi cúi đầu (`sad`) vành nón lá rộng che khuất mặt, và các đạo cụ đặc trưng (quang gánh, tà áo dài, diều, xích lô) không đi theo rig người chuẩn.
+  - **Đề xuất cho 12 nhân vật:** **Không nên chuyển cả 12 nhân vật hiện tại (`32×32`) sang Mesh2Motion** — sprite vẽ tay hiện tại rõ mặt, sắc nét, có đạo cụ đặc trưng và đồng bộ hơn hẳn trên bàn cờ. **Nên giữ `tools/art/glb_to_sprite.py`** làm công cụ dựng dáng tham khảo (*rotoscope*) hoặc dùng nếu sau này nâng nhân vật lên **48×48–64×64** hay làm **quân cờ 4–8 hướng xoay** trên bàn 3D.
+- Việc tiếp theo: chờ Claude/người dùng duyệt A13, A14, A15 (Đợt 7 của Agy đã xong đủ). Đang vướng: không.
+
+![A15 so sánh vẽ tay vs 3D Mesh2Motion phóng x4](../../assets/avatars/check/a15-mesh2motion-vs-hand.png)
+
+## 2026-12-02 · A14 (Sprite công trường & cải tạo + 5 khối nhà 3D đã cải tạo — chờ duyệt)
+- Đã vẽ trọn bộ 7 dải hoạt ảnh pixel công trường & cải tạo trong `assets/ui/fx/build/` (bảng màu A1/A10, viền 1px `--ink`, mọi PNG `390 B – 2,16 KB < 8 KB`): `scaffold.png` (`128×48`, 4 khung giàn giáo tre dựng lên + cờ đỏ), `hammer.png` (`64×16`, 4 khung búa gõ), `sparks.png` (`64×16`, 4 khung tia lửa), `dust-big.png` (`288×24`, 6 khung bụi lớn), `paint.png` (`120×24`, 5 khung chổi sơn quét), `shine.png` (`64×16`, 4 khung lấp lánh "nhà mới"), `crane.png` (`288×64`, 6 khung cần cẩu thả khối).
+- Đã dựng và bake16 5 khối 3D nhà đã cải tạo trong `assets/stacks/` (`house-1-renovated`…`house-4-renovated`, `hotel-renovated`, cùng kích thước G8, thêm sơn vàng kem mới, biển hiệu đỏ–vàng, hoa giấy/hoa cúc, đèn lồng; mọi `*.16.png` `7,2–15,4 KB < 60 KB`), cập nhật `assets/stacks/manifest.json` (`"kind": "house", "level": 1..5, "renovated": true`), `assets/ui/fx/README.md`, `assets/ui/SOURCES.md`, `assets/stacks/SOURCES.md` và ảnh kiểm tra `assets/ui/fx/check/a14-build-fx.png`, `a14-houses-renovated.png`.
+- **Đề xuất gửi Codex / Claude (không tự sửa `src/render/objects.js`):** hiện `objects.js:19` nạp `houses.set(entry.level, entry)` mà chưa phân biệt `entry.renovated`. Agy đã tạm xếp 5 mục `*-renovated` trước 5 mục gốc trong `manifest.json` để `tests/render/objects.test.mjs` vẫn xanh; khi ghép X7 cải tạo nhà, cần tách `renovatedHouses` theo `entry.renovated === true`.
+- Việc tiếp theo: làm **A15** (thử nghiệm Mesh2Motion cho 1 nhân vật Dải đất → `tools/art/glb_to_sprite.py` → so sánh với vẽ tay). Đang vướng: không.
+
+| Sprite công trường & cải tạo (×4) | So sánh nhà gốc vs đã cải tạo |
+|---|---|
+| ![A14 sprite công trường](../../assets/ui/fx/check/a14-build-fx.png) | ![A14 nhà đã cải tạo](../../assets/ui/fx/check/a14-houses-renovated.png) |
+
+## 2026-12-02 · A13 (Huy hiệu uy tín 5 bậc, 4 danh hiệu cuối ván, banner vòng cuối — chờ duyệt)
+- Đã hoàn tất trọn bộ art pixel A13 trong `assets/xomla/` (bảng màu A1, viền 1px `--ink`, mọi PNG `386 B – 1,09 KB < 8 KB`):
+  - 5 huy hiệu uy tín `32×32`: `assets/xomla/badges/rep-1.png` … `rep-5.png`.
+  - 4 danh hiệu cuối ván `32×32` khớp `content/xomla.json`: `assets/xomla/titles/landlord.png`, `detective.png`, `gambler.png`, `trapper.png`.
+  - Banner vòng cuối `192×32` (`≤ 200 px` ở `×1`): `assets/xomla/banner-final.png` ("VÒNG 12 — VÒNG CUỐI").
+- Đã cập nhật `assets/xomla/README.md`, `assets/xomla/SOURCES.md` và ảnh kiểm tra phóng ×4 `assets/xomla/check/a13-badges-titles.png`; `node --test tests/*.test.mjs` xanh (101/101).
+- Việc tiếp theo: `git rebase dev`, sau đó làm **A14** (sprite công trường + bản đã cải tạo nhà 1–4 & khách sạn) rồi **A15** (thử Mesh2Motion). Đang vướng: không.
+
+![A13 huy hiệu uy tín, danh hiệu và banner vòng cuối](../../assets/xomla/check/a13-badges-titles.png)
+
 ## 2026-12-01 · G8 (Trọn bộ khối 3D pixel cho bàn Dải đất + nhà cấp 1–4 + khách sạn + ga/tiện ích — chờ duyệt)
 - Đã dựng đủ toàn bộ **21 khối 3D sprite stacking** mới theo `assets/stacks/STYLE.md` (`python -I tools/art/build_stacks.py --only <id> --bake16`), mọi file trong `assets/stacks/out/` đều ≤ 23,5 KB (< 60 KB), đáy vừa 1 ô, chiều cao ≤ 2× đáy, cập nhật `assets/stacks/manifest.json` và ghi nguồn đầy đủ vào `assets/stacks/SOURCES.md`:
   - **Phần 1 (`house-1`..`house-4`, `hotel`)**: 4 cấp nhà ống Việt Nam cao dần (mái ngói đỏ, cửa chớp xanh, mái hiên sọc, ban công cây xanh) và khách sạn nhiều tầng có biển chữ **H** vàng nền đỏ son (`"kind": "house"`, `"level": 1..5`), ảnh kiểm tra `assets/stacks/check/g8-houses.png`.
