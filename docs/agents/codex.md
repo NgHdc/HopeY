@@ -95,3 +95,9 @@
 - Hàm thuần `festivalHtml(secret, me, ctx)` nhận cấu trúc `S.fest` hiện hành, chỉ hiện danh sách người đã chọn; không đọc `picks` kín.
 - Dùng ảnh A9 đang có; ảnh mới A12 có thể thế vào khi Claude merge. Tiếp theo: U13; không vướng phần code.
 - Ảnh kiểm tra 12 trạng thái ở `design/lab/check/u12-*.png` (1440 và 390, trước/sau lật cho mỗi trò); `npm.cmd test` và render xanh.
+
+## 2026-12-02 · U13
+- Thêm ogHtml(tile) trong src/render/objects.js và CSS mây theo cạnh bàn; HTML chỉ có số ô, không chứa tên, giá hoặc quận.
+- Lab design/lab/board3d.html có nút mở ô ngẫu nhiên: mây tan 360 ms rồi vật thể 3D mọc; giảm chuyển động thì bỏ hoạt ảnh.
+- Test bảo mật nội dung sương trong 	ests/render/objects.test.mjs; ảnh 1440/390 trước/sau ở design/lab/check/u13-*.png.
+- Tiếp theo: Claude ghép API vào giao diện thật; không vướng phần Codex.
