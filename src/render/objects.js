@@ -37,3 +37,16 @@ export function objectHtml({ tile, houses = 0, owner = -1, angle = 0, scale = 1,
   const baseY = layout.baseY * scale;
   return `<span class="obj3d" data-asset="${entry.id}" data-frame="${frame}" style="--obj-w:${width}px;--obj-h:${height}px;--obj-base:${baseY}px;--obj-x:${-frame * width}px;--obj-sheet:${16 * width}px;--obj-image:url('${url}')"></span>`;
 }
+
+/** Chỉ vẽ màn sương theo vị trí; tuyệt đối không chép dữ liệu ô vào HTML. */
+export function fogHtml(tile, { scale = 2, mapId = 'vietnam', clearing = false } = {}) {
+  const i = typeof tile === 'number' ? tile : tile?.tile;
+  if (!Number.isInteger(i) || i < 0 || i > 39 || !Number.isFinite(scale) || scale <= 0) return '';
+  const vertical = (i > 10 && i < 20) || (i > 30 && i < 40);
+  const suffix = mapId === 'classic' ? '-classic' : '';
+  const width = (clearing ? 32 : vertical ? 24 : 32) * scale;
+  const height = (clearing ? 32 : vertical ? 32 : 24) * scale;
+  const file = clearing ? `fog-clear${suffix}.png` : `fog-tile-${vertical ? 'v' : 'h'}${suffix}.png`;
+  const url = new URL(`../../assets/xomla/fog/${file}`, import.meta.url).href;
+  return `<span class="obj-fog${clearing ? ' clearing' : ''}" data-fog="${i}" style="--fog-w:${width}px;--fog-h:${height}px;--fog-sheet:${clearing ? width * 3 : width}px;--fog-image:url('${url}')"></span>`;
+}
