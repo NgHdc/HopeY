@@ -3,7 +3,7 @@
 //   host : chủ phòng online, giữ trạng thái thật và chạy luật
 //   guest: khách online, gửi thao tác và vẽ trạng thái nhận được
 import { APP_VERSION, PROTOCOL_VERSION, migrate } from './core/version.js';
-import { createGame, applyAction, setOnline, viewFor, HOST_SEAT, FEST_TIMEOUT } from './core/rules.js';
+import { createGame, applyAction, setOnline, viewFor, HOST_SEAT, FEST_TIMEOUT, CHOICE_PHASES } from './core/rules.js';
 import { groupOf } from './core/board.js';
 import { MAPS, DEFAULT_MAP, mapOf } from './core/maps/index.js';
 import * as V from './ui/view.js';
@@ -26,8 +26,6 @@ const isLocalhost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const cast = new Map(); // mapId → list (đã nạp) | 'loading'
 const sprite = () => ({ list: V.avatars(), html: (list, k) => spriteHtml(list, k, { label: false }), setAnim });
 const pieces = createPieces({ pieceSvg: V.pieceSvg, sprite });
-// lớp mờ tilt-shift cho bàn 3D (style.css)
-document.body.insertAdjacentHTML('beforeend', '<div class="tilt-shift" aria-hidden="true"></div>');
 let objectsReady = false, objectsLoading = false;
 // L1: bố cục thử. `?layout=go` bật, `?layout=classic` tắt; nhớ lựa chọn trên máy này.
 const LAYOUT_KEY = 'phogiay-layout';
@@ -197,7 +195,7 @@ function camera() {
  * .go-stage và lớp quân nhận cùng một phép biến đổi (gốc 0 0) và cùng chuyển tiếp CSS, nên quân/khối
  * (tính ở toạ độ gốc, xem pieces.toBase) luôn khớp ô trong lúc camera trượt.
  */
-const ZOOM = 1.7;
+const ZOOM = 1.35;
 function zoomTo(i) { if (app.focus === i) return; app.focus = i; applyZoom(true); }
 function applyZoom(animate) {
   const st = $('.go-stage'), layer = pieces.layer;
@@ -220,10 +218,6 @@ function applyZoom(animate) {
   if (st) st.style.transform = sTf;
   layer.style.transform = lTf;
   if (!animate || fresh) { void layer.offsetWidth; els.forEach(e => { e.style.transition = ''; }); }
-}
-/** Camera theo một đường đi: luôn nhắm trước quân 2 ô cho có cảm giác dẫn đường. */
-function followPath(path) {
-  path.forEach((i, k) => setTimeout(() => zoomTo(path[Math.min(path.length - 1, k + 2)]), k * STEP_MS));
 }
 
 /** Đặt quân đúng ô (lớp quân nằm ngoài #root nên render() không xóa nó). */
@@ -252,9 +246,8 @@ function show(next, events = []) {
       for (const e of events) {
         // quân trượt trên lớp riêng, không vẽ lại trang ở mỗi bước
         if (e.type === 'move' && e.path.length) {
-          zoomTo(app.pos[e.seat]); followPath(e.path);
           await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; pieces.emote(e.seat, 'jump', 420);
-        } else if (e.type === 'jump') { zoomTo(e.to); await pieces.jump(next, app.pos, e.seat, e.to); app.pos[e.seat] = e.to; }
+        } else if (e.type === 'jump') { await pieces.jump(next, app.pos, e.seat, e.to); app.pos[e.seat] = e.to; }
         else if (e.type === 'card') { render(); await sleep(700); }
       }
       app.pos = null; app.animating = false;
@@ -264,8 +257,10 @@ function show(next, events = []) {
     app.S = next; app.animating = false;
     render();
     if (live) stamps(prev, next, events);
-    // hết lượt, chờ người kế tiếp gieo: camera lùi về toàn cảnh sa bàn
-    if (next.phase === 'roll' || next.winner != null) { const f = app.focus; setTimeout(() => { if (app.focus === f && !app.animating) { app.focus = null; applyZoom(true); } }, moving ? 1100 : 0); }
+    // Camera chỉ lại gần khi cần người chơi nhìn ô (mua đất, hội làng, chọn ô…), không bám theo từng bước (mỏi mắt);
+    // xong việc thì lùi về toàn cảnh sa bàn
+    if (live && next.winner == null && CHOICE_PHASES.includes(next.phase)) zoomTo(next.players[next.turn].pos);
+    else if (app.focus != null) { app.focus = null; applyZoom(true); }
     const k = events.find(e => e.type === 'kingdom');
     if (k && next.players[k.seat]) {
       const D = mapOf(next).districts[2];
