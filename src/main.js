@@ -10,7 +10,7 @@ import * as V from './ui/view.js';
 import { createPieces, fpsMeter, toBase, goSide } from './ui/pieces.js';
 import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
-import { loadObjects, objectHtml } from './render/objects.js';
+import { loadObjects, objectHtml, fogHtml } from './render/objects.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
 import { createVoice } from './net/voice.js';
 
@@ -31,11 +31,13 @@ let objectsReady = false, objectsLoading = false;
 const LAYOUT_KEY = 'phogiay-layout';
 const layoutParam = new URLSearchParams(location.search).get('layout');
 if (layoutParam === 'go' || layoutParam === 'classic') try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layoutParam)); } catch { /* bỏ qua */ }
+fetch('../content/xomla.json').then(r => r.json()).then(j => { V.setFestContent(j); if (app.screen === 'game') render(); }).catch(() => { /* lời mặc định */ });
 const fx = createFx(); // hiệu ứng phản hồi pixel: xúc xắc lăn, tiền nảy số, con dấu, lật thẻ, nền động, âm thanh
 if (params.has('fps')) fpsMeter();
 
 const app = {
   mode: null,            // 'local' | 'host' | 'guest'
+  fogClear: new Set(), fogGrow: new Set(), // K3: ô đang tan sương / khối đang mọc
   screen: 'home',        // 'home' | 'lobby' | 'game' | 'error'
   error: null,
   truth: null,           // trạng thái thật (local/host tự giữ; guest: bản mới nhất nhận được)
@@ -93,7 +95,7 @@ function ctx() {
   // X5: một máy + lựa chọn kín → che màn tới khi người kế tiếp bấm "Tôi là …"
   const curtain = app.mode === 'local' && fest && fest.seats.length > 1 && me != null && app.handoff !== me ? me : null;
   return {
-    curtain,
+    curtain, festReveal: !!app.festReveal && !!(S.fest && S.fest.done),
     me, mine: S.winner == null && (fest ? fest.seats.includes(me) && !fest.picked.includes(me) : me === S.turn), mode: app.mode, room: app.room, status: app.status,
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
@@ -178,18 +180,25 @@ function camera() {
   if ($('.go-stage') && objectsReady) {
     pieces.setObjects(mapOf(app.S).tiles.map((_, i) => {
       const tile = $(`.go .board [data-tile="${i}"]`);
-      // ô còn sương (Xóm lạ): không vẽ khối, kẻo lộ loại ô
-      if (!tile || (app.S.xl && !app.S.xl.seen[i])) return '';
+      if (!tile) return '';
       const box = toBase(tile.getBoundingClientRect());
       // sa bàn: nhà cao khoảng gấp đôi người (pieces.js pieceSize)
       const scale = Math.min(1.6, Math.max(.7, box.w / 50));
+      // K3/U13: ô còn sương (Xóm lạ) chỉ có mây pixel, không vẽ khối kẻo lộ loại ô. Vừa mở thì mây tan rồi khối mọc.
+      const clearing = app.fogClear.has(i);
+      if (app.S.xl && (!app.S.xl.seen[i] || clearing)) {
+        const fs = Math.max(1, Math.round(box.w / 26));
+        const fog = fogHtml(i, { scale: fs, mapId: mapOf(app.S).id, clearing });
+        return fog ? `<span class="tile-obj" data-tile="${i}" style="left:${box.x + box.w / 2}px;top:${box.y + box.h * 0.62}px;z-index:${Math.round(box.y + box.h * 0.62)}">${fog}</span>` : '';
+      }
       const html = objectHtml({ tile: i, houses: app.S.houses[i] || 0,
         owner: app.S.owner[i] ?? -1, angle: Math.floor(i / 10) * 90,
         scale, mapId: mapOf(app.S).id, renovated: !!(app.S.reno && app.S.reno[i]) });
       // lô đất: hàng trên/dưới ở nửa xa camera; cột trái/phải ở phía ngoài bàn (người đứng phía trong)
       const side = goSide(i);
       const x = box.x + box.w * (side < 0 ? 0.3 : side > 0 ? 0.7 : 0.5), y = box.y + box.h * (side ? 0.66 : 0.46);
-      return html ? `<span class="tile-obj" data-tile="${i}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">${html}</span>` : '';
+      const grow = app.fogGrow.has(i) ? html.replace('class="obj3d"', 'class="obj3d grow"') : html;
+      return html ? `<span class="tile-obj" data-tile="${i}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">${grow}</span>` : '';
     }).join(''));
   } else pieces.setObjects('');
   syncPieces();
@@ -238,6 +247,9 @@ function show(next, events = []) {
     const live = prev && app.screen === 'game';
     // xúc xắc lăn trước khi quân đi; thẻ vừa rút thì lật khi hiện
     const dice = live && events.find(e => e.type === 'dice');
+    // K3: lật hội làng thì mở cửa sổ kết quả; lần lăn kế tiếp tự đóng
+    if (events.some(e => e.type === 'fest-reveal')) app.festReveal = true;
+    else if (dice || events.some(e => e.type === 'fest')) app.festReveal = false;
     if (dice) { app.animating = true; await fx.roll(dice.dice); }
     const card = live && events.find(e => e.type === 'card');
     if (card) fx.armCard(`${card.deck}:${card.id}:${next.log.length}`);
@@ -259,11 +271,13 @@ function show(next, events = []) {
     if (prev && app.screen === 'game') emotes(next, events);
     if (next.winner != null && (!prev || prev.winner == null)) app.review = false;
     app.S = next; app.animating = false;
+    if (live) fogReveal(prev, next);
     render();
     if (live) stamps(prev, next, events);
     // Camera chỉ lại gần khi cần người chơi nhìn ô (mua đất, hội làng, chọn ô…), không bám theo từng bước (mỏi mắt);
     // xong việc thì lùi về toàn cảnh sa bàn
-    if (live && next.winner == null && CHOICE_PHASES.includes(next.phase)) zoomTo(next.players[next.turn].pos);
+    // hội làng là cửa sổ cho cả bàn: không lại gần ô
+    if (live && next.winner == null && CHOICE_PHASES.includes(next.phase) && next.phase !== 'secret') zoomTo(next.players[next.turn].pos);
     else if (app.focus != null) { app.focus = null; applyZoom(true); }
     const k = events.find(e => e.type === 'kingdom');
     if (k && next.players[k.seat]) {
@@ -272,6 +286,19 @@ function show(next, events = []) {
     }
   });
   return app.queue;
+}
+
+/** K3: ô vừa mở sương → mây tan (360 ms, 3 khung) rồi khối 3D mọc. */
+function fogReveal(prev, next) {
+  if (!prev.xl || !next.xl) return;
+  const opened = next.xl.seen.map((v, i) => (v && !prev.xl.seen[i] ? i : -1)).filter(i => i >= 0);
+  if (!opened.length) return;
+  for (const i of opened) app.fogClear.add(i);
+  setTimeout(() => {
+    for (const i of opened) { app.fogClear.delete(i); app.fogGrow.add(i); }
+    if (app.screen === 'game' && app.layout === 'go') camera();
+    setTimeout(() => { for (const i of opened) app.fogGrow.delete(i); }, 400);
+  }, 380);
 }
 
 /** Con dấu cho ô vừa mua / sang tên / đủ khu, người vừa phá sản; thu tiền lớn thì nền lóe vàng. */
@@ -699,6 +726,7 @@ document.addEventListener('click', e => {
       if (app.mode !== 'host' || app.started) return;
       app.xomla = arg === 'on'; store.set(XL_KEY, app.xomla); broadcastLobby(); return render();
     case 'handoff': app.handoff = festPicker(app.truth); return render();
+    case 'fest-close': app.festReveal = false; return render();
     case 'exit': return exit();
     case 'home': return goHome();
     case 'reload': return location.reload();

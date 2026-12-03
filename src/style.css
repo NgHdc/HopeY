@@ -363,3 +363,12 @@ a:hover { color: var(--accent); }
 /* X5: màn che chuyền máy khi chơi một máy có lựa chọn kín. Che kín bàn (không trong suốt) để người khác không thấy. */
 .curtain { position: fixed; inset: 0; z-index: 70; background: var(--ink); display: flex; align-items: center; justify-content: center; padding: var(--s4); }
 .curtain-card { width: min(440px, 100%); background: var(--paper); border: var(--line) solid var(--ink); padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }
+
+/* K3/A13: danh hiệu cuối ván Xóm lạ */
+.xl-titles { display: flex; flex-direction: column; gap: 10px; margin: var(--s4) 0; }
+.xl-title-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.xl-title { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--panel); border: var(--line) solid var(--ink); }
+.xl-title-img { width: 64px; height: 64px; flex: none; image-rendering: pixelated; }
+.xl-title b { display: block; font-size: var(--fs-title); color: var(--accent); }
+.xl-title p { margin: 4px 0 0; font-size: var(--fs-small); line-height: 1.4; color: var(--ink-2); }
+.xl-title-who { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }

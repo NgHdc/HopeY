@@ -272,3 +272,16 @@ test('đoán giá chợ: trùng thì chia thưởng', () => {
   assert.equal(S.players[0].money - m[0], MARKET_PRIZE / 2);
   assert.equal(S.players[2].money, m[2]);
 });
+
+test('danh hiệu cuối ván: mỗi người một danh hiệu khác nhau (≤ 4 người), đúng id trong content', async () => {
+  const { playBotGame, xlTitles } = await import('../src/core/bots.js');
+  const { readFileSync } = await import('node:fs');
+  const ids = JSON.parse(readFileSync(new URL('../content/xomla.json', import.meta.url))).titles.map(t => t.id);
+  for (const seed of [3, 7, 11]) {
+    const { S } = playBotGame(seed, ['landlord', 'detective', 'gambler'], 'vietnam');
+    const t = xlTitles(S);
+    assert.equal(t.length, 3);
+    assert.equal(new Set(t).size, 3, `seed ${seed}: trùng danh hiệu ${t}`);
+    for (const id of t) assert.ok(ids.includes(id), id);
+  }
+});

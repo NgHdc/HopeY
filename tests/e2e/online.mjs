@@ -126,6 +126,7 @@ try {
   // X5: Xóm lạ một máy, lựa chọn kín → màn che chuyền máy giữa từng người
   const X = await openPage(BASE + '?local=3&dev&xomla');
   check(await until(() => X.ev(`__phogiay.app.screen === 'game' && !!__phogiay.app.truth.xl`), 5000), 'X5 một máy: vào ván Xóm lạ');
+  check(await until(() => X.ev(`document.querySelectorAll('.obj-fog').length >= 30`), 8000), 'K3: ô sương có mây pixel trên bàn 3D');
   await X.ev(toFest('market'));
   check(await until(() => X.ev(`__phogiay.app.truth.phase === 'secret' && !!document.querySelector('.curtain')`), 6000), 'X5 một máy: tới hội làng thì che màn');
   check(await X.ev(`!document.querySelector('.dock.fest #fv') && /Đưa máy cho/.test(document.querySelector('.curtain').textContent)`), 'X5 một máy: màn che giấu ô chọn, ghi tên người cầm máy');
@@ -140,6 +141,10 @@ try {
     await sleep(200);
   }
   check(await until(() => X.ev(`__phogiay.app.truth.fest && __phogiay.app.truth.fest.done && !document.querySelector('.curtain')`), 5000), 'X5 một máy: ba người chọn xong thì lật, hết màn che');
+  check(await until(() => X.ev(`!!document.querySelector('.go-pop.fest-reveal .fest-axis')`), 3000), 'K3: cửa sổ lật kết quả đoán giá chợ');
+  await X.shot('xomla-reveal.png');
+  await X.ev(`document.querySelector('[data-act=fest-close]').click()`);
+  check(await until(() => X.ev(`!document.querySelector('.fest-reveal')`), 2000), 'K3: đóng cửa sổ kết quả');
 
   // ---------- 2. online hai máy ----------
   const A = await openPage(BASE), B = await openPage(BASE);

@@ -3,6 +3,9 @@
 import { CUR, BAIL, SALARY, START_MONEY, GO_JAIL, buyable, groupOf, unmortCost } from '../core/board.js';
 import { MAPS, mapOf } from '../core/maps/index.js';
 import { ownsGroup, ownedOfType, canManage, rentFor, netWorth, choiceTiles, betRange, prestige, festBounds, BC_FACES } from '../core/rules.js';
+import { festPanelHtml, festRevealHtml, setFestContent, xlTitlesHtml } from './festival.js';
+import { xlTitles } from '../core/bots.js';
+export { setFestContent };
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const pad = n => String(n + 1).padStart(2, '0');
@@ -325,6 +328,7 @@ function curtainHtml(S, ctx) {
 function festDockHtml(S, ctx) {
   const f = S.fest, me = ctx.me, busy = ctx.busy;
   if (ctx.curtain != null) return `<div class="dock fest"><span class="label">đang chuyền máy cho ${esc(S.players[ctx.curtain].name)}…</span></div>`;
+  if (ctx.layout === 'go') return festPanelHtml(S, { ...ctx, pieceSvg });
   const left = f.seats.filter(k => !f.picked.includes(k)).map(k => esc(S.players[k].name));
   const wait = `<span class="label">${FEST_NAMES[f.kind]} · ${left.length ? 'đang chờ ' + left.join(', ') : 'đang lật'}${ctx.mode !== 'local' ? ' · còn <b id="festleft">…</b> giây' : ''}</span>`;
   if (!ctx.mine) {
@@ -534,8 +538,9 @@ function goHtml(S, ctx, v, sel, picks, picking) {
   const M = mapOf(S), local = ctx.mode === 'local';
   const chips = S.players.map((x, k) => `<div class="pl ${k === S.turn ? 'cur' : ''} ${x.out ? 'out' : ''}" title="${esc(x.name)}">
       ${pieceSvg(x.piece, 20)}<span class="nm">${esc(x.name)}${k === ctx.me && !local ? ' <small>(bạn)</small>' : ''}</span>
-      <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span></div>`).join('');
+      <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span>${S.xl ? `<span class="rep" title="uy tín"><img src="../assets/xomla/icons/prestige.png" alt="uy tín">${prestige(S, k).total}</span>` : ''}</div>`).join('');
   const pop = ctx.popup && v ? (v.kind === 'card' ? eventCardHtml(S, v) : isFog(S, v.i) ? fogCardHtml() : deedHtml(S, v.i)) : '';
+  const reveal = ctx.festReveal ? festRevealHtml(S, { pieceSvg }) : '';
   return `
     <main class="game go" data-map="${M.id}">
       <div class="players go-players" aria-label="Người chơi">${chips}</div>
@@ -548,9 +553,10 @@ function goHtml(S, ctx, v, sel, picks, picking) {
         <span class="label">${roundLabel(S)}</span>
         <div class="dice-row">${dieSvg(S.dice[0], 'xúc xắc')}${dieSvg(S.dice[1], 'xúc xắc')}<span class="dice-sum">${S.dice[0] + S.dice[1]}</span></div>
         <p class="msg" aria-live="polite">${esc(S.msg)}</p>
+        ${S.xl && S.round >= S.xl.rounds && S.winner == null ? '<img class="xl-final" src="../assets/xomla/banner-final.png" alt="Vòng 12, vòng cuối">' : ''}
         ${gambleResultHtml(S)}
       </div>
-      ${pop ? `<div class="go-pop" role="dialog" aria-label="Thông tin ô">${pop}${btn('go-close', 'Đóng', 'xs ghost')}</div>` : ''}
+      ${reveal || (pop ? `<div class="go-pop" role="dialog" aria-label="Thông tin ô">${pop}${btn('go-close', 'Đóng', 'xs ghost')}</div>` : '')}
       <div class="go-dock">${dockHtml(S, ctx)}</div>
       ${btn('drawer', ctx.drawer ? 'Đóng bảng' : 'Đất · nhật ký · chat', 'sm go-menu')}
       <div class="go-drawer${ctx.drawer ? ' open' : ''}">
@@ -605,6 +611,7 @@ export function endHtml(S, ctx) {
       <div class="stat"><b>${topLand ? esc(TILES[topLand[0]].name) : '—'}</b><span class="label">ô được dừng chân nhiều nhất${topLand ? ' · ' + topLand[1] + ' lần' : ''}</span></div>
       <div class="stat"><b>${st.jails[jailK]}</b><span class="label">lần ${esc(S.players[jailK].name)} vào ${esc(M.terms.jail)}</span></div>
     </div>
+    ${XL ? xlTitlesHtml(S, order, xlTitles(S), pieceSvg) : ''}
     <div class="end-bottom">
       <figure>
         <figcaption>Tài sản theo vòng</figcaption>

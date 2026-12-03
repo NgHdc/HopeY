@@ -145,3 +145,74 @@ body[data-layout="go"] .pieces-layer .pc.turn::after {
   .go-menu { bottom: 8px; right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .go-pop, .go-drawer, .pieces-layer .pc.me::before { animation: none; transition: none; } }
+
+/* ---------- K3: hội làng (Xóm lạ) — bảng chọn kín trong .go-dock, cửa sổ lật kết quả ---------- */
+.go-dock:has(.go-fest) { width: min(640px, calc(100vw - 24px)); }
+.go-dock .dock.go-fest { gap: 8px; padding: 10px 14px 12px; }
+.fest-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 700 var(--fs-label) var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--accent); }
+.fest-clock { font-size: 18px; color: var(--ink); letter-spacing: 0; }
+.fest-body { display: flex; gap: 14px; align-items: center; }
+.fest-art { flex: none; line-height: 0; }
+.fest-art img, .fest-reveal img { image-rendering: pixelated; }
+.fest-env { width: 72px; height: 72px; }
+.fest-mat { width: 192px; height: 120px; }
+.fest-market { display: flex; align-items: flex-end; gap: 6px; }
+.fest-item { width: 64px; height: 64px; }
+.fest-scale { width: 64px; height: 64px; }
+.fest-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.fest-q { margin: 0; font-size: var(--fs-body); line-height: 1.35; }
+.fest-range { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.fest-range input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.fest-range output { min-width: 3ch; text-align: right; font-size: 26px; font-weight: 700; }
+.fest-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.fest-acts .btn.primary { min-height: 48px; font-size: 20px; flex: 1; }
+.fest-faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.fest-faces .btn.face { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 6px; min-height: 44px; }
+.fest-faces .btn.face img { width: 32px; height: 32px; }
+.fest-wait { margin: 0; font-weight: 700; }
+.fest-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.fest-who span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; font-size: var(--fs-small); border: var(--hair) solid var(--grey); color: var(--ink-2); }
+.fest-who span.ok { border-color: var(--cool-2); color: var(--ink); background: var(--cool-2-l); }
+.fest-who b { color: var(--cool-2); }
+
+.go-pop.fest-reveal { left: 50%; right: auto; top: 50%; width: min(460px, calc(100vw - 24px)); transform: translate(-50%, -50%); padding: 14px 16px; background: var(--surface); border: var(--border); box-shadow: var(--shadow); animation: fest-in .26s steps(4) both; }
+@keyframes fest-in { from { transform: translate(-50%, -42%) scale(.9); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+.fest-line { margin: 0; font-size: var(--fs-human); line-height: 1.4; }
+.fest-reveal > .btn { align-self: flex-end; }
+.fest-bids { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.fest-bids > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-small); }
+.fest-bids img { width: 48px; height: 48px; object-fit: none; object-position: 0 0; }
+.fest-bids img.env-anim { width: 48px; height: 48px; object-fit: cover; object-position: 100% 0; animation: env-open .33s steps(3) forwards; }
+@keyframes env-open { from { object-position: 0 0; } to { object-position: 100% 0; } }
+.fest-bids b { font-size: 20px; }
+.fest-bids .win b { color: var(--accent); }
+.fest-dice { display: flex; justify-content: center; gap: 12px; }
+.fest-dice span { animation: die-drop .4s steps(4) both; animation-delay: calc(var(--n) * .12s); }
+.fest-dice img { width: 64px; height: 64px; }
+@keyframes die-drop { from { transform: translateY(-24px) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.fest-net { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: var(--fs-small); }
+.fest-net .up b { color: var(--cool-2); }
+.fest-net .down b { color: var(--accent); }
+.fest-axis { position: relative; height: 54px; margin: 30px 12px 4px; border-bottom: var(--line) solid var(--ink); background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--neutral) calc(10% - 1px) 10%); }
+.fest-axis span { position: absolute; bottom: 2px; transform: translateX(-50%); line-height: 0; opacity: .55; }
+.fest-axis span.win { opacity: 1; }
+.fest-axis .target { position: absolute; top: -14px; bottom: -6px; width: 2px; background: var(--accent); }
+.fest-axis .target em { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font: 700 var(--fs-label) var(--font-mono); font-style: normal; color: var(--accent); white-space: nowrap; }
+
+/* uy tín trên chip người chơi */
+.go-players .pl .rep { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; font-size: 18px; color: var(--accent); }
+.go-players .pl .rep img { width: 16px; height: 16px; image-rendering: pixelated; }
+
+@media (max-width: 700px) {
+  .fest-body { flex-direction: column; align-items: stretch; gap: 6px; }
+  .fest-art { align-self: center; }
+  .fest-mat { width: 144px; height: 90px; }
+  .fest-env, .fest-item, .fest-scale { width: 48px; height: 48px; }
+  .fest-faces .btn.face span { display: none; }
+  .go-players .pl .rep { font-size: 13px; margin-left: 2px; }
+  .go-players .pl .rep img { width: 10px; height: 10px; }
+  .go-players .pl:has(.rep) .money { font-size: 14px; }
+  .go-pop.fest-reveal { left: 3vw; right: 3vw; top: auto; bottom: 150px; width: auto; transform: none; animation: go-pop .22s steps(4) both; }
+}
+@media (prefers-reduced-motion: reduce) { .go-pop.fest-reveal, .fest-dice span, .fest-bids img.env-anim { animation: none; } }
+.go-dice .xl-final { width: 100%; height: auto; image-rendering: pixelated; }

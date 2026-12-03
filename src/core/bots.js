@@ -123,3 +123,23 @@ export function titleOf(S, k) {
   const parts = { landlord: pr.worth, detective: pr.explore * 3, gambler: pr.games * 3 };
   return Object.entries(parts).reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }
+
+/**
+ * Danh hiệu cuối ván cho cả bàn (K3/A13): mỗi danh hiệu trao cho người dẫn đầu chỉ số đó so với cả bàn,
+ * cố gắng không trùng (tham lam theo tỉ lệ so với người cao nhất). Hơn 4 người thì người còn lại dùng titleOf.
+ * Địa chủ: tài sản · Thám tử: ô khai hoang · Liều ăn nhiều: thắng hội làng · Kẻ gài bẫy: tiền thuê thu được.
+ */
+export function xlTitles(S) {
+  if (!S.xl) return null;
+  const n = S.players.length, pr = S.players.map((_, k) => prestige(S, k));
+  const metric = { landlord: k => pr[k].worth, detective: k => pr[k].explore, gambler: k => pr[k].games, trapper: k => (S.stats && S.stats.rent[k]) || 0 };
+  const score = {};
+  for (const [id, f] of Object.entries(metric)) { const top = Math.max(...S.players.map((_, k) => f(k))); score[id] = S.players.map((_, k) => (top > 0 ? f(k) / top : 0)); }
+  const out = Array(n).fill(null), used = new Set();
+  for (let r = 0; r < Math.min(n, 4); r++) {
+    let best = null;
+    for (const id of Object.keys(metric)) if (!used.has(id)) for (let k = 0; k < n; k++) if (out[k] == null && (!best || score[id][k] > best.v)) best = { id, k, v: score[id][k] };
+    out[best.k] = best.id; used.add(best.id);
+  }
+  return out.map((t, k) => t || titleOf(S, k));
+}
