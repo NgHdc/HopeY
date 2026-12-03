@@ -1,5 +1,17 @@
 # Nhật ký agent Agy
 
+## 2026-12-04 · A17 Phố Giấy phần 2/2 (3 nhân vật cuối: `be-den-long`, `co-vuon`, `hai-dang` — đủ 6/6 Phố Giấy, chờ Claude duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`e923648`), sao lưu nguyên bản vẽ tay cũ của 3 nhân vật vào `assets/avatars/hand/classic/` (`be-den-long*`, `co-vuon*`, `hai-dang*`), rồi hoàn tất đúng quy trình A17 phần 1/2 (bảng màu A1 Phố Giấy, viền 1px `--ink` `#1B263B`, khớp đủ 25 khung trong `assets/avatars/classic/avatars.json`):
+  - **Mô hình 3D & bản thô (`assets/avatars/lab/`):** dựng `*-mesh.glb` (A-pose), `*-rigged.glb` (16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`), chạy `python -I tools/art/glb_to_sprite.py ... --palette classic` xuất `be-den-long-3d.png`, `co-vuon-3d.png`, `hai-dang-3d.png`.
+  - **Sửa tay 25 khung `32×32` + chân dung `48×48` (`assets/avatars/classic/`):**
+    - `be-den-long` (**Bé Lồng Đèn**, `#F0B41C`): 2 búi tóc tròn dây buộc đỏ, áo vàng nắng viền đỏ, tay xách đèn lồng đỏ phát sáng (`be-den-long.png` 6,98 KB; `be-den-long-portrait.png` 740 B).
+    - `co-vuon` (**Chị Vườn Sen**, `#1B7D44`): mũ vải xanh lá + mầm lá non đỉnh mũ, kính tròn thanh mảnh, áo sáng + yếm xanh lá 2 khuy vàng, tay cầm chậu mầm sen hồng (`co-vuon.png` 7,62 KB; `co-vuon-portrait.png` 967 B).
+    - `hai-dang` (**Bác Hải Đăng**, `#C73236`): mũ thủy thủ trắng dáng thấp viền đỏ sao vàng, râu bạc gọn, áo sọc đỏ–trắng, tay xách đèn hiệu biển sáng vàng (`hai-dang.png` 7,75 KB; `hai-dang-portrait.png` 769 B).
+  - Đã kiểm tra trực quan và tinh chỉnh vòng 2 (hạ chiều cao mũ thủy thủ `hai-dang`, nâng thoáng vành mũ `co-vuon` cho rõ kính ở `idle`/`sad`, rút gọn tay cầm đạo cụ để đèn lồng/chậu sen/đèn biển gọn đẹp ở mọi khung và hiện rõ trên chân dung `48×48`, biên đỉnh `min_y ≥ 1`), xuất ảnh so sánh `assets/avatars/check/a17-classic-2.png` và cập nhật `assets/avatars/SOURCES.md`.
+- Việc tiếp theo: chờ **Claude duyệt** và merge A17 Phố Giấy phần 2/2 (hoàn tất trọn bộ 12/12 nhân vật A17 nếu Dải đất đã xong đủ 6/6). Đang vướng: không.
+
+![A17 Phố Giấy phần 2/2 so sánh vẽ tay cũ vs 3D + sửa tay](../../assets/avatars/check/a17-classic-2.png)
+
 ## 2026-12-03 · A17 Phố Giấy phần 1/2 (3 nhân vật đầu: `chu-do`, `co-hoa`, `tho-gom` từ 3D Mesh2Motion → 32×32 → sửa tay — chờ Claude duyệt)
 - Đã rebase sạch `agy/assets` lên `dev` (`bbe75d9`), sao lưu nguyên bản vẽ tay cũ của 3 nhân vật vào `assets/avatars/hand/classic/` (`chu-do*`, `co-hoa*`, `tho-gom*`), rồi dựng trọn quy trình A17 cho 3 nhân vật Phố Giấy đầu (đúng bảng màu A1 Phố Giấy, viền 1px `--ink` `#1B263B`, khớp 25 khung trong `assets/avatars/classic/avatars.json`):
   - **Mô hình 3D & bản thô (`assets/avatars/lab/`):** dựng `*-mesh.glb` (A-pose), `*-rigged.glb` (16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`), chạy `python -I tools/art/glb_to_sprite.py ... --palette classic` xuất `chu-do-3d.png`, `co-hoa-3d.png`, `tho-gom-3d.png`.
