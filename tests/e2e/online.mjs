@@ -123,6 +123,37 @@ try {
   const M = await openPage(BASE + '?local=4&dev', 390, 844);
   check(await until(() => M.ev(`__phogiay.app.screen === 'game'`), 5000), 'điện thoại: vào bàn cờ');
   await M.shot('mobile-game.png');
+  // T1: bố cục 3D + hiệu ứng (điện thoại: khung nhìn đổi theo người tới lượt)
+  const camT = `getComputedStyle(document.querySelector('.go-stage .cam')).transform`;
+  await M.ev(`document.getElementById('dv1').value='1'; document.getElementById('dv2').value='2'; document.querySelector('[data-act=dev-roll]').click()`);
+  await until(() => M.ev(`!__phogiay.app.animating && __phogiay.app.truth.phase === 'buy'`), 5000);
+  const cam0 = await M.ev(camT);
+  await M.ev(`document.querySelector('[data-act=skip]').click()`); await sleep(150);
+  await M.ev(`document.querySelector('[data-act=end]').click()`);
+  await until(() => M.ev(`__phogiay.app.truth.turn === 1 && !__phogiay.app.animating`), 5000);
+  check(await until(async () => (await M.ev(camT)) !== cam0, 3000), 'T1 điện thoại: khung nhìn đổi khi tới lượt người khác');
+  const T = await openPage(BASE + '?local=2&dev');
+  check(await T.ev(`!!document.querySelector('.game.go .board-3d')`), 'T1: bố cục 3D là mặc định');
+  await T.ev(`document.querySelector('.go-menu').click()`);
+  check(await until(() => T.ev(`!!document.querySelector('.go-drawer.open')`), 2000), 'T1: mở ngăn kéo');
+  await T.ev(`document.querySelector('.go-menu').click()`);
+  check(await until(() => T.ev(`!document.querySelector('.go-drawer.open')`), 2000), 'T1: đóng ngăn kéo');
+  await T.ev(`document.getElementById('dv1').value='1'; document.getElementById('dv2').value='2'; document.querySelector('[data-act=dev-roll]').click()`);
+  await until(() => T.ev(`!__phogiay.app.animating && __phogiay.app.truth.phase === 'buy'`), 5000);
+  await T.ev(`document.querySelector('[data-act=buy]').click()`);
+  check(await until(() => T.ev(`!!document.querySelector('.fx-stamp img[src*="stamp-bought"]')`), 3000), 'T1: con dấu "ĐÃ MUA" hiện khi mua đất');
+  // xây nhà: nhận đủ quận của ô 3 (công cụ dev) rồi xây → khối 3D có ở ô vừa xây
+  await until(() => T.ev('!__phogiay.app.animating'), 3000);
+  const d = await T.ev(`document.querySelector('.board [data-tile="3"]').dataset.d`);
+  await T.ev(`[...document.querySelectorAll('.board [data-d="${d}"]')].map(e => +e.dataset.tile).forEach(i => __phogiay.act({ type: 'debug', op: 'own', i })); true`);
+  await T.ev(`__phogiay.act({ type: 'build', i: 3 }); true`);
+  check(await until(() => T.ev(`__phogiay.app.truth.houses[3] === 1 && !!document.querySelector('.fx-build')`), 3000), 'T1: hiệu ứng xây nhà');
+  check(await until(() => T.ev(`!!document.querySelector('.tile-obj[data-tile="3"] .obj3d')`), 5000), 'T1: khối 3D có ở ô vừa xây');
+  await T.ev(`document.querySelector('[data-act=end]').click()`);
+  await until(() => T.ev(`__phogiay.app.truth.phase === 'roll' && !__phogiay.app.animating`), 5000);
+  await T.ev(`document.getElementById('dvc').value = 'v:4'; document.querySelector('[data-act=dev-card]').click()`);
+  check(await until(() => T.ev(`!!document.querySelector('.go-pop .card')`), 3000), 'T1: rút thẻ thì thẻ bật lên');
+  await T.shot('t1-go.png');
   // X5: Xóm lạ một máy, lựa chọn kín → màn che chuyền máy giữa từng người
   const X = await openPage(BASE + '?local=3&dev&xomla');
   check(await until(() => X.ev(`__phogiay.app.screen === 'game' && !!__phogiay.app.truth.xl`), 5000), 'X5 một máy: vào ván Xóm lạ');
@@ -235,6 +266,7 @@ try {
   await H.ev(`__phogiay.startHost('Lan', '${code2}')`);
   check(await until(() => H.ev('__phogiay.app.net.isOpen()')), `Xóm lạ online: mở phòng ${code2}`);
   await G1.ev(`__phogiay.startGuest('Minh', '${code2}')`);
+  await until(() => H.ev('__phogiay.app.seats.length === 2')); // vào lần lượt: Minh ghế 1, Hoa ghế 2
   await G2.ev(`__phogiay.startGuest('Hoa', '${code2}')`);
   check(await until(() => H.ev('__phogiay.app.seats.length === 3')), 'Xóm lạ online: 2 khách vào sảnh');
   await H.ev(`document.querySelector('[data-act=xlmode][data-arg=on]').click()`);

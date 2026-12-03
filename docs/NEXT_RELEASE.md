@@ -4,9 +4,10 @@
 > Thiết kế chế độ: `docs/XOM_LA.md` (đã chốt phần lớn). Lộ trình chung: `docs/ROADMAP.md`.
 
 
-## Tình trạng cuối phiên 2026-12-03 (đọc đầu phiên mới)
-- Đã xong trên dev (8184574): cải tạo nhà + hoạt ảnh công trường A14; cân bằng Nash (3 ô khai hoang = 1 uy tín); bàn liền khối U14/U14b (canvas mặt đất dùng sprite A16); bàn kiểu sa bàn (nhà ≈ 2× người, tách đường/lô, nhìn xuyên khối che quân); camera chỉ lại gần 1,35× ở phase lựa chọn (người dùng chê bám từng bước và tilt-shift → đã bỏ); A17 đủ 6 nhân vật Dải đất (3D Mesh2Motion + sửa tay, người dùng duyệt "đẹp").
-- Còn lại: A17 6 nhân vật Phố Giấy (Agy); chụp kiểm bàn sa bàn 1440/390 (chưa chụp sau 7176b20); K3 (ghép hội làng U12/A12, sương U13, màn kết thúc danh hiệu A13), X5, T1, R9 (PROTOCOL 6, hỏi người dùng trước khi release).
+## Tình trạng 2026-12-03 (phiên 2, đọc đầu phiên mới)
+- Xong trên dev: **X5** (`a8b2378`: chủ phòng chọn Cổ điển / Xóm lạ trong sảnh, màn che chuyền máy khi chọn kín một máy), **K3** (`79f584f`: mây sương U13 + tan/mọc, bảng hội làng có art A12 + cửa sổ lật kết quả, uy tín trên chip, banner vòng cuối, danh hiệu cuối ván `xlTitles`), **T1** (e2e bố cục 3D: ngăn kéo, con dấu, xây nhà + khối 3D, thẻ bật lên, khung nhìn điện thoại). Đã chụp kiểm bàn sa bàn 1440/390.
+- `npm test` 113/113, render 15/15, `npm run e2e` xanh (có Xóm lạ online 1 chủ + 2 khách).
+- Còn lại trước khi phát hành: A17 6 nhân vật Phố Giấy (Agy, không chặn release); **chơi thử `/next/` với 2 máy thật (1 điện thoại)** — cổng 6; R9 (PROTOCOL 6, hỏi người dùng trước).
 - Agent Codex/Agy hay hết token: giao từng phần nhỏ, kiểm `git status` worktree của họ (hay làm xong mà chưa commit).
 
 ## 1. Đang ở đâu
@@ -44,9 +45,9 @@
 | **X3c** ✅ | Bầu cua | Mỗi người đặt 1 cửa (6 mặt A9), lắc 3 hột (rng có seed), trả 1:1 mỗi mặt trùng; mức cược giới hạn theo uy tín (XOM_LA I.3). | test phân phối + giới hạn cược |
 | **X3d** ✅ | Đoán giá chợ | Theo `XOM_LA.md` phần B (khác bản nháp đầu của kế hoạch này): mỗi người ghi kín số 0–100, gần **2/3 trung bình** cả bàn nhất thắng 100, trùng thì chia. Món hàng (A12/G10) chỉ để trang trí. | test |
 | **X4** ✅ | Bot 4 kiểu + cân bằng bằng lý thuyết trò chơi | `src/core/bots.js`; `tools/balance.mjs`: payoff 15 tổ hợp 4 người × 3 chiến lược, replicator dynamics tìm cân bằng Nash. Phát hiện: luật cũ (5 ô khai hoang/1 uy tín) có cân bằng thuần 'cả xóm chơi Liều' (thể thức người nhất ăn hết thưởng cho rủi ro). Đổi thành **3 ô/1 uy tín** → cân bằng hỗn hợp Địa chủ ~79% / Thám tử ~21%, Liều 24,1% tại cân bằng (cả ba ≈ 25%). Cổng 1 000 ván (SIM=1): Địa chủ 33,3%, Liều 37,9%, Thám tử 34,2%, Ngẫu nhiên 8,9%; 19 phút/ván; mở 89% ô | cổng 2 ✅ |
-| **X5** | Công tắc chế độ | Sảnh online: chủ phòng chọn "Cổ điển / Xóm lạ" (gửi qua `lobby`), khách thấy. Một máy: màn hình chuyền máy giữa các lượt khi có lựa chọn kín (che màn, "Đưa máy cho Minh"). | e2e: mở phòng Xóm lạ, 2 khách vào, chơi tới hội làng |
-| **K3** | Ghép giao diện Xóm lạ vào bố cục 3D | Từ lab U9 + A9: ô sương = mây pixel trên bàn nghiêng, mở ô thì mây tan (`fog-clear.png`) và khối 3D G3a/G8 "mọc"; bảng uy tín 12 vòng trong HUD trên cùng; 3 trò hội làng là cửa sổ bật lên (phong bì, chiếu bầu cua, cái cân); màn kết thúc có danh hiệu (G7 `titles`) | ảnh 1440 + 390, không lộ ô sương |
-| **T1** | E2E cho bố cục 3D + hiệu ứng | Kiểm: ngăn kéo mở/đóng, thẻ bật lên khi rút, khung nhìn điện thoại đổi khi tới lượt, con dấu "ĐÃ MUA" xuất hiện, khối 3D có ở ô vừa xây | e2e xanh |
+| **X5** ✅ | Công tắc chế độ | Sảnh online: chủ phòng chọn "Cổ điển / Xóm lạ" (gửi qua `lobby`), khách thấy. Một máy: màn hình chuyền máy giữa các lượt khi có lựa chọn kín (che màn, "Đưa máy cho Minh"). | e2e: mở phòng Xóm lạ, 2 khách vào, chơi tới hội làng |
+| **K3** ✅ | Ghép giao diện Xóm lạ vào bố cục 3D | Từ lab U9 + A9: ô sương = mây pixel trên bàn nghiêng, mở ô thì mây tan (`fog-clear.png`) và khối 3D G3a/G8 "mọc"; bảng uy tín 12 vòng trong HUD trên cùng; 3 trò hội làng là cửa sổ bật lên (phong bì, chiếu bầu cua, cái cân); màn kết thúc có danh hiệu (G7 `titles`) | ảnh 1440 + 390, không lộ ô sương |
+| **T1** ✅ | E2E cho bố cục 3D + hiệu ứng | Kiểm: ngăn kéo mở/đóng, thẻ bật lên khi rút, khung nhìn điện thoại đổi khi tới lượt, con dấu "ĐÃ MUA" xuất hiện, khối 3D có ở ô vừa xây | e2e xanh |
 | **R9** | Phát hành 0.9.0 | CHANGELOG, `APP_VERSION`, `PROTOCOL_VERSION` lên 6 (tin `secret`/`pick`/chế độ sảnh), merge `main`, tag | `docs/RELEASE.md` mục 4 |
 
 ### Codex (`src/render/**`, `design/**`, `tools/art/**`, `tests/render/**`; được quyền tạm trên `src/go.css` + `goHtml` khi Claude giao)
