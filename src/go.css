@@ -46,7 +46,7 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
 
 /* ---------- trên cùng: tiền mọi người ---------- */
 .game.go .go-players {
-  position: absolute; flex-direction: row; flex-wrap: nowrap; z-index: 30; top: 8px; left: 50%; transform: translateX(-50%);
+  position: absolute; flex-direction: row; flex-wrap: nowrap; z-index: 30; top: 8px; left: 50%; transform: translateX(-50%); width: max-content;
   display: flex; gap: 8px; max-width: calc(100vw - 16px); overflow-x: auto; padding: 4px;
   border: 0; border-image: none; background: transparent; box-shadow: none;
 }

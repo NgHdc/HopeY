@@ -28,7 +28,7 @@ body[data-map] .corner .big { display: none; }
 .btn:hover:not(:disabled), .btn.primary:hover:not(:disabled) { filter: none; transform: none; }
 .btn:hover:active:not(:disabled), .btn.primary:hover:active:not(:disabled) { transform: translate(var(--px), var(--px)); }
 .btn:disabled, .pick button:disabled { opacity: .72; cursor: default; box-shadow: none; }
-.btn.ghost { border-image: none; border: var(--border); background: var(--surface); box-shadow: none; }
+.btn.ghost { border-image: none; border: var(--border); background: var(--surface); color: var(--ink); box-shadow: none; }
 .btn.dark { border-image: none; border: var(--border); background: var(--ink); color: var(--bg); }
 .btn.sm, .btn.xs { min-height: 40px; }
 .btn.lg { min-height: 56px; }
