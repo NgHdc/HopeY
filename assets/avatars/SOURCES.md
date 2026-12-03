@@ -48,3 +48,12 @@ Mọi avatar trong thư mục này đều do dự án tự vẽ dạng **sprite 
 - **File cập nhật:** ghi đè `assets/avatars/vietnam/non-la.png` (`192×192`, 8,36 KB, 24 màu thuần A1, không khử răng cưa) và `assets/avatars/vietnam/non-la-portrait.png` (`48×48`, 942 B, 19 màu thuần A1).
 - **Sao lưu lùi lại:** giữ nguyên bản vẽ tay cũ tại `assets/avatars/hand/vietnam/non-la.png` và `non-la-portrait.png`.
 - **Ảnh so sánh ×4:** `assets/avatars/check/a17-vietnam.png` (Vẽ tay cũ vs 3D thô vs A17 3D + sửa tay + chân dung cũ/mới).
+
+## A17 (Phố Giấy · phần 1/2 · 3 nhân vật đầu) · `chu-do`, `co-hoa`, `tho-gom` từ 3D Mesh2Motion → 32×32 → sửa tay (2026-12-03)
+- **Quy trình:** Dựng 3 lưới 3D low-poly chibi theo đúng khung xương 16 khớp Human Rig của [Mesh2Motion](https://github.com/mesh2motion/mesh2motion-app) (`Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`) bằng Python + NumPy → xuất `assets/avatars/lab/<id>-mesh.glb` (tư thế A-pose) & `<id>-rigged.glb` → chạy `python -I tools/art/glb_to_sprite.py ... --palette classic` ra bản thô `32×32` (`assets/avatars/lab/<id>-3d.png`) → **sửa tay toàn bộ 25 khung `32×32`** theo bảng màu A1 Phố Giấy (`design/themes/palettes.md`) với viền ngoài 1px `--ink` Phố Giấy `#1B263B`, bóng chân `(27, 38, 59, 110)` co khi nhảy, hiệu ứng chớp mắt (`idle`), lấp lánh (`happy`), giọt mồ hôi (`sad`), bụi đáp (`jump`), sao & pháo giấy (`win`) → dựng chân dung bán thân `48×48` mới trực tiếp từ bust 3D + sửa tay trong khung huy hiệu bo góc 2px `#1B263B`.
+- **3 nhân vật đã hoàn thiện (ghi đè `assets/avatars/classic/`):**
+  - `chu-do` (**Ông Lái Đò**, `#1E74BA`): mũ rơm rộng vành đai đỏ cam `#C7461E`, râu ngắn xám xanh, áo bà ba xanh sông + khăn trắng cổ, mái chèo gỗ sau lưng (`chu-do.png` 8,36 KB, `chu-do-portrait.png` 1,16 KB).
+  - `co-hoa` (**Chị Hoa**, `#BD3E6D`): tóc đen 2 búi tròn cài hoa trắng 5 cánh nhụy vàng, váy hồng phấn + cổ áo trắng & khuy vàng, tay cầm bó hoa (`co-hoa.png` 7,06 KB, `co-hoa-portrait.png` 904 B).
+  - `tho-gom` (**Bác Thợ Gốm**, `#C7461E`): tóc nâu, khăn trắng chấm cam đất nung buộc trán, áo cam đất nung + tạp dề nâu viền kem, tay cầm bình gốm miệng vàng (`tho-gom.png` 8,05 KB, `tho-gom-portrait.png` 926 B).
+- **Sao lưu lùi lại:** bản vẽ tay cũ của cả 3 nhân vật lưu nguyên vẹn tại `assets/avatars/hand/classic/` (`chu-do*`, `co-hoa*`, `tho-gom*`).
+- **Ảnh so sánh:** `assets/avatars/check/a17-classic-1.png` (Vẽ tay cũ vs A17 3D + sửa tay + chân dung cũ/mới + sheet 192×192).
