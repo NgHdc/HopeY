@@ -1,5 +1,17 @@
 # Nhật ký agent Agy
 
+## 2026-12-03 · A17 Phố Giấy phần 1/2 (3 nhân vật đầu: `chu-do`, `co-hoa`, `tho-gom` từ 3D Mesh2Motion → 32×32 → sửa tay — chờ Claude duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`bbe75d9`), sao lưu nguyên bản vẽ tay cũ của 3 nhân vật vào `assets/avatars/hand/classic/` (`chu-do*`, `co-hoa*`, `tho-gom*`), rồi dựng trọn quy trình A17 cho 3 nhân vật Phố Giấy đầu (đúng bảng màu A1 Phố Giấy, viền 1px `--ink` `#1B263B`, khớp 25 khung trong `assets/avatars/classic/avatars.json`):
+  - **Mô hình 3D & bản thô (`assets/avatars/lab/`):** dựng `*-mesh.glb` (A-pose), `*-rigged.glb` (16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`), chạy `python -I tools/art/glb_to_sprite.py ... --palette classic` xuất `chu-do-3d.png`, `co-hoa-3d.png`, `tho-gom-3d.png`.
+  - **Sửa tay 25 khung `32×32` + chân dung `48×48` (`assets/avatars/classic/`):**
+    - `chu-do` (**Ông Lái Đò**, `#1E74BA`): mũ rơm đai đỏ cam, râu ngắn xám, áo bà ba xanh sông + khăn cổ trắng, mái chèo gỗ sau vai (`chu-do.png` 8,36 KB; `chu-do-portrait.png` 1,16 KB).
+    - `co-hoa` (**Chị Hoa**, `#BD3E6D`): tóc 2 búi cài hoa trắng nhụy vàng, váy hồng phấn + cổ trắng & khuy vàng, bó hoa tươi cầm tay (`co-hoa.png` 7,06 KB; `co-hoa-portrait.png` 904 B).
+    - `tho-gom` (**Bác Thợ Gốm**, `#C7461E`): khăn trắng 3 chấm cam buộc trán, áo cam đất nung + tạp dề nâu viền kem, bình gốm miệng vàng (`tho-gom.png` 8,05 KB; `tho-gom-portrait.png` 926 B).
+  - Đã kiểm tra trực quan từng khung (dọn sạch vệt mắt 3D trên chân dung, khóa biên đỉnh `jump[1]` không chạm mép `y=0`, căn mắt `sad` & hoa tóc `co-hoa` khi `walk`), xuất ảnh so sánh `assets/avatars/check/a17-classic-1.png` và cập nhật `assets/avatars/SOURCES.md`.
+- Việc tiếp theo: chờ **Claude duyệt** phần 1/2 Phố Giấy (`chu-do`, `co-hoa`, `tho-gom`), rồi làm tiếp phần 2/2 gồm 3 nhân vật Phố Giấy cuối (`be-den-long`, `co-vuon`, `hai-dang`). Đang vướng: không.
+
+![A17 Phố Giấy phần 1/2 so sánh vẽ tay cũ vs 3D + sửa tay](../../assets/avatars/check/a17-classic-1.png)
+
 ## 2026-12-02 · A17 bước đầu (1 nhân vật Dải đất trọn vẹn: Cô Hai `non-la` từ 3D Mesh2Motion → 32×32 → sửa tay — chờ Claude duyệt)
 - Đã rebase sạch `agy/assets` lên `dev` (`d330b5e`), sao lưu bản vẽ tay gốc vào `assets/avatars/hand/vietnam/` (`non-la.png`, `non-la-portrait.png`), rồi hoàn thiện trọn quy trình A17 cho nhân vật Dải đất đầu tiên **Cô Hai (`non-la`)**:
   - Nâng cấp lưới 3D chibi trong `assets/avatars/lab/non-la-mesh.glb` (28,9 KB) & `non-la-rigged.glb` (62,9 KB, 16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`): mở rộng tỷ lệ đầu chibi, gắn trọn quang gánh tre + 2 thúng trái cây vàng/xanh lên `spine_02`, chỉnh đầu `Walk` hướng camera 3/4, giảm góc cúi `Sad` để vành nón không che mắt và mở rộng góc tay `Win_Cheer` khỏi vành nón.
