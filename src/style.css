@@ -359,3 +359,7 @@ a:hover { color: var(--accent); }
   .ts-cast { min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .ts-map, .ts-title, .ts-cast .hc { animation: none; } }
+
+/* X5: màn che chuyền máy khi chơi một máy có lựa chọn kín. Che kín bàn (không trong suốt) để người khác không thấy. */
+.curtain { position: fixed; inset: 0; z-index: 70; background: var(--ink); display: flex; align-items: center; justify-content: center; padding: var(--s4); }
+.curtain-card { width: min(440px, 100%); background: var(--paper); border: var(--line) solid var(--ink); padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }

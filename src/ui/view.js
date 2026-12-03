@@ -95,7 +95,9 @@ export function homeHtml({ name, code, online, hasLocalSave, devDefault, version
 }
 
 // ============ SẢNH CHỜ ============
-export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, statusOk, mapId, watchers = [] }) {
+const XL_BLURB = 'Bàn phủ sương, xáo mỗi ván. Chọn cách đi, 12 vòng, ai nhiều uy tín nhất thắng. Có hội làng chọn kín.';
+const modeSeg = xl => `<div class="seg" role="group" aria-label="Chế độ" id="modes">${[['off', 'Cổ điển'], ['on', 'Xóm lạ']].map(([k, n]) => `<button type="button" data-act="xlmode" data-arg="${k}" class="${(k === 'on') === xl ? 'on' : ''}" aria-pressed="${(k === 'on') === xl}">${n}</button>`).join('')}</div>`;
+export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, statusOk, mapId, xomla = false, watchers = [] }) {
   const M = MAPS[mapId] || MAPS.vietnam;
   const taken = new Set(seats.map(x => x.piece));
   const mine = seats[me];
@@ -124,7 +126,8 @@ export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, stat
         <div class="rules-box">
           <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="kicker" style="color:var(--ink)">Luật ván này</span><span class="label">chủ phòng chọn bàn</span></div>
           <div style="display:flex;flex-direction:column;gap:4px"><span class="label">bàn cờ</span>${isHost ? mapSeg(M.id) : `<b>${esc(M.name)}</b>`}<span class="label">${esc(M.blurb)}</span></div>
-          <div class="grid"><div><span class="label">tiền khởi đầu</span><span>${money(START_MONEY)}</span></div><div><span class="label">lương qua ${esc(M.terms.start)}</span><span>${SALARY}</span></div><div><span class="label">đấu giá</span><span>chưa có</span></div><div><span class="label">giới hạn giờ</span><span>không</span></div></div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span class="label">chế độ</span>${isHost ? modeSeg(xomla) : `<b id="lobby-mode">${xomla ? 'Xóm lạ' : 'Cổ điển'}</b>`}<span class="label">${xomla ? XL_BLURB : 'Mua đất, xây nhà, thu tiền thuê. Người cuối cùng còn tiền thắng.'}</span></div>
+          <div class="grid"><div><span class="label">tiền khởi đầu</span><span>${money(START_MONEY)}</span></div><div><span class="label">lương qua ${esc(M.terms.start)}</span><span>${SALARY}</span></div><div><span class="label">${xomla ? 'hội làng' : 'đấu giá'}</span><span>${xomla ? 'đấu giá kín, bầu cua, đoán giá' : 'chưa có'}</span></div><div><span class="label">${xomla ? 'số vòng' : 'giới hạn giờ'}</span><span>${xomla ? '12 vòng' : 'không'}</span></div></div>
         </div>
       </section>
       <section class="right">
@@ -306,8 +309,22 @@ const BC_NAMES = { bau: 'Bầu', cua: 'Cua', tom: 'Tôm', ca: 'Cá', ga: 'Gà', 
  * Hội làng (X3): ô chọn kín. Mỗi người chỉ thấy lựa chọn của mình; ai đã chọn thì hiện "đã chọn".
  * Bản tạm bằng nút + thanh trượt; K3 thay bằng cửa sổ có art (phong bì, chiếu bầu cua, cái cân).
  */
+/** X5: một máy, lựa chọn kín → che màn, chuyền máy cho người kế tiếp. */
+function curtainHtml(S, ctx) {
+  const f = S.fest, name = esc(S.players[ctx.curtain].name);
+  const done = f.picked.length, n = f.seats.length;
+  return `<div class="curtain" role="dialog" aria-modal="true" aria-labelledby="curtain-t">
+    <div class="curtain-card">
+      <span class="kicker">${FEST_NAMES[f.kind]} · chọn kín</span>
+      <h2 class="h3" id="curtain-t">Đưa máy cho ${name}</h2>
+      <p class="human">${done ? `${done}/${n} người đã chọn xong. ` : ''}Người khác đừng nhìn màn hình cho tới khi ${name} chọn xong.</p>
+      ${btn('handoff', `Tôi là ${name}`, 'primary lg', { id: 'handoff' })}
+    </div>
+  </div>`;
+}
 function festDockHtml(S, ctx) {
   const f = S.fest, me = ctx.me, busy = ctx.busy;
+  if (ctx.curtain != null) return `<div class="dock fest"><span class="label">đang chuyền máy cho ${esc(S.players[ctx.curtain].name)}…</span></div>`;
   const left = f.seats.filter(k => !f.picked.includes(k)).map(k => esc(S.players[k].name));
   const wait = `<span class="label">${FEST_NAMES[f.kind]} · ${left.length ? 'đang chờ ' + left.join(', ') : 'đang lật'}${ctx.mode !== 'local' ? ' · còn <b id="festleft">…</b> giây' : ''}</span>`;
   if (!ctx.mine) {
@@ -497,8 +514,9 @@ export function gameHtml(S, ctx) {
     </header>
     ${ctx.banner ? `<div class="banner" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" aria-hidden="true"><path d="M3 12 a9 9 0 1 1 3 6.7"/><path d="M3 20 V13 H10"/></svg><b>${esc(ctx.banner)}</b><span class="human" style="font-size:14px">Bàn cờ vẫn ở đây. Đang thử nối lại mỗi 3 giây…</span></div>` : ''}
 `;
-  if (ctx.layout === 'go') return head + goHtml(S, ctx, v, sel, picks, picking);
-  return `${head}
+  const top = head + (ctx.curtain != null ? curtainHtml(S, ctx) : '');
+  if (ctx.layout === 'go') return top + goHtml(S, ctx, v, sel, picks, picking);
+  return `${top}
     <main class="game" data-map="${M.id}">
       <section class="board-sec" aria-label="Bàn cờ">
         <div class="board${picking ? ' picking' : ''}">${M.tiles.map((t, i) => tileHtml(S, ctx, t, i, sel, picks)).join('')}${centerHtml(S, ctx)}</div>

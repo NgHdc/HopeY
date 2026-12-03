@@ -88,8 +88,12 @@ function ctx() {
   // Hội làng: mọi người chọn kín. Một máy thì lần lượt từng người chưa chọn.
   const fest = S.phase === 'secret' && S.fest && !S.fest.done ? S.fest : null;
   const me = app.mode === 'local' ? (fest ? festPicker(S) : S.turn) : app.me;
+  if (!fest) app.handoff = null;
   const lost = app.mode === 'guest' && app.started && !app.statusOk;
+  // X5: một máy + lựa chọn kín → che màn tới khi người kế tiếp bấm "Tôi là …"
+  const curtain = app.mode === 'local' && fest && fest.seats.length > 1 && me != null && app.handoff !== me ? me : null;
   return {
+    curtain,
     me, mine: S.winner == null && (fest ? fest.seats.includes(me) && !fest.picked.includes(me) : me === S.turn), mode: app.mode, room: app.room, status: app.status,
     dev: app.mode === 'local', version: APP_VERSION, viewOverride: app.viewOverride, pos: app.pos, busy: app.animating,
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
@@ -416,7 +420,7 @@ function sendSocial(d) {
 }
 
 function startHost(name, code) {
-  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false, watchers: new Map(), chat: [], rate: new Map(), chatOpen: false });
+  Object.assign(app, { mode: 'host', room: code, me: 0, name, truth: null, S: null, review: false, watchers: new Map(), chat: [], rate: new Map(), chatOpen: false, xomla: !!store.get(XL_KEY) });
   store.set(SESSION_KEY, { mode: 'host', room: code, name }, sessionStorage);
   setUrl(code);
   const saved = store.get(roomKey(code)), S = saved && migrate(saved.S);
@@ -496,7 +500,7 @@ function broadcastLobby() {
   if (app.mode !== 'host') return;
   const seats = app.seats.map(x => ({ name: x.name, online: x.online, piece: x.piece }));
   const watchers = watcherNames();
-  app.net.broadcast(id => ({ t: 'lobby', seats, you: seatOfPeer(id), started: app.started, map: app.mapId, watchers }));
+  app.net.broadcast(id => ({ t: 'lobby', seats, you: seatOfPeer(id), started: app.started, map: app.mapId, xomla: !!app.xomla, watchers }));
   pushVoice();
 }
 function broadcastState(events) {
@@ -507,7 +511,7 @@ function broadcastState(events) {
 }
 function startOnlineGame() {
   if (app.mode !== 'host' || app.seats.length < 2) return;
-  app.truth = createGame(app.seats.map(x => x.name), { pieces: app.seats.map(x => x.piece), map: app.mapId });
+  app.truth = createGame(app.seats.map(x => x.name), { pieces: app.seats.map(x => x.piece), map: app.mapId, xomla: !!app.xomla });
   app.truth.players.forEach((p, i) => { p.online = app.seats[i].online; });
   Object.assign(app, { started: true, screen: 'game', S: null, review: false, tab: 'land' });
   persist(); broadcastLobby(); broadcastState([]); show(app.truth);
@@ -531,6 +535,7 @@ function onGuestData(d) {
   if (d.t === 'lobby') {
     app.seats = d.seats; app.me = d.you; app.started = d.started; app.watchers = Array.isArray(d.watchers) ? d.watchers.map(String) : [];
     if (MAPS[d.map]) app.lobbyMap = d.map;
+    app.lobbyXomla = !!d.xomla;
     if (!app.started) { app.screen = 'lobby'; render(); }
   } else if (d.t === 'state') {
     app.truth = d.S; app.me = d.you; app.started = true;
@@ -651,7 +656,7 @@ function renderHome(root) {
 function renderLobby(root) {
   const url = roomUrl(app.room), isHost = app.mode === 'host';
   const seats = app.seats.map(x => ({ ...x, piece: x.piece ?? 0 }));
-  root.innerHTML = V.lobbyHtml({ watchers: watcherNames(), room: app.room, url, seats, me: app.me, isHost, canStart: isHost && app.seats.length >= 2 && app.net && app.net.isOpen(), status: app.status || 'đang kết nối…', statusOk: app.statusOk, mapId: isHost ? app.mapId : app.lobbyMap || DEFAULT_MAP });
+  root.innerHTML = V.lobbyHtml({ watchers: watcherNames(), room: app.room, url, seats, me: app.me, isHost, canStart: isHost && app.seats.length >= 2 && app.net && app.net.isOpen(), status: app.status || 'đang kết nối…', statusOk: app.statusOk, mapId: isHost ? app.mapId : app.lobbyMap || DEFAULT_MAP, xomla: isHost ? !!app.xomla : !!app.lobbyXomla });
   if ($('#copy')) $('#copy').onclick = () => {
     $('#roomlink').select();
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(() => document.execCommand('copy'));
@@ -689,6 +694,11 @@ document.addEventListener('click', e => {
       if (app.mode === null) { app.mapId = arg; store.set(MAP_KEY, arg); return render(); }
       if (app.mode === 'host' && !app.started) { app.mapId = arg; store.set(MAP_KEY, arg); broadcastLobby(); return render(); }
       return;
+    case 'xlmode':
+      // X5: chủ phòng chọn chế độ trong sảnh, khách thấy qua tin 'lobby'
+      if (app.mode !== 'host' || app.started) return;
+      app.xomla = arg === 'on'; store.set(XL_KEY, app.xomla); broadcastLobby(); return render();
+    case 'handoff': app.handoff = festPicker(app.truth); return render();
     case 'exit': return exit();
     case 'home': return goHome();
     case 'reload': return location.reload();
@@ -722,7 +732,7 @@ document.addEventListener('click', e => {
       return;
     case 'new':
       if (app.mode === 'host') return startOnlineGame();
-      if (app.mode === 'local') return startLocal(app.truth.players.length, app.truth.opts.dev, app.truth.map);
+      if (app.mode === 'local') return startLocal(app.truth.players.length, app.truth.opts.dev, app.truth.map, !!app.truth.xl);
       return;
     case 'forfeit': {
       const p = app.truth.players[app.truth.turn];
