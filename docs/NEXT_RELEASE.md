@@ -3,6 +3,12 @@
 > Viết 2026-12-02, sau khi phát hành 0.8.0 · Bàn cờ 3D. Phiên Claude mới đọc file này trước tiên (xem prompt ở cuối).
 > Thiết kế chế độ: `docs/XOM_LA.md` (đã chốt phần lớn). Lộ trình chung: `docs/ROADMAP.md`.
 
+
+## Tình trạng cuối phiên 2026-12-03 (đọc đầu phiên mới)
+- Đã xong trên dev (8184574): cải tạo nhà + hoạt ảnh công trường A14; cân bằng Nash (3 ô khai hoang = 1 uy tín); bàn liền khối U14/U14b (canvas mặt đất dùng sprite A16); bàn kiểu sa bàn (nhà ≈ 2× người, tách đường/lô, nhìn xuyên khối che quân); camera chỉ lại gần 1,35× ở phase lựa chọn (người dùng chê bám từng bước và tilt-shift → đã bỏ); A17 đủ 6 nhân vật Dải đất (3D Mesh2Motion + sửa tay, người dùng duyệt "đẹp").
+- Còn lại: A17 6 nhân vật Phố Giấy (Agy); chụp kiểm bàn sa bàn 1440/390 (chưa chụp sau 7176b20); K3 (ghép hội làng U12/A12, sương U13, màn kết thúc danh hiệu A13), X5, T1, R9 (PROTOCOL 6, hỏi người dùng trước khi release).
+- Agent Codex/Agy hay hết token: giao từng phần nhỏ, kiểm `git status` worktree của họ (hay làm xong mà chưa commit).
+
 ## 1. Đang ở đâu
 
 | Thứ | Trạng thái |
