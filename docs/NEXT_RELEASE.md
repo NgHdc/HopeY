@@ -4,7 +4,10 @@
 > Thiết kế chế độ: `docs/XOM_LA.md` (đã chốt phần lớn). Lộ trình chung: `docs/ROADMAP.md`.
 
 
-## Tình trạng 2026-12-04 (phiên 3, đọc đầu phiên mới)
+## ✅ ĐÃ PHÁT HÀNH 0.9.0 (2026-12-04, tag `v0.9.0`, `main` = `9ec2751`, live đã xác nhận)
+Người dùng đã chơi thử xong. Việc tiếp theo: lập kế hoạch 0.10.0 (lệ làng X6, màu quận A18 chờ chốt, ghép U10 thẻ nghiêng, P7 TURN). File này cần viết lại cho 0.10.0.
+
+## Tình trạng 2026-12-04 (phiên 3)
 - Đã merge vào dev (`5730bd6`, đã push): A17 đủ 12/12 nhân vật (Phố Giấy phần 2 `5f5d5d1`), U10 lab thẻ nghiêng + nút nảy (`4c1297e`, chưa ghép vào game), A18 kiểm màu quận cho mù màu (`assets/check/a18-*.png`, đề xuất hex trong `docs/agents/agy.md`, **chưa áp dụng, chờ người dùng chốt ở 0.10.0**). Codex/Agy không còn việc mở.
 - agy-fast (plugin Antigravity) đã cài, tắt tự cập nhật; đo A17: 30 → 19 lượt gọi mô hình (−37%), giữ lại.
 - **Việc duy nhất còn lại cho 0.9.0:** người dùng chơi thử `/next/` trên 2 máy (1 điện thoại), chế độ Xóm lạ. Người dùng báo ổn → R9: APP_VERSION 0.9.0 (version.js + package.json), ngày cho CHANGELOG, merge main theo `docs/RELEASE.md` §4, tag `v0.9.0`, push.
