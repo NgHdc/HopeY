@@ -5,6 +5,7 @@
 import { START_MONEY, SALARY, JAIL, GO_JAIL, BAIL, CUR, buyable, groupOf, unmortCost } from './board.js';
 import { MAPS, mapOf } from './maps/index.js';
 import { SCHEMA_VERSION } from './version.js';
+import { CUSTOM_EVENTS, CUSTOM_CONDS, CLAIM_FINE, CLAIM_PRESTIGE, NOTES_MAX, customOf, pickCustoms, condHolds } from './customs.js';
 
 const LOG_MAX = 80;
 /** Cải tạo nhà: trả bằng giá một nhà, tiền thuê ô đó ×RENO_MULT; mỗi ô một lần, mất khi ô hết nhà. */
@@ -12,6 +13,8 @@ export const RENO_MULT = 1.5;
 const MAX_DISCOUNT = 2, BET_MIN = 50, BET_MAX = 500;
 /** Phase chờ người chơi chọn giữa lượt. */
 export const CHOICE_PHASES = ['buy', 'downgrade', 'fly', 'gamble', 'move', 'secret'];
+/** Phase được trình làng (đầu lượt hoặc cuối lượt, không chen giữa lựa chọn). */
+export const CLAIM_PHASES = ['roll', 'end'];
 // Chế độ Xóm lạ (docs/XOM_LA.md): bàn xáo + sương mù, chọn cách đi, 12 vòng chấm uy tín.
 export const XL_ROUNDS = 12, XL_EXPLORE = 10;
 /**
@@ -66,6 +69,11 @@ export function createGame(names, opts = {}) {
     S.xl = { rounds: XL_ROUNDS, choose: true, seen: Array.from({ length: 40 }, (_, i) => CORNERS.includes(i)), explored: Array(names.length).fill(0), wins: Array(names.length).fill(0), fests: makeFests(S, mapOf(S).base.tiles) };
   }
   for (const [k, d] of Object.entries(mapOf(S).decks)) S.decks[k] = shuffle(S, [...d.cards.keys()]);
+  if (S.xl) {
+    // Lệ làng (bước 2): 3 lệ ẩn, quỹ đình, sổ tay bối cảnh. opts.customs === false thì tắt (test, giả lập cũ).
+    const customs = opts.customs === false ? [] : pickCustoms(a => shuffle(S, a), () => rand(S));
+    Object.assign(S.xl, { customs, fund: 0, notes: Object.fromEntries(customs.map(c => [c.id, []])), claims: Array(names.length).fill(0), claimed: false, again: false });
+  }
   addLog(S, `Ván mới trên bàn ${mapOf(S).name}${S.xl ? ' (Xóm lạ: bàn phủ sương, ' + XL_ROUNDS + ' vòng)' : ''}, ${names.length} người, mỗi người ${START_MONEY} ${CUR}.`);
   return S;
 }
@@ -114,7 +122,7 @@ export function prestige(S, k) {
   const r = {
     worth: Math.floor(worth / 100),
     explore: Math.floor((S.xl.explored[k] || 0) / XL_TUNE.exploreEvery),
-    rules: 5 * ((S.xl.claims && S.xl.claims[k]) || 0),
+    rules: CLAIM_PRESTIGE * ((S.xl.claims && S.xl.claims[k]) || 0),
     games: (S.xl.wins && S.xl.wins[k]) || 0,
   };
   r.total = r.worth + r.explore + r.rules + r.games;
@@ -135,6 +143,8 @@ export function viewFor(S, seat) {
     V.layout = S.layout.map((o, i) => (S.xl.seen[i] ? o : -1 - (T[o].type === 'prop' ? T[o].d : 0)));
   }
   // Hội làng: trước khi lật, mỗi máy chỉ thấy lựa chọn của chính mình (ai đã chọn thì có trong `picked`)
+  // Lệ làng: lệ chưa ai trình làng đúng chỉ gửi tên (id), không gửi điều kiện
+  if (S.xl && S.xl.customs) V.xl = { ...S.xl, customs: S.xl.customs.map(c => (c.known ? c : { id: c.id, owner: null, known: false })) };
   if (S.fest && !S.fest.done) V.fest = { ...S.fest, picks: seat in S.fest.picks ? { [seat]: S.fest.picks[seat] } : {} };
   return V;
 }
@@ -268,6 +278,7 @@ function step(G, seat, a) {
       const t = T[p.pos];
       p.money -= t.price; S.owner[p.pos] = S.turn;
       say(G, `${p.name} mua ${t.name} với giá ${t.price} ${CUR}.`);
+      fireCustoms(G, 'buy', S.turn);
       return afterLand(G);
     }
     case 'skip':
@@ -292,10 +303,10 @@ function step(G, seat, a) {
     case 'gamble': return gamble(G, a);
     case 'bail':
       if (S.phase !== 'roll' || !p.jail || p.money < BAIL) return false;
-      pay(G, p, null, BAIL, 'rời ' + mapOf(S).terms.jail); p.jail = 0; return true;
+      pay(G, p, null, BAIL, 'rời ' + mapOf(S).terms.jail); p.jail = 0; fireCustoms(G, 'bail', S.turn); return true;
     case 'ticket':
       if (S.phase !== 'roll' || !p.jail || !p.cards) return false;
-      p.cards--; p.jail = 0; say(G, `${p.name} dùng vé, rời ${mapOf(S).terms.jail}.`); return true;
+      p.cards--; p.jail = 0; say(G, `${p.name} dùng vé, rời ${mapOf(S).terms.jail}.`); fireCustoms(G, 'bail', S.turn); return true;
     case 'end':
       if (S.phase !== 'end' || p.money < 0) return false;
       nextPlayer(G); return true;
@@ -308,6 +319,7 @@ function step(G, seat, a) {
     case 'build': case 'sell': case 'mort': case 'unmort': case 'renovate':
       if (!tileArg || !canManage(S, a.type, a.i)) return false;
       manage(G, a.type, a.i); return true;
+    case 'claim': return claim(G, a);
     case 'debug': return debug(G, a);
     default: return false;
   }
@@ -347,9 +359,11 @@ function roll(G, a) {
 
 function afterLand(G) {
   const S = G.S, p = S.players[S.turn];
-  const again = S.dice[0] === S.dice[1] && S.doubles > 0 && p.jail === 0 && !p.out;
+  const extra = !!(S.xl && S.xl.again);
+  if (extra) S.xl.again = false;
+  const again = (extra || (S.dice[0] === S.dice[1] && S.doubles > 0)) && p.jail === 0 && !p.out;
   S.phase = again ? 'roll' : 'end';
-  if (again) S.msg = `${p.name} lăn đôi, được lăn thêm lần nữa.`;
+  if (again) S.msg = extra ? `${p.name} được lệ làng cho đổ thêm một lần.` : `${p.name} lăn đôi, được lăn thêm lần nữa.`;
   return true;
 }
 
@@ -364,6 +378,7 @@ function nextPlayer(G) {
     }
   } while (S.players[n].out);
   S.turn = n; S.phase = 'roll'; S.doubles = 0; S.choice = null; S.gamble = null; S.fest = null;
+  if (S.xl) { S.xl.claimed = false; S.xl.again = false; }
   const p = S.players[n];
   S.view = { kind: 'tile', i: p.pos };
   S.msg = p.jail ? `${p.name} đang ở ${mapOf(S).terms.jail}: lăn đôi, trả ${BAIL} ${CUR} hoặc dùng vé.` : `Đến lượt ${p.name}.`;
@@ -413,6 +428,7 @@ function passStart(G, p) {
   p.money += salary;
   addLog(S, `${p.name} đi qua ${mapOf(S).terms.start}, nhận ${salary} ${CUR}${p.worker ? ' (lương làm thuê)' : ''}.`);
   hook(G, 'onPassStart', p);
+  fireCustoms(G, 'start', idx(S, p));
 }
 function moveBy(G, p, steps) {
   const S = G.S, dir = Math.sign(steps), path = [];
@@ -454,6 +470,7 @@ function land(G, p) {
     G.ev.push({ type: 'reveal', i, seat: k });
     addLog(S, `${p.name} khai hoang: sương tan, hiện ra ${t.name} (+${XL_EXPLORE} ${CUR}).`);
   }
+  fireCustoms(G, 'land', idx(S, p));
   if (buyable(t)) {
     const o = S.owner[i];
     if (o == null) {
@@ -471,6 +488,7 @@ function land(G, p) {
         rent = half;
       }
       S.stats.rent[o] += rent; pay(G, p, o, rent, `thuê ${t.name}`);
+      fireCustoms(G, 'rent', idx(S, p));
     }
   } else if (t.type === 'tax') pay(G, p, null, t.amount, t.name);
   else if (t.type === 'fest') startFest(G, t.kind);
@@ -489,6 +507,7 @@ function draw(G, p, deck) {
   S.msg = `${c.k} ${c.t}`;
   G.ev.push({ type: 'card', deck, id });
   addLog(S, `${p.name} rút thẻ ${D.name}: ${c.t}`);
+  fireCustoms(G, 'card', idx(S, p));
   const me = idx(S, p), T = tilesOf(S);
   if (fx.gain) gain(G, p, fx.gain);
   else if (fx.pay) pay(G, p, null, fx.pay, fx.why);
@@ -656,6 +675,7 @@ function startFest(G, kind) {
   if (S.fest.seats.length < (kind === 'baucua' ? 1 : 2)) { S.fest = null; say(G, `${p.name} tới hội làng, nhưng không đủ người chơi.`); return; }
   S.phase = 'secret';
   G.ev.push({ type: 'fest', kind });
+  fireCustoms(G, 'fest', S.turn);
   say(G, `${p.name} mở hội làng: cả xóm chơi ${({ auction: 'đấu giá kín', baucua: 'bầu cua', market: 'đoán giá chợ' })[kind]}.`);
 }
 
@@ -678,10 +698,69 @@ function festStep(G, seat, a) {
   return done(G);
 }
 
+// ---------- lệ làng ----------
+/** Kiểm các lệ của ván gắn với sự kiện `ev` cho ghế k; lệ nào đủ điều kiện thì ứng nghiệm. */
+function fireCustoms(G, ev, k) {
+  const S = G.S;
+  if (!S.xl || !S.xl.customs || !S.xl.customs.length || S.winner != null) return;
+  const p = S.players[k];
+  if (!p || p.out) return;
+  let worth = null;
+  for (const c of S.xl.customs) {
+    const C = customOf(c.id);
+    if (!C || C.ev !== ev) continue;
+    worth ||= S.players.map((_, j) => netWorth(S, j));
+    if (condHolds(S, c.cond, { k, worth, tiles: tilesOf(S) })) applyCustom(G, c, C, k);
+  }
+}
+function applyCustom(G, c, C, k) {
+  const S = G.S, p = S.players[k], fx = C.fx, before = p.money;
+  const others = S.players.map((_, j) => j).filter(j => j !== k && !S.players[j].out);
+  const near = others.filter(j => S.players[j].pos === p.pos);
+  addLog(S, `${C.name} ứng nghiệm: ${p.name} dính lệ.`);
+  G.ev.push({ type: 'custom', id: c.id, seat: k, fx });
+  const fine = fx.fund || (fx.fundPct ? Math.floor(Math.max(0, p.money) * fx.fundPct / 1000) * 10 : 0);
+  if (fine > 0) {
+    // lệ đã có chủ (người trình làng đúng): tiền phạt vào túi chủ lệ thay vì vào quỹ
+    if (c.owner != null && c.owner !== k && !S.players[c.owner].out) pay(G, p, c.owner, fine, C.name);
+    else { pay(G, p, null, fine, C.name + ', nộp quỹ đình'); S.xl.fund += fine; }
+  }
+  if (fx.each > 0) for (const j of others) { const q = S.players[j], amt = Math.min(fx.each, Math.max(0, q.money)); if (amt) pay(G, q, k, amt, C.name); }
+  if (fx.each < 0) for (const j of others) pay(G, p, j, -fx.each, C.name);
+  if (fx.shared) { gain(G, p, fx.shared); for (const j of near) gain(G, S.players[j], fx.shared); }
+  if (fx.again) S.xl.again = true;
+  const notes = (S.xl.notes[c.id] ||= []);
+  notes.push({ r: S.round, seat: k, i: p.pos, dice: S.dice.slice(), before, after: p.money, with: near });
+  if (notes.length > NOTES_MAX) notes.shift();
+}
+
+/** Trình làng (XOM_LA C3): đoán sự kiện + điều kiện của một lệ chưa lộ. Mỗi lượt một lần; sai thì nộp quỹ, không công bố đã đoán gì. */
+function claim(G, a) {
+  const S = G.S, k = S.turn, p = S.players[k];
+  if (!S.xl || !S.xl.customs || S.xl.claimed || !CLAIM_PHASES.includes(S.phase) || p.money < CLAIM_FINE) return false;
+  const c = S.xl.customs.find(x => x.id === a.id && !x.known);
+  if (!c || !CUSTOM_EVENTS.includes(a.ev) || !CUSTOM_CONDS.includes(a.cond)) return false;
+  S.xl.claimed = true;
+  const C = customOf(c.id);
+  if (C.ev === a.ev && c.cond === a.cond) {
+    const pot = S.xl.fund;
+    c.known = true; c.owner = k; S.xl.claims[k]++; S.xl.fund = 0;
+    if (pot) { p.money += pot; G.ev.push({ type: 'money', from: null, to: k, amt: pot }); }
+    G.ev.push({ type: 'claim', seat: k, ok: true, id: c.id, pot });
+    say(G, `${p.name} trình làng đúng ${C.name}${pot ? `, ẵm quỹ đình ${pot} ${CUR}` : ''}. Lệ được ghi vào hương ước.`);
+  } else {
+    pay(G, p, null, CLAIM_FINE, 'trình làng sai, nộp quỹ đình');
+    S.xl.fund += CLAIM_FINE;
+    G.ev.push({ type: 'claim', seat: k, ok: false });
+    say(G, `${p.name} trình làng nhưng sai. Quỹ đình lên ${S.xl.fund} ${CUR}.`);
+  }
+  return true;
+}
+
 // ---------- quản lý đất ----------
 function manage(G, type, i) {
   const S = G.S, p = S.players[S.turn], t = tilesOf(S)[i];
-  if (type === 'build') { const c = houseCost(S, i); p.money -= c; S.houses[i] = (S.houses[i] || 0) + 1; G.ev.push({ type: 'build', i, seat: S.turn, level: S.houses[i] }); say(G, `${p.name} xây ${S.houses[i] === 5 ? 'phố' : 'nhà'} ở ${t.name} (${c} ${CUR}).`); }
+  if (type === 'build') { const c = houseCost(S, i); p.money -= c; S.houses[i] = (S.houses[i] || 0) + 1; G.ev.push({ type: 'build', i, seat: S.turn, level: S.houses[i] }); say(G, `${p.name} xây ${S.houses[i] === 5 ? 'phố' : 'nhà'} ở ${t.name} (${c} ${CUR}).`); fireCustoms(G, 'build', S.turn); }
   if (type === 'sell') { const c = houseCost(S, i) / 2; p.money += c; if (!--S.houses[i]) { delete S.houses[i]; if (S.reno) delete S.reno[i]; } say(G, `${p.name} bán bớt nhà ở ${t.name}, nhận ${c} ${CUR}.`); }
   if (type === 'renovate') { const c = houseCost(S, i); p.money -= c; (S.reno ||= {})[i] = true; G.ev.push({ type: 'renovate', i, seat: S.turn }); say(G, `${p.name} cải tạo ${t.name} (${c} ${CUR}): tiền thuê ×${RENO_MULT}.`); }
   if (type === 'mort') { const c = t.price / 2; p.money += c; S.mort[i] = true; say(G, `${p.name} thế chấp ${t.name}, nhận ${c} ${CUR}.`); }

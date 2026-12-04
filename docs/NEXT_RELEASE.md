@@ -5,7 +5,8 @@
 > Kế hoạch 0.9.0 cũ: xem `git show v0.9.0:docs/NEXT_RELEASE.md`.
 
 ## Tình trạng
-- 2026-12-04: viết kế hoạch, giao việc Codex (U15) và Agy (A19, G11). Claude bắt đầu X6a.
+- 2026-12-04: viết kế hoạch, giao việc Codex (U15) và Agy (A19, G11).
+- 2026-12-04: **X6a + X6b xong** (`src/core/customs.js`, móc lệ trong `rules.js`, action `claim`, `viewFor` giấu, SCHEMA 5 + migrate, PROTOCOL 7, `tests/customs.test.mjs` 11 test, `tools/customs-freq.mjs`). Đặc tả mục 3 đã chỉnh theo số đo. `npm test` 124/124. Bot chưa biết trình làng nên Nash lệch về Địa chủ 100%: **việc tiếp theo X6c**.
 
 ## 1. Đang ở đâu
 
@@ -30,28 +31,30 @@
 
 ## 3. Đặc tả lệ (để 3 agent dùng chung id)
 
-Mỗi lệ = **sự kiện** (KHI) × **điều kiện** (MÀ) × **hệ quả** (THÌ). Một ván rút 3 trong 8 mẫu theo seed (ít nhất 2 lệ gắn với lựa chọn của người chơi, ít nhất 1 lệ tốt, 1 lệ xấu). Mỗi mẫu có điều kiện thật chọn từ 2–3 biến thể theo seed, nên chơi nhiều cũng không thuộc lòng.
+Mỗi lệ = **sự kiện** (KHI) × **điều kiện** (MÀ) × **hệ quả** (THÌ). Một ván rút 3 trong 8 mẫu theo seed (ít nhất 2 lệ gắn với lựa chọn của người chơi, ít nhất 1 lệ tốt, 1 lệ xấu). Mẫu nào có nhiều biến thể thì điều kiện thật rút theo seed. Nguồn sự thật: `src/core/customs.js`.
 
-**Sự kiện** (`ev`): `buy` mua đất · `build` xây nhà · `rent` trả tiền thuê · `land` dừng ở ô · `start` qua Xuất phát · `card` rút thẻ · `bail` ra tù · `fest` chơi hội làng.
+**Sự kiện** (`ev`, 8): `buy` mua đất · `build` xây nhà · `rent` trả tiền thuê · `land` dừng ở ô · `start` qua Xuất phát · `card` rút thẻ · `bail` ra tù · `fest` mở hội làng.
 
-**Điều kiện** (`cond`, danh sách trình làng = tất cả, nhiều hơn hẳn số lệ thật): `round100` tiền còn lại tròn trăm · `round50` tròn 50 · `oddRound` vòng lẻ · `evenRound` vòng chẵn · `doubles` xúc xắc ra đôi · `low4` tổng xúc xắc ≤ 4 · `high10` tổng ≥ 10 · `shared` có người khác cùng ô · `alone` ô vắng · `poorest` nghèo nhất bàn · `richest` giàu nhất bàn · `lead2` hơn mọi người ≥ 2 nhà trong quận · `initial3` giữ 3 ô cùng chữ cái đầu · `own5` giữ ≥ 5 ô.
+**Điều kiện** (`cond`, 20, danh sách trình làng = tất cả): `round100` tiền còn lại tròn trăm · `round50` tiền tận cùng 50 · `oddRound` vòng lẻ · `evenRound` vòng chẵn · `doubles` xúc xắc ra đôi · `low3` tổng xúc xắc ≤ 3 · `low4` tổng ≤ 4 · `high10` tổng ≥ 10 · `high11` tổng ≥ 11 · `shared` có người khác cùng ô · `alone` ô không có ai khác · `poorest` nghèo nhất bàn · `belowAvg` tài sản dưới trung bình bàn · `richest` giàu nhất bàn · `lead2` hơn mọi người ≥ 2 nhà · `initial3` giữ 3 ô cùng chữ cái đầu · `own5` giữ ≥ 5 ô · `under500` tiền mặt dưới 500 · `over1500` tiền mặt trên 1 500.
 
-| Mẫu (`id` trong `content/xomla.json`) | Sự kiện | Điều kiện (biến thể) | Hệ quả | Loại |
-|---|---|---|---|---|
-| `si_dien` | buy | round100 / round50 | nộp quỹ 50 | xấu, tránh được |
-| `khao_lang` | build | oddRound / evenRound | trả mỗi người 20 | xấu, tránh được |
-| `toi_lua_tat_den` | land | shared | người dừng và người đứng đó mỗi người +30 | tốt, may rủi |
-| `dat_lanh_chim_dau` | start | poorest | mỗi người biếu 20 | tốt, kéo người thua |
-| `bao_phuong` | build | lead2 | nộp quỹ 50 | xấu, kìm người dẫn |
-| `trau_cham` | land | low4 / doubles | được đổ thêm | tốt, may rủi |
-| `phep_vua` | card | richest | mất 10% tiền mặt vào quỹ | xấu, kìm người dẫn |
-| `to_truong` | start | initial3 / own5 | mỗi người nộp 10 cho người đó | tốt, chủ động |
+Đã đo bằng `node tools/customs-freq.mjs` (bot 4 kiểu, 150 ván mỗi biến thể): mọi biến thể nằm trong 4–8 lần/ván. Bot chỉ xây ~1 lần/ván và qua Xuất phát ~4 lần/ván, nên không lệ nào gắn với `build`/`start` (hai sự kiện đó chỉ còn làm mồi trong danh sách đoán).
+
+| Mẫu (`id` trong `content/xomla.json`) | Sự kiện | Điều kiện (biến thể) | Lần/ván | Hệ quả | Loại |
+|---|---|---|---|---|---|
+| `si_dien` | buy | under500 | 4,4 | nộp quỹ 50 | xấu, tránh được |
+| `khao_lang` | land | over1500 | 6,4 | trả mỗi người 20 | xấu, tránh được (tiêu bớt tiền) |
+| `toi_lua_tat_den` | land | shared | 4,3 | người dừng và người đứng đó mỗi người +30 | tốt, may rủi |
+| `dat_lanh_chim_dau` | rent | belowAvg | 4,6 | mỗi người biếu 20 | tốt, kéo người thua |
+| `bao_phuong` | rent | evenRound | 4,3 | nộp quỹ 50 | xấu, may rủi |
+| `trau_cham` | land | low3 / high11 | 5,2 / 4,6 | được đổ thêm | tốt, may rủi |
+| `phep_vua` | buy | richest / own5 | 7,1 / 6,5 | mất 10% tiền mặt vào quỹ | xấu, kìm người dẫn |
+| `to_truong` | land | initial3 | 4,9 | mỗi người nộp 10 cho người đó | tốt, chủ động |
 
 - **Quỹ đình** `S.xl.fund`: tiền phạt lệ + tiền đoán sai.
-- **Trình làng** (action `{type:'claim', id, ev, cond}`, trong lượt mình, phase `act`, tối đa 1 lần/lượt): đúng → lệ vào hương ước (cả bàn thấy đủ), ẵm cả quỹ, +5 uy tín (`S.xl.claims[k]++`), thành chủ lệ (tiền phạt lệ đó về sau vào túi họ). Sai → nộp 50 vào quỹ, cả bàn chỉ thấy "sai".
+- **Trình làng** (action `{type:'claim', id, ev, cond}`, trong lượt mình, phase `roll` hoặc `end`, cần ≥ 50 tiền mặt, tối đa 1 lần/lượt): đúng → lệ vào hương ước (cả bàn thấy đủ), ẵm cả quỹ, +5 uy tín (`S.xl.claims[k]++`), thành chủ lệ (tiền phạt lệ đó về sau vào túi họ). Sai → nộp 50 vào quỹ, cả bàn chỉ thấy "sai".
 - **Sổ tay**: mỗi lần ứng nghiệm, engine ghi bối cảnh công khai vào `S.xl.notes[id]`: vòng, ai, ô, xúc xắc, tiền trước/sau, ai cùng ô. Giả thuyết người chơi đánh dấu chỉ lưu trên máy họ (localStorage).
 - **Sự kiện** gửi UI: `{type:'custom', id, seat, fx}`; `{type:'claim', seat, ok, id?}`.
-- `viewFor`: lệ chưa trình làng chỉ gửi `{id, name}` + notes, không gửi `ev/cond`. Lệ trong hương ước gửi đủ.
+- `viewFor`: lệ chưa trình làng chỉ gửi `{id, owner: null, known: false}` + notes, không gửi `ev/cond`. Lệ trong hương ước gửi đủ.
 
 ## 4. Việc
 
