@@ -1,5 +1,44 @@
 # Nhật ký agent Agy
 
+## 2026-12-04 · A18 (Kiểm màu 8 quận × 2 map cho 3 kiểu mù màu — chuẩn bị 0.10.0, chờ Claude duyệt)
+- Đã rebase `agy/assets` lên `dev` (`5f5d5d1`), chỉ đọc màu quận từ `src/core/maps/vietnam.js`, `src/core/maps/classic.js`, `design/themes/vietnam.css`, `design/themes/classic.css`, `src/style.css` (không sửa `src/`, `design/tokens.css` hay `tools/art/`).
+- **Phương pháp:** chạy script mô phỏng bằng `python -I` (Pillow + NumPy trong scratch) dùng ma trận **Machado, Oliveira & Fernandes (2009)** mức 100% trên không gian **Linear RGB** (IEC 61966-2-1) cho 3 kiểu `deuteranopia`, `protanopia`, `tritanopia`, và đo khoảng cách màu cặp theo **CIEDE2000** (đã tự kiểm khớp chuẩn Sharma et al. 2005).
+- **Ảnh kiểm đã xuất:**
+  - `assets/check/a18-colorblind-vietnam.png` (1140×772, 116,7 KB) — 4 hàng (Thường + 3 kiểu mù màu) × 8 ô quận + hàng dải 22 ô bàn cờ kèm hoa văn `.d1`–`.d8`.
+  - `assets/check/a18-colorblind-classic.png` (1140×772, 126,7 KB) — cùng cấu trúc cho Phố Giấy.
+- **Kết quả các cặp có `ΔE < 10` hiện tại:**
+  - **Map `vietnam` (Dải đất):**
+    - *Thường (1 cặp):* `d1` Hưng Yên (`#945228`) ↔ `d3` Cần Thơ (`#B84C10`) = **8,25**.
+    - *Deuteranopia (6 cặp, min 4,92):* `d2` Thanh Hóa ↔ `d4` Huế (**4,92**), `d4` Huế ↔ `d8` Hà Nội (**4,93**), `d1` Hưng Yên ↔ `d5` Hải Phòng (**5,20**), `d3` Cần Thơ ↔ `d5` Hải Phòng (**6,37**), `d1` Hưng Yên ↔ `d3` Cần Thơ (**7,58**), `d2` Thanh Hóa ↔ `d8` Hà Nội (**9,73**).
+    - *Protanopia (3 cặp, min 1,90):* `d4` Huế ↔ `d8` Hà Nội (**1,90**, gần như trùng màu), `d1` Hưng Yên ↔ `d3` Cần Thơ (**5,44**), `d1` Hưng Yên ↔ `d5` Hải Phòng (**8,61**).
+    - *Tritanopia (3 cặp, min 3,51):* `d3` Cần Thơ ↔ `d5` Hải Phòng (**3,51**), `d1` Hưng Yên ↔ `d3` Cần Thơ (**7,93**), `d2` Thanh Hóa ↔ `d7` TP. Hồ Chí Minh (**8,26**).
+  - **Map `classic` (Phố Giấy):**
+    - *Thường (1 cặp):* `d1` Ngõ Đất (`#945832`) ↔ `d4` Phố Nghề (`#B85210`) = **8,92**.
+    - *Deuteranopia (7 cặp, min 4,66):* `d1` Ngõ Đất ↔ `d5` Phố Cổ (**4,66**), `d4` Phố Nghề ↔ `d5` Phố Cổ (**4,89**), `d1` Ngõ Đất ↔ `d7` Vườn Xanh (**6,17**), `d1` Ngõ Đất ↔ `d4` Phố Nghề (**8,56**), `d2` Bến Sông ↔ `d8` Cảng Biển (**8,67**), `d3` Chợ Hoa ↔ `d7` Vườn Xanh (**9,47**), `d5` Phố Cổ ↔ `d7` Vườn Xanh (**9,56**).
+    - *Protanopia (4 cặp, min 4,80):* `d1` Ngõ Đất ↔ `d5` Phố Cổ (**4,80**), `d1` Ngõ Đất ↔ `d4` Phố Nghề (**7,21**), `d1` Ngõ Đất ↔ `d7` Vườn Xanh (**7,30**), `d4` Phố Nghề ↔ `d7` Vườn Xanh (**9,32**).
+    - *Tritanopia (6 cặp, min 4,47):* `d4` Phố Nghề ↔ `d5` Phố Cổ (**4,47**), `d3` Chợ Hoa ↔ `d4` Phố Nghề (**4,60**), `d3` Chợ Hoa ↔ `d5` Phố Cổ (**7,04**), `d1` Ngõ Đất ↔ `d4` Phố Nghề (**8,31**), `d1` Ngõ Đất ↔ `d3` Chợ Hoa (**8,92**), `d2` Bến Sông ↔ `d7` Vườn Xanh (**9,73**).
+- **Nhận xét & đề xuất màu thay (CHƯA áp dụng — giữ tông bảng A1, chờ Claude/người dùng quyết cho 0.10.0):**
+  - *Nguyên nhân gốc:* 7/8 quận hiện đều nằm gọn trong dải độ sáng trung bình tối (`L* ≈ 35–48`) để cùng dùng chữ `#FFFFFF`; khi mất 1 trục sắc độ, các quận cùng độ sáng sụp vào nhau. Hoa văn `.d1`–`.d8` trong `src/style.css` hỗ trợ phân biệt khá tốt trên dải ô lớn, nhưng ở chấm/nhãn màu trơn hoặc nhìn nhanh vẫn dễ lẫn.
+  - *Đề xuất giãn bậc sáng giữ đúng sắc độ A1* (2 đậm + 3 trung bình dùng `#FFFFFF`, 3 sáng dùng `var(--ink)` giống `--on-d6`; **0 cặp `ΔE < 10`** ở cả 4 chế độ thị giác và **100% đạt WCAG AA ≥ 5,15:1**):
+
+  | Quận | Dải đất (`vietnam`) hiện tại → đề xuất | Chữ / AA | Phố Giấy (`classic`) hiện tại → đề xuất | Chữ / AA |
+  |---|---|---|---|---|
+  | `d1` | Hưng Yên `#945228` → **`#522814`** | `#FFF` · 12,56:1 | Ngõ Đất `#945832` → **`#4E2614`** | `#FFF` · 13,03:1 |
+  | `d2` | Thanh Hóa `#1D73B2` → **`#54B4EB`** | `--ink` · 7,31:1 | Bến Sông `#1E74BA` → **`#54B4EB`** | `--ink` · 6,56:1 |
+  | `d3` | Cần Thơ `#B84C10` → **`#ED7E1A`** | `--ink` · 6,10:1 | Chợ Hoa `#BD3E6D` → **`#A62E82`** | `#FFF` · 6,30:1 |
+  | `d4` | Huế `#7F38AD` → **`#9E42C2`** | `#FFF` · 5,23:1 | Phố Nghề `#B85210` → **`#EC7C18`** | `--ink` · 5,38:1 |
+  | `d5` | Hải Phòng **`#C72E3E`** *(giữ nguyên)* | `#FFF` · 5,40:1 | Phố Cổ **`#C73236`** *(giữ nguyên)* | `#FFF` · 5,33:1 |
+  | `d6` | Đà Nẵng `#F0B016` → **`#F7D232`** | `--ink` · 11,42:1 | Đồi Nắng `#F0B41C` → **`#F7D436`** | `--ink` · 10,40:1 |
+  | `d7` | TP. Hồ Chí Minh **`#157B52`** *(giữ nguyên)* | `#FFF` · 5,27:1 | Vườn Xanh `#1B7D44` → **`#127D52`** | `#FFF` · 5,15:1 |
+  | `d8` | Hà Nội `#22509E` → **`#142C66`** | `#FFF` · 13,28:1 | Cảng Biển `#24579E` → **`#142C66`** | `#FFF` · 13,28:1 |
+
+  - *ΔE nhỏ nhất sau đề xuất:* **`vietnam`** = Thường `25,64` · Deuteranopia `12,37` · Protanopia `10,58` · Tritanopia `16,70` (0 cặp `< 10`); **`classic`** = Thường `25,09` · Deuteranopia `13,31` · Protanopia `10,51` · Tritanopia `12,48` (0 cặp `< 10`). Nếu áp dụng ở 0.10.0, cần thêm `--on-d2: var(--ink)` và `--on-d3` (`vietnam`) / `--on-d4` (`classic`) tương tự `--on-d6`.
+- Việc tiếp theo: chờ **Claude / người dùng** duyệt báo cáo A18 và chốt phương án màu cho 0.10.0. Đang vướng: không.
+
+| Kiểm màu mù màu · Dải đất (`vietnam`) | Kiểm màu mù màu · Phố Giấy (`classic`) |
+|---|---|
+| ![A18 kiểm màu mù màu Dải đất](../../assets/check/a18-colorblind-vietnam.png) | ![A18 kiểm màu mù màu Phố Giấy](../../assets/check/a18-colorblind-classic.png) |
+
 ## 2026-12-04 · A17 Phố Giấy phần 2/2 (3 nhân vật cuối: `be-den-long`, `co-vuon`, `hai-dang` — đủ 6/6 Phố Giấy, chờ Claude duyệt)
 - Đã rebase sạch `agy/assets` lên `dev` (`e923648`), sao lưu nguyên bản vẽ tay cũ của 3 nhân vật vào `assets/avatars/hand/classic/` (`be-den-long*`, `co-vuon*`, `hai-dang*`), rồi hoàn tất đúng quy trình A17 phần 1/2 (bảng màu A1 Phố Giấy, viền 1px `--ink` `#1B263B`, khớp đủ 25 khung trong `assets/avatars/classic/avatars.json`):
   - **Mô hình 3D & bản thô (`assets/avatars/lab/`):** dựng `*-mesh.glb` (A-pose), `*-rigged.glb` (16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`), chạy `python -I tools/art/glb_to_sprite.py ... --palette classic` xuất `be-den-long-3d.png`, `co-vuon-3d.png`, `hai-dang-3d.png`.
