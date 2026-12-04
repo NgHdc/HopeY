@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U10 · Thẻ nghiêng và nút nảy</title>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../themes/vietnam.css">
+  <link rel="stylesheet" href="../themes/juice.css">
+</head>
+<body data-map="vietnam">
+  <main class="juice-lab">
+    <header class="lab-heading">
+      <span class="eyebrow">DESIGN LAB / U10</span>
+      <h1>Chạm vào cuộc chơi</h1>
+      <p>Di chuột qua thẻ để nghiêng nhẹ. Bấm nút để xem nhịp nảy ngắn.</p>
+    </header>
+
+    <section class="lab-grid" aria-label="Thử hiệu ứng">
+      <article class="lab-block">
+        <div class="block-heading"><span>01 / THẺ ĐẤT</span><span>DI CHUỘT</span></div>
+        <div class="card-stage">
+          <div class="juice-tilt land-card" data-juice-tilt tabindex="0" aria-label="Thẻ đất Hồ Hoàn Kiếm">
+            <span class="card-kicker">DẢI ĐẤT · KHU PHỐ CỔ</span>
+            <div class="land-art" aria-hidden="true"><span>⌂</span></div>
+            <div class="card-body"><span class="card-number">01 / ĐẤT</span><h2>Hồ Hoàn Kiếm</h2><p>Góc phố bên hồ, nơi một vòng đi mới bắt đầu.</p></div>
+            <div class="card-foot"><span>GIÁ MUA</span><strong>60 ₫</strong></div>
+          </div>
+        </div>
+        <p class="block-note">Nghiêng tối đa 8° theo vị trí chuột; rời thẻ sẽ phẳng lại.</p>
+      </article>
+
+      <article class="lab-block">
+        <div class="block-heading"><span>02 / VẬN MỆNH</span><span>DI CHUỘT</span></div>
+        <div class="card-stage">
+          <div class="juice-tilt fate-card" data-juice-tilt tabindex="0" aria-label="Thẻ Vận mệnh Được mùa">
+            <span class="card-kicker">BỘ THẺ / VẬN MỆNH</span>
+            <div class="fate-symbol" aria-hidden="true">✦</div>
+            <div class="card-body"><span class="card-number">THẺ 07</span><h2>Được mùa!</h2><p>Nhận quà từ khu phố. Đi tiếp một ô.</p></div>
+            <div class="card-foot"><span>VẬN MAY</span><strong>+200 ₫</strong></div>
+          </div>
+        </div>
+        <p class="block-note">Hiệu ứng chỉ hoạt động với chuột hoặc bút có hover.</p>
+      </article>
+
+      <article class="lab-block button-block">
+        <div class="block-heading"><span>03 / NÚT NẢY</span><span>BẤM THỬ</span></div>
+        <div class="button-stage">
+          <button class="btn primary" type="button" data-juice-bounce>Lăn xúc xắc</button>
+          <button class="btn" type="button" data-juice-bounce>Mua đất</button>
+        </div>
+        <p class="block-note">Ấn co ngang, dãn dọc, rồi trở về nguyên dáng trong 170 ms.</p>
+      </article>
+    </section>
+    <footer>U10 · Lab độc lập, chưa ghép vào game</footer>
+  </main>
+  <script>
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const hover = matchMedia('(hover: hover) and (pointer: fine)');
+    const cards = document.querySelectorAll('[data-juice-tilt]');
+    function reset(card) {
+      card.style.removeProperty('--tilt-x');
+      card.style.removeProperty('--tilt-y');
+    }
+    cards.forEach(card => {
+      card.addEventListener('pointermove', event => {
+        if (reduced.matches || !hover.matches || event.pointerType === 'touch') return;
+        const rect = card.getBoundingClientRect();
+        const x = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1));
+        const y = Math.max(-1, Math.min(1, (event.clientY - rect.top) / rect.height * 2 - 1));
+        card.style.setProperty('--tilt-x', `${(-y * 8).toFixed(2)}deg`);
+        card.style.setProperty('--tilt-y', `${(x * 8).toFixed(2)}deg`);
+      });
+      card.addEventListener('pointerleave', () => reset(card));
+    });
+    reduced.addEventListener('change', () => cards.forEach(reset));
+    hover.addEventListener('change', () => cards.forEach(reset));
+    document.querySelectorAll('[data-juice-bounce]').forEach(button => {
+      button.addEventListener('click', () => {
+        if (reduced.matches) return;
+        button.classList.remove('juice-bounce');
+        void button.offsetWidth;
+        button.classList.add('juice-bounce');
+      });
+      button.addEventListener('animationend', () => button.classList.remove('juice-bounce'));
+    });
+  </script>
+</body>
+</html>
