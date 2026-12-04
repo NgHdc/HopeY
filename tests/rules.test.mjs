@@ -1,9 +1,9 @@
 // Test luật chơi: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, rentFor, canManage, setOnline } from '../src/core/rules.js';
+import { createGame, applyAction, rentFor, canManage, setOnline, netWorth } from '../src/core/rules.js';
 import { START_MONEY, SALARY, JAIL, BAIL } from '../src/core/board.js';
-import { MAPS } from '../src/core/maps/index.js';
+import { MAPS, mapOf } from '../src/core/maps/index.js';
 
 const TILES = MAPS.classic.tiles;
 import { migrate, SCHEMA_VERSION } from '../src/core/version.js';
@@ -115,6 +115,28 @@ test('xây nhà đều trong quận, không thế chấp khi còn nhà', () => {
   assert.equal(applyAction(S, 0, { type: 'sell', i: 3 }).ok, false, 'phải bán ô nhiều nhà hơn trước');
   S = go(S, { type: 'sell', i: 1 });
   assert.equal(S.houses[1], 1);
+});
+
+test('cải tạo nhà: cần ít nhất 1 nhà, mỗi ô một lần, thuê ×1,5, mất khi bán hết nhà', () => {
+  let S = own(own(game(), 1), 3);
+  assert.ok(!canManage(S, 'renovate', 1), 'đất trống chưa cải tạo được');
+  S = go(S, { type: 'build', i: 1 });
+  const before = rentFor(S, 1), m = S.players[0].money;
+  const r = applyAction(S, 0, { type: 'renovate', i: 1 });
+  assert.ok(r.ok); S = r.state;
+  assert.ok(r.events.some(e => e.type === 'renovate' && e.i === 1));
+  assert.equal(S.players[0].money, m - mapOf(S).districts[mapOf(S).tiles[1].d].house);
+  assert.equal(rentFor(S, 1), Math.round(before * 1.5 / 10) * 10);
+  assert.ok(!canManage(S, 'renovate', 1), 'chỉ một lần');
+  assert.ok(netWorth(S, 0) > 0);
+  S = go(S, { type: 'sell', i: 1 });
+  assert.ok(!S.reno[1], 'bán hết nhà thì mất cải tạo');
+});
+
+test('xây nhà phát sự kiện build (cho hoạt ảnh)', () => {
+  const S = own(own(game(), 1), 3);
+  const r = applyAction(S, 0, { type: 'build', i: 1 });
+  assert.deepEqual(r.events.find(e => e.type === 'build'), { type: 'build', i: 1, seat: 0, level: 1 });
 });
 
 test('chưa có cả quận thì không xây được', () => {

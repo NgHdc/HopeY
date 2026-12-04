@@ -26,3 +26,8 @@ Mọi file PNG trong `assets/ui/` và `assets/ui/icons/` đều do dự án tự
 - **Công cụ:** Python 3 + Pillow (vẽ từng pixel ở kích thước gốc 32×32, không khử răng cưa, nền trong suốt, xuất PNG tối ưu, mọi file 276–558 B).
 - **Bảng màu:** Lấy từ `design/themes/palettes.md` (A1), mỗi vật thể 3 sắc độ sáng–giữa–tối thống nhất hướng sáng trên trái, viền ngoài 1px `--ink`.
 - **Phạm vi:** Ghi đè giữ nguyên tên file cũ cho 13 icon trong `assets/ui/icons/` (`start`, `jail`, `go-jail`, `park`, `station`, `util-power`, `util-water`, `tax`, `card-v`, `card-q`, `card-h`, `house`, `hotel`) và ảnh so sánh trước/sau `assets/ui/check/a11-icons-before-after.png`.
+
+## A14 · Sprite công trường & cải tạo (2026-12-02)
+- **Công cụ:** Python 3 + Pillow (vẽ từng pixel ở kích thước gốc, không khử răng cưa, nền trong suốt, xuất PNG tối ưu, mọi file `390 B – 2,16 KB < 8 KB`).
+- **Bảng màu:** Giữ nguyên bảng màu A1/A10 (`design/themes/palettes.md`), hướng sáng trên trái, viền ngoài 1px `--ink`.
+- **Phạm vi:** 7 dải hoạt ảnh trong `assets/ui/fx/build/` (`scaffold.png` 128×48, `hammer.png` 64×16, `sparks.png` 64×16, `dust-big.png` 288×24, `paint.png` 120×24, `shine.png` 64×16, `crane.png` 288×64), cập nhật `assets/ui/fx/README.md` và ảnh kiểm tra `assets/ui/fx/check/a14-build-fx.png` (×4) & `a14-houses-renovated.png`.

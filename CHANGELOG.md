@@ -3,7 +3,31 @@
 Mọi thay đổi đáng kể được ghi ở đây. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 Quy trình phát hành và rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
 
-## [Chưa phát hành]
+## [0.9.0] — 2026-12-04 · Xóm lạ
+
+Engine và ghép: Claude (X3–X5, K3, T1). Lab hội làng, sương, mặt đất liền khối: Codex (U12–U14b). Art hội làng, huy hiệu, danh hiệu, công trường, mặt đất, nhân vật 3D: Agy (A12–A17, G10).
+
+### Thêm
+- **Chế độ Xóm lạ chơi được trọn ván, online và trên một máy.** Chủ phòng chọn "Cổ điển / Xóm lạ" ngay trong sảnh, khách thấy chế độ đã chọn. Bàn xáo và phủ sương, 12 vòng, thắng bằng uy tín.
+- **Hội làng:** dừng ở ô hội làng thì cả xóm cùng chơi một trò, mỗi người chọn kín rồi lật cùng lúc:
+  - **Đấu giá kín:** bỏ phong bì cho một mảnh đất chưa có chủ.
+  - **Bầu cua:** đặt một cửa, lắc 3 hột. Mức cược tối đa tính theo uy tín, người đang thua được cược lớn hơn.
+  - **Đoán giá chợ:** ghi kín một số 0–100, ai gần 2/3 trung bình cả bàn nhất thì thắng.
+  - Online: máy khách không thấy lựa chọn của người khác trước khi lật. Hết 30 giây chưa chọn thì lấy lựa chọn mặc định.
+  - Một máy: màn che "Đưa máy cho …" giữa các lượt chọn.
+- **Giao diện Xóm lạ trên bàn 3D:**
+  - Ô chưa mở có mây pixel; mở ô thì mây tan rồi nhà mọc lên.
+  - Cửa sổ hội làng có phong bì, chiếu bầu cua, món chợ và cái cân. Lật xong có cửa sổ kết quả kèm lời bình.
+  - Uy tín hiện cạnh số tiền của từng người, vòng 12 có banner "Vòng cuối".
+  - Màn kết thúc có danh hiệu cả xóm đặt cho từng người: Địa chủ, Thám tử, Liều ăn nhiều, Kẻ gài bẫy.
+- **Cải tạo nhà:** tiền thuê tăng thêm, có hoạt ảnh công trường (giàn giáo, cần cẩu, chổi sơn).
+
+### Đổi
+- **Bàn cờ kiểu sa bàn:** mặt đất liền khối vẽ bằng sprite, nhà to khoảng gấp đôi người, nhìn xuyên được khối nhà đang che quân. Camera chỉ lại gần khi cần chọn ở ô, không bám theo từng bước.
+- **12 nhân vật của cả hai map vẽ lại** từ mô hình 3D, cử động mượt hơn. Quân cờ nhún, dãn và nảy khi đi.
+- **Màn mở đầu kiểu game:** bản đồ nghiêng phủ nền, nút lớn.
+- **Cân bằng Xóm lạ** theo cân bằng Nash (`tools/balance.mjs`): 3 ô khai hoang = 1 uy tín (trước là 5). Giả lập 1 000 ván: không lối chơi nào thắng quá 40%.
+- `PROTOCOL_VERSION` lên 6: máy bản cũ không vào chung phòng với bản này.
 
 ## [0.8.0] — 2026-12-02 · Bàn cờ 3D
 

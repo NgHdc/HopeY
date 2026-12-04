@@ -94,3 +94,57 @@ body[data-map="classic"] .pl.cur { border-image-source: url("../assets/ui/fx/fra
   .fx-pop.big { font-size: 30px; }
   .fx-stamp img { width: auto; height: 32px; }
 }
+
+
+/* ===== công trường: xây nhà, cải tạo (fx.build / fx.renovate) ===== */
+.fx-build { position: fixed; z-index: 62; pointer-events: none; line-height: 0; transform: translate(-50%, -100%); }
+.fx-build img { display: block; image-rendering: pixelated; transform-origin: 50% 100%; filter: drop-shadow(2px 3px 0 rgba(31, 26, 46, .45));
+  animation: fx-build-drop .62s cubic-bezier(.5, 0, .9, .4) both, fx-build-settle .5s .62s both, fx-fade .3s 1s both; }
+.fx-build b { position: absolute; right: -10px; top: -6px; font: 18px/1 var(--font-pixel, "VT323", monospace); color: #fff; background: var(--accent, #C93420);
+  border: 2px solid var(--ink, #1F1A2E); padding: 1px 5px; animation: fx-pop-in .25s .55s steps(3) both, fx-fade .3s 1s both; }
+/* rơi xuống: dãn dài khi rơi, chạm đất bẹp ra */
+@keyframes fx-build-drop {
+  0% { transform: translateY(-140px) scale(.8, 1.25); opacity: 0; }
+  15% { opacity: 1; }
+  85% { transform: translateY(0) scale(.85, 1.2); }
+  100% { transform: translateY(0) scale(1.3, .7); }
+}
+@keyframes fx-build-settle { 0% { transform: scale(1.3, .7); } 40% { transform: scale(.9, 1.12); } 70% { transform: scale(1.05, .96); } 100% { transform: none; } }
+@keyframes fx-pop-in { from { transform: scale(0); } to { transform: none; } }
+@keyframes fx-fade { to { opacity: 0; } }
+/* ô rung nhẹ khi nhà chạm đất */
+.tile.fx-thud { animation: fx-thud .28s steps(4); }
+@keyframes fx-thud { 0%, 100% { translate: 0 0; } 25% { translate: 0 3px; } 50% { translate: 0 -1px; } 75% { translate: 0 1px; } }
+/* bụi tung sang hai bên (sprite A10 dust 4 khung) */
+.fx-dust { position: fixed; z-index: 61; pointer-events: none; width: 48px; height: 24px; margin: -22px 0 0 -24px;
+  background: url("../assets/ui/fx/dust.png") 0 0 / 400% 100% no-repeat; image-rendering: pixelated;
+  animation: fx-dust-play .5s steps(4) both, fx-dust-fly .6s ease-out both; }
+@keyframes fx-dust-play { from { background-position-x: 0%; } to { background-position-x: 133%; } }
+@keyframes fx-dust-fly { from { transform: translateX(0) scaleX(var(--dir)); opacity: 1; } to { transform: translateX(calc(var(--dir) * 38px)) scaleX(var(--dir)); opacity: 0; } }
+/* lấp lánh (sprite A10 sparkle 4 khung) */
+.fx-spark { position: fixed; z-index: 63; pointer-events: none; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  background: url("../assets/ui/fx/sparkle.png") 0 0 / 400% 100% no-repeat; image-rendering: pixelated;
+  animation: fx-spark-play .4s steps(4) 2, fx-spark-fly .8s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes fx-spark-play { from { background-position-x: 0%; } to { background-position-x: 133%; } }
+@keyframes fx-spark-fly { from { transform: translate(0, 0) scale(.5); opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.2); opacity: 0; } }
+/* cải tạo: vệt sáng quét chéo qua ô */
+.tile.fx-reno { overflow: hidden; }
+.tile.fx-reno::after { content: ""; position: absolute; inset: -20%; z-index: 5; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .85) 45%, rgba(255, 230, 140, .7) 52%, transparent 62%);
+  animation: fx-reno-sweep .7s steps(8) both; }
+@keyframes fx-reno-sweep { from { transform: translateX(-90%); } to { transform: translateX(90%); } }
+.fx-new { position: fixed; z-index: 64; pointer-events: none; transform: translate(-50%, -50%);
+  font: 20px/1 var(--font-pixel, "VT323", monospace); color: var(--ink, #1F1A2E); background: #FFD94A; border: 3px solid var(--ink, #1F1A2E);
+  padding: 2px 8px 3px; box-shadow: 3px 3px 0 var(--ink, #1F1A2E); animation: fx-new 1.3s both; }
+@keyframes fx-new {
+  0% { transform: translate(-50%, -20%) scale(.2, .2); opacity: 0; }
+  20% { transform: translate(-50%, -70%) scale(1.25, .8); opacity: 1; }
+  35% { transform: translate(-50%, -60%) scale(.9, 1.1); }
+  50%, 80% { transform: translate(-50%, -60%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -90%) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .fx-build, .fx-dust, .fx-spark, .fx-new, .tile.fx-reno::after, .tile.fx-thud { animation: none !important; } }
+
+/* sprite công trường A14 (fx.js sprite()) */
+.fx-sp { position: fixed; z-index: 62; pointer-events: none; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) { .fx-sp { display: none; } }

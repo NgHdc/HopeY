@@ -61,6 +61,23 @@ export function createFx() {
     coin(a, t) { tone(a, t, 988, 988, 0.06, 0.06); tone(a, t + 0.06, 1319, 1319, 0.22, 0.06); },
     lose(a, t) { tone(a, t, 392, 196, 0.25, 0.05, 'triangle'); },
     flip(a, t) { const s = noise(a, 0.06), f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; s.connect(f); f.connect(env(a, t, 0.08, 0.06)); s.start(t); },
+    // xây nhà: 3 nhát búa gỗ rồi một tiếng "đặt" trầm
+    build(a, t) {
+      for (let i = 0; i < 3; i++) {
+        const s = noise(a, 0.04), f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + i * 120; f.Q.value = 4;
+        s.connect(f); f.connect(env(a, t + i * 0.13, 0.35, 0.05)); s.start(t + i * 0.13);
+        tone(a, t + i * 0.13, 420 + i * 40, 300, 0.05, 0.05);
+      }
+      tone(a, t + 0.45, 196, 147, 0.14, 0.12, 'triangle');
+    },
+    // lên phố / khách sạn: thêm hợp âm vui
+    grand(a, t) { [523, 659, 784, 1047].forEach((f, i) => tone(a, t + 0.55 + i * 0.08, f, f, 0.14, 0.05)); },
+    // cải tạo: chổi quét + chuỗi lấp lánh đi lên
+    renovate(a, t) {
+      const s = noise(a, 0.35), f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.setValueAtTime(1200, t); f.frequency.linearRampToValueAtTime(5000, t + 0.35);
+      s.connect(f); f.connect(env(a, t, 0.06, 0.35)); s.start(t);
+      [1047, 1319, 1568, 2093, 2637].forEach((fr, i) => tone(a, t + 0.3 + i * 0.06, fr, fr, 0.09, 0.035));
+    },
   };
   function play(name) {
     const a = audio();
@@ -174,6 +191,79 @@ export function createFx() {
     setTimeout(() => play('stamp'), reduce() ? 0 : 140);
     setTimeout(() => s.remove(), 1600);
   }
+  // ================= CÔNG TRƯỜNG: XÂY NHÀ, CẢI TẠO =================
+  // Áp nguyên tắc hoạt hình (ref "Animation Basic 2"): nhanh-chậm, có chuẩn bị, chi tiết phụ (bụi, lấp lánh),
+  // cường điệu (nhà rơi xuống dãn dài, chạm đất bẹp ra rồi nảy). Vẽ ở lớp cố định trên tâm ô (ô đã chiếu 3D).
+  function tileCenter(i) {
+    const t = document.querySelector(`.board [data-tile="${i}"]`);
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    return { el: t, x: r.left + r.width / 2, y: r.top + r.height * 0.62, w: r.width };
+  }
+  function spawn(cls, x, y, html = '', ms = 1200) {
+    const e = document.createElement('div');
+    e.className = cls; e.setAttribute('aria-hidden', 'true');
+    e.style.left = `${x}px`; e.style.top = `${y}px`;
+    e.innerHTML = html;
+    document.body.append(e);
+    setTimeout(() => e.remove(), ms);
+    return e;
+  }
+  // Sprite công trường A14 (assets/ui/fx/build/): [file, rộng, cao, số khung, fps]
+  const BUILD = {
+    scaffold: ['scaffold', 32, 48, 4, 8], hammer: ['hammer', 16, 16, 4, 12], sparks: ['sparks', 16, 16, 4, 14],
+    dust: ['dust-big', 48, 24, 6, 12], paint: ['paint', 24, 24, 5, 12], shine: ['shine', 16, 16, 4, 10], crane: ['crane', 48, 64, 6, 8],
+  };
+  /**
+   * Phát một sprite A14 tại (x, y) = đáy giữa, phóng ×k (số nguyên cho nét pixel).
+   * loops: số vòng; hold: giữ khung cuối thêm bao lâu (ms) trước khi mờ đi.
+   */
+  function sprite(id, x, y, k, { loops = 1, hold = 120, delay = 0, flip = false } = {}) {
+    const [file, w, h, n, fps] = BUILD[id], W = w * k, H = h * k, dur = (n / fps) * 1000;
+    const e = spawn('fx-sp', x - W / 2, y - H, '', delay + dur * loops + hold + 260);
+    Object.assign(e.style, { width: `${W}px`, height: `${H}px`, backgroundImage: `url("../assets/ui/fx/build/${file}.png")`, backgroundSize: `${W * n}px ${H}px`, opacity: '0' });
+    if (flip) e.style.transform = 'scaleX(-1)';
+    e.animate([{ opacity: 1 }, { opacity: 1 }], { duration: dur * loops + hold, delay, fill: 'forwards' });
+    e.animate([{ backgroundPositionX: '0px' }, { backgroundPositionX: `${-W * n}px` }], { duration: dur, delay, iterations: loops, easing: `steps(${n})`, fill: 'forwards' })
+      .finished.then(() => { e.style.backgroundPositionX = `${-W * (n - 1)}px`; e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: hold, fill: 'forwards' }); }).catch(() => {});
+    return e;
+  }
+  /**
+   * Xây nhà (A14): giàn giáo dựng lên, búa gõ tóe lửa, nhà rơi xuống dãn/bẹp, bụi lớn tung.
+   * Lên phố / khách sạn: cần cẩu thả khối xuống, lấp lánh, rung nhẹ.
+   */
+  function build(i, level) {
+    play('build');
+    const c = tileCenter(i);
+    if (!c || reduce()) return;
+    const k = Math.max(1, Math.round(c.w / 34)), grand = level >= 5;
+    if (grand) {
+      sprite('crane', c.x + 6 * k, c.y, k + 1, { hold: 200 });
+      setTimeout(() => { sprite('dust', c.x, c.y + 4, k); play('grand'); shake(); for (let j = 0; j < 5; j++) sprite('shine', c.x + (Math.random() - 0.5) * c.w, c.y - Math.random() * c.w, k, { delay: j * 70 }); }, 760);
+      return;
+    }
+    sprite('scaffold', c.x, c.y, k, { hold: 260 });
+    sprite('hammer', c.x + 12 * k, c.y - 26 * k, k, { loops: 2, delay: 120, hold: 0, flip: true });
+    sprite('sparks', c.x + 4 * k, c.y - 22 * k, k, { loops: 2, delay: 180, hold: 0 });
+    const kk = Math.max(2, Math.round(c.w / 24));
+    setTimeout(() => {
+      spawn('fx-build', c.x, c.y, `<img src="../assets/ui/icons/house.png" width="${32 * kk}" height="${32 * kk}" alt=""><b>${level}</b>`, 1300);
+      setTimeout(() => { c.el.classList.add('fx-thud'); setTimeout(() => c.el.classList.remove('fx-thud'), 300); sprite('dust', c.x, c.y + 4, k); }, 420);
+    }, 520);
+  }
+  /** Cải tạo (A14): chổi sơn quét qua ô, vệt sáng, lấp lánh, biển "MỚI"; khối nhà đổi sang bản đã cải tạo. */
+  function renovate(i) {
+    play('renovate');
+    const c = tileCenter(i);
+    if (!c || reduce()) return;
+    const k = Math.max(1, Math.round(c.w / 30));
+    const brush = sprite('paint', c.x - c.w * 0.35, c.y - 6 * k, k, { loops: 2, hold: 0 });
+    brush.animate([{ translate: '0 0' }, { translate: `${c.w * 0.7}px 0` }], { duration: 840, easing: 'steps(6)', fill: 'forwards' });
+    c.el.classList.add('fx-reno'); setTimeout(() => c.el.classList.remove('fx-reno'), 900);
+    for (let j = 0; j < 6; j++) sprite('shine', c.x + (Math.random() - 0.5) * c.w * 1.1, c.y - Math.random() * c.w * 0.9, k, { delay: 300 + j * 80, hold: 0 });
+    spawn('fx-new', c.x, c.y - c.w * 0.55, 'MỚI', 1400);
+  }
+
   function gold(seat) { goldUntil = Date.now() + 1500; play('coin'); coins(moneyEl(seat)); if (reduce()) paintBg(); }
 
   // ================= XÚC XẮC LĂN =================
@@ -261,6 +351,6 @@ export function createFx() {
   return {
     get sound() { return soundOn; },
     setSound(v) { soundOn = !!v; put(SOUND_KEY, soundOn ? 'on' : 'off'); if (soundOn) audio(); },
-    roll, money, stamp, pop, shake, gold, armCard, after, play,
+    roll, money, stamp, pop, shake, gold, armCard, after, play, build, renovate,
   };
 }

@@ -90,3 +90,32 @@
 - Hàng tiền gọn trong 390px; khi bật thẻ, camera đưa ô đang xem lên vùng trống. Đặt `go` làm bố cục mặc định, giữ nút “Bố cục cũ”.
 - Ảnh: `design/lab/check/l1-wide.png`, `l1-mobile.png`; `npm test` (101) và render (9) xanh. E2E phần chơi thử qua, nhưng bản đầy đủ dừng khi tải thêm trang online (cả khi ép layout classic); nghi trang PeerJS ngoài mạng chặn khởi động.
 - Tiếp theo: Claude duyệt ảnh và kiểm tra lại E2E khi CDN ổn định; không vướng phần code L1.
+## 2026-12-02 · U12
+- Thêm `design/lab/festival.html`, `festival.js`, `festival.css`: ba cửa sổ hội làng trên bàn go, trạng thái nộp kín, đếm ngược 30 giây và lật kết quả.
+- Hàm thuần `festivalHtml(secret, me, ctx)` nhận cấu trúc `S.fest` hiện hành, chỉ hiện danh sách người đã chọn; không đọc `picks` kín.
+- Dùng ảnh A9 đang có; ảnh mới A12 có thể thế vào khi Claude merge. Tiếp theo: U13; không vướng phần code.
+- Ảnh kiểm tra 12 trạng thái ở `design/lab/check/u12-*.png` (1440 và 390, trước/sau lật cho mỗi trò); `npm.cmd test` và render xanh.
+
+## 2026-12-02 · U13
+- Thêm ogHtml(tile) trong src/render/objects.js và CSS mây theo cạnh bàn; HTML chỉ có số ô, không chứa tên, giá hoặc quận.
+- Lab design/lab/board3d.html có nút mở ô ngẫu nhiên: mây tan 360 ms rồi vật thể 3D mọc; giảm chuyển động thì bỏ hoạt ảnh.
+- Test bảo mật nội dung sương trong 	ests/render/objects.test.mjs; ảnh 1440/390 trước/sau ở design/lab/check/u13-*.png.
+- Tiếp theo: Claude ghép API vào giao diện thật; không vướng phần Codex.
+
+## 2026-12-02 · U14
+- Thêm `src/render/ground.js`: canvas nửa độ phân giải vẽ 40 phiến liền vành, dither biên, lối đi, mặt đất theo loại ô; ô sương chỉ vẽ đất trung tính.
+- Sửa `src/go.css` và đúng nhánh `tileHtml` khi `ctx.layout === 'go'` trong `src/ui/view.js`: ô trong suốt, bảng tên nhỏ, hàng rào quận, cờ chủ và ô chọn nổi.
+- Lab `design/lab/board-slab.html` thử hai map và Xóm lạ; `tests/render/ground.test.mjs` kiểm tra loại đất và sương. `npm test` 112/112, render 14/14 xanh.
+- Ảnh lab `design/lab/check/u14-*.png` cho hai map và trạng thái sương ở 1440/390; `tools/art/capture_u14.mjs` chờ canvas vẽ rồi chụp, đo 59–61 FPS. Tiếp theo Claude duyệt hình và ghép sprite A16 khi có.
+
+## 2026-12-02 · U14b
+- Dùng manifest A16 và sprite đất, chuyển tiếp, lối đi, mặt phiến trong src/render/ground.js; ảnh lỗi trở về nét vẽ cũ.
+- Trả bản đồ giấy vào giữa bàn go qua src/go.css; cập nhật lab design/lab/board-slab.html và test render.
+- Sáu ảnh design/lab/check/u14b-*.png ở 1440/390: Dải đất, Phố Giấy, Xóm lạ; FPS 58–60. npm.cmd test 112/112, render 15/15 xanh.
+- Tiếp theo: Claude duyệt và merge; không vướng.
+
+## 2026-12-04 · U10 phần còn lại
+- Tạo `design/lab/juice.html` và `design/themes/juice.css`: thẻ đất/Vận mệnh nghiêng tối đa 8° theo chuột, nút `.btn` nảy 170 ms.
+- Cảm ứng không nghiêng; `prefers-reduced-motion` tắt cả nghiêng và nảy. Không sửa file `src/`.
+- Ảnh kiểm `design/lab/check/u10-1440.png`, `u10-390.png`; thử tương tác Chrome, `npm test` 113/113 và render 15/15 xanh.
+- Tiếp theo: Claude duyệt lab và ghép khi phù hợp; không vướng.

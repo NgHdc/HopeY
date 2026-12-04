@@ -43,12 +43,13 @@ async function openPage(url, width = 1440, height = 900) {
     return r.result.result.value;
   };
   const shot = async name => { if (!SHOTS) return; const r = await send('Page.captureScreenshot', { format: 'png' }, sessionId); writeFileSync(join(SHOTS, name), Buffer.from(r.result.data, 'base64')); };
-  const ready = async () => { for (let i = 0; i < 50; i++) { try { if (await ev('!!window.__phogiay')) return; } catch { /* đang tải */ } await sleep(200); } throw new Error('trang không tải được: ' + url); };
+  const ready = async () => { for (let i = 0; i < 125; i++) { try { if (await ev('!!window.__phogiay')) return; } catch { /* đang tải */ } await sleep(200); } throw new Error('trang không tải được: ' + url); };
   await ready();
   return { ev, shot };
 }
 async function until(f, ms = 25000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await f()) return true; } catch { /* thử lại */ } await sleep(300); } return false; }
 
+const toFest = kind => `(() => { const S = __phogiay.app.truth, o = +Object.keys(S.xl.fests).find(i => S.xl.fests[i] === '${kind}'); __phogiay.act({ type: 'debug', op: 'goto', i: S.layout.indexOf(o) }); return true; })()`;
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++; };
 
@@ -61,7 +62,7 @@ try {
   await until(() => L.ev(`!__phogiay.app.animating && __phogiay.app.truth.phase === 'buy'`), 5000);
   check(await L.ev(`__phogiay.app.truth.players[0].pos === 3`), 'ván thử: đặt xúc xắc 1+2 → ô 3');
   // lớp quân (src/ui/pieces.js): quân đứng trong đúng ô, và #root không bị vẽ lại ở mỗi bước đi
-  const inTile = `(() => { const t = document.querySelector('.board [data-tile="' + __phogiay.app.S.players[0].pos + '"]').getBoundingClientRect(); const e = document.querySelector('.pieces-layer .pc[data-seat="0"]').getBoundingClientRect(); const x = e.left + e.width / 2, y = e.top + e.height / 2; return x > t.left && x < t.right && y > t.top && y < t.bottom; })()`;
+  const inTile = `(() => { const t = document.querySelector('.board [data-tile="' + __phogiay.app.S.players[0].pos + '"]').getBoundingClientRect(); const e = document.querySelector('.pieces-layer .pc[data-seat="0"]').getBoundingClientRect(); const x = e.left + e.width / 2, y = e.bottom - 3; /* chân quân (bố cục 3D: nhân vật đứng nổi trên ô) */ return x > t.left && x < t.right && y > t.top && y < t.bottom; })()`;
   check(await L.ev(inTile), 'lớp quân: quân nằm trong ô 3');
   await L.ev(`window.__rr = 0; new MutationObserver(l => { window.__rr += l.length; }).observe(document.getElementById('root'), { childList: true })`);
   await L.ev(`document.querySelector('[data-act=skip]').click()`); await sleep(150);
@@ -122,6 +123,59 @@ try {
   const M = await openPage(BASE + '?local=4&dev', 390, 844);
   check(await until(() => M.ev(`__phogiay.app.screen === 'game'`), 5000), 'điện thoại: vào bàn cờ');
   await M.shot('mobile-game.png');
+  // T1: bố cục 3D + hiệu ứng (điện thoại: khung nhìn đổi theo người tới lượt)
+  const camT = `getComputedStyle(document.querySelector('.go-stage .cam')).transform`;
+  await M.ev(`document.getElementById('dv1').value='1'; document.getElementById('dv2').value='2'; document.querySelector('[data-act=dev-roll]').click()`);
+  await until(() => M.ev(`!__phogiay.app.animating && __phogiay.app.truth.phase === 'buy'`), 5000);
+  const cam0 = await M.ev(camT);
+  await M.ev(`document.querySelector('[data-act=skip]').click()`); await sleep(150);
+  await M.ev(`document.querySelector('[data-act=end]').click()`);
+  await until(() => M.ev(`__phogiay.app.truth.turn === 1 && !__phogiay.app.animating`), 5000);
+  check(await until(async () => (await M.ev(camT)) !== cam0, 3000), 'T1 điện thoại: khung nhìn đổi khi tới lượt người khác');
+  const T = await openPage(BASE + '?local=2&dev');
+  check(await T.ev(`!!document.querySelector('.game.go .board-3d')`), 'T1: bố cục 3D là mặc định');
+  await T.ev(`document.querySelector('.go-menu').click()`);
+  check(await until(() => T.ev(`!!document.querySelector('.go-drawer.open')`), 2000), 'T1: mở ngăn kéo');
+  await T.ev(`document.querySelector('.go-menu').click()`);
+  check(await until(() => T.ev(`!document.querySelector('.go-drawer.open')`), 2000), 'T1: đóng ngăn kéo');
+  await T.ev(`document.getElementById('dv1').value='1'; document.getElementById('dv2').value='2'; document.querySelector('[data-act=dev-roll]').click()`);
+  await until(() => T.ev(`!__phogiay.app.animating && __phogiay.app.truth.phase === 'buy'`), 5000);
+  await T.ev(`document.querySelector('[data-act=buy]').click()`);
+  check(await until(() => T.ev(`!!document.querySelector('.fx-stamp img[src*="stamp-bought"]')`), 3000), 'T1: con dấu "ĐÃ MUA" hiện khi mua đất');
+  // xây nhà: nhận đủ quận của ô 3 (công cụ dev) rồi xây → khối 3D có ở ô vừa xây
+  await until(() => T.ev('!__phogiay.app.animating'), 3000);
+  const d = await T.ev(`document.querySelector('.board [data-tile="3"]').dataset.d`);
+  await T.ev(`[...document.querySelectorAll('.board [data-d="${d}"]')].map(e => +e.dataset.tile).forEach(i => __phogiay.act({ type: 'debug', op: 'own', i })); true`);
+  await T.ev(`__phogiay.act({ type: 'build', i: 3 }); true`);
+  check(await until(() => T.ev(`__phogiay.app.truth.houses[3] === 1 && !!document.querySelector('.fx-build')`), 3000), 'T1: hiệu ứng xây nhà');
+  check(await until(() => T.ev(`!!document.querySelector('.tile-obj[data-tile="3"] .obj3d')`), 5000), 'T1: khối 3D có ở ô vừa xây');
+  await T.ev(`document.querySelector('[data-act=end]').click()`);
+  await until(() => T.ev(`__phogiay.app.truth.phase === 'roll' && !__phogiay.app.animating`), 5000);
+  await T.ev(`document.getElementById('dvc').value = 'v:4'; document.querySelector('[data-act=dev-card]').click()`);
+  check(await until(() => T.ev(`!!document.querySelector('.go-pop .card')`), 3000), 'T1: rút thẻ thì thẻ bật lên');
+  await T.shot('t1-go.png');
+  // X5: Xóm lạ một máy, lựa chọn kín → màn che chuyền máy giữa từng người
+  const X = await openPage(BASE + '?local=3&dev&xomla');
+  check(await until(() => X.ev(`__phogiay.app.screen === 'game' && !!__phogiay.app.truth.xl`), 5000), 'X5 một máy: vào ván Xóm lạ');
+  check(await until(() => X.ev(`document.querySelectorAll('.obj-fog').length >= 30`), 8000), 'K3: ô sương có mây pixel trên bàn 3D');
+  await X.ev(toFest('market'));
+  check(await until(() => X.ev(`__phogiay.app.truth.phase === 'secret' && !!document.querySelector('.curtain')`), 6000), 'X5 một máy: tới hội làng thì che màn');
+  check(await X.ev(`!document.querySelector('.dock.fest #fv') && /Đưa máy cho/.test(document.querySelector('.curtain').textContent)`), 'X5 một máy: màn che giấu ô chọn, ghi tên người cầm máy');
+  await X.shot('xomla-curtain.png');
+  for (let k = 0; k < 3; k++) {
+    const who = await X.ev(`__phogiay.app.truth.players[__phogiay.app.truth.fest.seats.find(s => !__phogiay.app.truth.fest.picked.includes(s))].name`);
+    check(await until(() => X.ev(`(document.querySelector('.curtain h2')?.textContent || '').includes(${JSON.stringify(who)})`), 3000), `X5 một máy: màn che gọi ${who}`);
+    await X.ev(`document.getElementById('handoff').click()`);
+    check(await until(() => X.ev(`!document.querySelector('.curtain') && !!document.querySelector('.dock.fest #fv')`), 3000), `X5 một máy: ${who} xác nhận thì thấy ô chọn`);
+    await until(() => X.ev(`!__phogiay.app.animating && !document.querySelector('.dock.fest [data-act=pick]').disabled`), 5000);
+    await X.ev(`document.getElementById('fv').value = '${20 + k * 20}'; document.querySelector('.dock.fest [data-act=pick]').click()`);
+    await sleep(200);
+  }
+  check(await until(() => X.ev(`__phogiay.app.truth.fest && __phogiay.app.truth.fest.done && !document.querySelector('.curtain')`), 5000), 'X5 một máy: ba người chọn xong thì lật, hết màn che');
+  check(await until(() => X.ev(`!!document.querySelector('.go-pop.fest-reveal .fest-axis')`), 3000), 'K3: cửa sổ lật kết quả đoán giá chợ');
+  await X.shot('xomla-reveal.png');
+  await X.ev(`document.querySelector('[data-act=fest-close]').click()`);
+  check(await until(() => X.ev(`!document.querySelector('.fest-reveal')`), 2000), 'K3: đóng cửa sổ kết quả');
 
   // ---------- 2. online hai máy ----------
   const A = await openPage(BASE), B = await openPage(BASE);
@@ -205,6 +259,36 @@ try {
   check(await until(() => B.ev(`!!document.querySelector('.modal [data-act=modal-ok]')`), 3000), 'online: rời phòng hỏi lại bằng hộp thoại');
   await B.ev(`document.querySelector('.modal [data-act=modal-ok]').click()`);
   check(await until(() => A.ev(`__phogiay.app.truth.players[1].online === false`), 8000), 'online: khách rời phòng → chủ phòng thấy mất kết nối');
+
+  // ---------- 3. Xóm lạ online (X5): chủ phòng chọn chế độ, 2 khách, chơi tới hội làng ----------
+  const H = await openPage(BASE), G1 = await openPage(BASE), G2 = await openPage(BASE, 390, 844);
+  const code2 = 'X' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+  await H.ev(`__phogiay.startHost('Lan', '${code2}')`);
+  check(await until(() => H.ev('__phogiay.app.net.isOpen()')), `Xóm lạ online: mở phòng ${code2}`);
+  await G1.ev(`__phogiay.startGuest('Minh', '${code2}')`);
+  await until(() => H.ev('__phogiay.app.seats.length === 2')); // vào lần lượt: Minh ghế 1, Hoa ghế 2
+  await G2.ev(`__phogiay.startGuest('Hoa', '${code2}')`);
+  check(await until(() => H.ev('__phogiay.app.seats.length === 3')), 'Xóm lạ online: 2 khách vào sảnh');
+  await H.ev(`document.querySelector('[data-act=xlmode][data-arg=on]').click()`);
+  check(await until(() => G1.ev(`document.getElementById('lobby-mode')?.textContent === 'Xóm lạ'`) && G2.ev(`document.getElementById('lobby-mode')?.textContent === 'Xóm lạ'`)), 'Xóm lạ online: khách thấy chủ phòng chọn Xóm lạ');
+  await G1.shot('xomla-lobby-guest.png');
+  await H.ev('__phogiay.startOnlineGame()');
+  check(await until(() => G1.ev(`__phogiay.app.screen === 'game' && !!__phogiay.app.truth.xl`) && G2.ev(`__phogiay.app.screen === 'game' && !!__phogiay.app.truth.xl`)), 'Xóm lạ online: hai khách nhận bàn Xóm lạ');
+  check(await G1.ev(`(() => { const S = __phogiay.app.truth; return S.layout.every((o, i) => S.xl.seen[i] || o < 0); })()`), 'Xóm lạ online: khách không biết thứ tự ô dưới sương');
+  await H.ev(`__phogiay.app.truth.opts.dev = true; true`); // chỉ để test: cho chủ phòng dùng lệnh 'goto'
+  await H.ev(toFest('market'));
+  check(await until(() => G1.ev(`__phogiay.app.truth.phase === 'secret'`) && G2.ev(`__phogiay.app.truth.phase === 'secret'`)), 'Xóm lạ online: cả bàn vào hội làng');
+  await G1.ev(`__phogiay.act({ type: 'pick', value: 30 })`);
+  check(await until(() => G2.ev(`__phogiay.app.truth.fest.picked.includes(1)`)), 'Xóm lạ online: khách khác biết Minh đã chọn');
+  check(await G2.ev(`Object.keys(__phogiay.app.truth.fest.picks).length === 0`), 'Xóm lạ online: nhưng không thấy Minh chọn số nào');
+  check(await G1.ev(`__phogiay.app.truth.fest.picks[1] === 30`), 'Xóm lạ online: Minh thấy lựa chọn của mình');
+  await G2.shot('xomla-fest-guest-390.png');
+  await G2.ev(`__phogiay.act({ type: 'pick', value: 60 })`);
+  await H.ev(`__phogiay.act({ type: 'pick', value: 90 })`);
+  check(await until(() => G1.ev(`__phogiay.app.truth.fest.done`) && G2.ev(`__phogiay.app.truth.fest.done`)), 'Xóm lạ online: đủ 3 người thì lật cho cả bàn');
+  const fr = 'JSON.stringify(__phogiay.app.truth.fest.result)';
+  const r0 = await H.ev(fr), r1 = await G1.ev(fr), r2 = await G2.ev(fr);
+  check(r0 === r1 && r1 === r2 && /"winners":\[1\]/.test(r0), `Xóm lạ online: ba máy cùng kết quả, Minh (30) gần 2/3 trung bình nhất ${r0}`);
 } catch (e) {
   if (e.message !== 'bỏ qua phần online') { console.log('✗ lỗi:', e.message); failed++; }
 }

@@ -2,7 +2,10 @@
 // Bố cục theo mockup 0.4 "Giấy mới". Màu/font: design/tokens.css (qua class trong style.css).
 import { CUR, BAIL, SALARY, START_MONEY, GO_JAIL, buyable, groupOf, unmortCost } from '../core/board.js';
 import { MAPS, mapOf } from '../core/maps/index.js';
-import { ownsGroup, ownedOfType, canManage, rentFor, netWorth, choiceTiles, betRange, prestige } from '../core/rules.js';
+import { ownsGroup, ownedOfType, canManage, rentFor, netWorth, choiceTiles, betRange, prestige, festBounds, BC_FACES } from '../core/rules.js';
+import { festPanelHtml, festRevealHtml, setFestContent, xlTitlesHtml } from './festival.js';
+import { xlTitles } from '../core/bots.js';
+export { setFestContent };
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const pad = n => String(n + 1).padStart(2, '0');
@@ -50,56 +53,54 @@ const btn = (act, label, cls = '', { arg = '', disabled = false, id = '' } = {})
 export const mapSeg = cur => `<div class="seg" role="group" aria-label="Bàn cờ" id="maps">${Object.values(MAPS).map(m => `<button type="button" data-act="map" data-arg="${m.id}" class="${m.id === cur ? 'on' : ''}" aria-pressed="${m.id === cur}" title="${esc(m.blurb)}">${esc(m.name)}</button>`).join('')}</div>`;
 
 export function homeHtml({ name, code, online, hasLocalSave, devDefault, version, mapId, xomla, hostSave = null }) {
-  return `<main class="home">
-    <section class="home-art" aria-label="Bản đồ ${esc(MAPS[mapId].name)}">
-      <div class="strip"><span>${esc(MAPS[mapId].name)} / Bản đồ</span><span>8 quận · 40 ô</span></div>
-      <div class="home-map" role="img" aria-label="Bản đồ pixel ${esc(MAPS[mapId].name)}"></div>
-      <div class="home-cast">${AV.map((a, k) => pieceSvg(k, 48)).join('')}</div>
-    </section>
-    <section class="home-form">
-      <div class="strip"><span>Phố Giấy / Bắt đầu</span><span>v${version}</span></div>
-      <div class="home-head">
+  // Màn mở đầu kiểu game: bản đồ pixel nghiêng phủ nền, thẻ tiêu đề ở giữa, nút lớn. Giữ nguyên id cho main.js + e2e.
+  const cast = AV.map((a, k) => `<span class="hc" style="--d:${k * 0.13}s">${pieceSvg(k, 64)}</span>`).join('');
+  return `<main class="home title-screen">
+    <div class="ts-bg" aria-hidden="true"><div class="ts-map home-map"></div></div>
+    <section class="ts-card" aria-label="Bắt đầu">
+      <div class="ts-top"><span class="label">v${version}</span><a href="#" data-act="rules" class="label">Luật chơi</a></div>
+      <header class="ts-logo">
         <span class="kicker">Ai sẽ sống ở phố này?</span>
-        <h1 class="h1">Phố<br>Giấy</h1>
-        <p class="human">Mỗi người một máy, chung một con phố. Mua đất, xây nhà, đừng quên chào hàng xóm.</p>
-      </div>
-      <label class="field"><span class="label">tên của bạn</span><input id="nm" maxlength="14" value="${esc(name)}" placeholder="ví dụ: Lan" autocomplete="nickname"></label>
+        <h1 class="ts-title">Phố Giấy</h1>
+        <p class="ts-tag">Mỗi người một máy, chung một con phố.</p>
+      </header>
+      <div class="ts-cast" aria-hidden="true">${cast}</div>
+      <label class="field ts-name"><span class="label">tên của bạn</span><input id="nm" maxlength="14" value="${esc(name)}" placeholder="ví dụ: Lan" autocomplete="nickname"></label>
       ${!online ? '<p class="label">Không tải được thư viện kết nối nên chưa chơi online được (kiểm tra mạng). Vẫn chơi thử trên máy này được.</p>' : `
-      <div class="join-grid">
-        <div>
-          <span class="label">01 · mở phòng mới</span>
-          <p>Nhận một mã 5 ký tự, gửi link cho bạn bè.</p>
-          <button type="button" class="btn primary" id="create">Tạo phòng mới</button>
-          ${hostSave ? `<button type="button" class="btn ghost sm" id="resume-host" data-code="${esc(hostSave.code)}">Mở lại phòng ${esc(hostSave.code)} · vòng ${hostSave.round}</button>` : ''}
-        </div>
-        <div>
-          <span class="label">02 · vào phòng bạn bè</span>
-          <label style="display:flex;flex-direction:column;gap:4px"><span>Mã phòng</span><input id="code" class="code-in" maxlength="5" placeholder="K7Q2M" value="${esc(code)}" autocomplete="off"></label>
-          <button type="button" class="btn" id="join">Vào phòng</button>
-        </div>
+      <button type="button" class="btn primary ts-big" id="create">Tạo phòng mới</button>
+      ${hostSave ? `<button type="button" class="btn ghost sm" id="resume-host" data-code="${esc(hostSave.code)}">Mở lại phòng ${esc(hostSave.code)} · vòng ${hostSave.round}</button>` : ''}
+      <div class="ts-join">
+        <label class="sr" for="code">Mã phòng</label>
+        <input id="code" class="code-in" maxlength="5" placeholder="MÃ PHÒNG" value="${esc(code)}" autocomplete="off">
+        <button type="button" class="btn" id="join">Vào phòng</button>
       </div>`}
       <p class="err label" id="err" role="alert"></p>
-      <div class="local-box">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap">
-          <span class="kicker" style="color:var(--ink)">Thử trên một máy</span>
-          <span class="label">không cần mạng · bạn điều khiển mọi người</span>
-        </div>
-        <div class="local-row">${mapSeg(mapId)}<span class="label">${esc(MAPS[mapId].blurb)}</span></div>
+      <details class="ts-local"${hasLocalSave ? ' open' : ''}>
+        <summary><span>Chơi thử trên máy này</span><span class="label">không cần mạng</span></summary>
+        <div class="local-row">${mapSeg(mapId)}</div>
+        <span class="label">${esc(MAPS[mapId].blurb)}</span>
         <div class="local-row">
+          <span class="label">số người</span>
           <div class="seg" role="group" aria-label="Số người chơi" id="count">${[2, 3, 4, 5, 6].map(n => `<button type="button" data-n="${n}" class="${n === 3 ? 'on' : ''}" aria-pressed="${n === 3}">${n}</button>`).join('')}</div>
+        </div>
+        <div class="local-row">
           <label class="check" title="Bàn cờ phủ sương, xáo mỗi ván, chọn cách đi, 12 vòng tính uy tín"><input type="checkbox" id="xlchk" ${xomla ? 'checked' : ''}>Xóm lạ (thử)</label>
           <label class="check"><input type="checkbox" id="devchk" ${devDefault ? 'checked' : ''}>công cụ dev</label>
-          <button type="button" class="btn sm" id="local">Chơi thử ngay</button>
+        </div>
+        <div class="local-row">
+          <button type="button" class="btn" id="local">Chơi thử ngay</button>
           ${hasLocalSave ? '<button type="button" class="btn ghost sm" id="resume-local">Tiếp tục ván thử</button>' : ''}
         </div>
-      </div>
-      <div class="foot"><span>Phố Giấy v${version} · board game mua bán xây phố</span><span><a href="#" data-act="rules">Luật chơi</a> · <a href="../versions/">Các phiên bản</a></span></div>
+      </details>
+      <div class="foot"><span>board game mua bán xây phố</span><a href="../versions/">Các phiên bản</a></div>
     </section>
   </main>`;
 }
 
 // ============ SẢNH CHỜ ============
-export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, statusOk, mapId, watchers = [] }) {
+const XL_BLURB = 'Bàn phủ sương, xáo mỗi ván. Chọn cách đi, 12 vòng, ai nhiều uy tín nhất thắng. Có hội làng chọn kín.';
+const modeSeg = xl => `<div class="seg" role="group" aria-label="Chế độ" id="modes">${[['off', 'Cổ điển'], ['on', 'Xóm lạ']].map(([k, n]) => `<button type="button" data-act="xlmode" data-arg="${k}" class="${(k === 'on') === xl ? 'on' : ''}" aria-pressed="${(k === 'on') === xl}">${n}</button>`).join('')}</div>`;
+export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, statusOk, mapId, xomla = false, watchers = [] }) {
   const M = MAPS[mapId] || MAPS.vietnam;
   const taken = new Set(seats.map(x => x.piece));
   const mine = seats[me];
@@ -128,7 +129,8 @@ export function lobbyHtml({ room, url, seats, me, isHost, canStart, status, stat
         <div class="rules-box">
           <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="kicker" style="color:var(--ink)">Luật ván này</span><span class="label">chủ phòng chọn bàn</span></div>
           <div style="display:flex;flex-direction:column;gap:4px"><span class="label">bàn cờ</span>${isHost ? mapSeg(M.id) : `<b>${esc(M.name)}</b>`}<span class="label">${esc(M.blurb)}</span></div>
-          <div class="grid"><div><span class="label">tiền khởi đầu</span><span>${money(START_MONEY)}</span></div><div><span class="label">lương qua ${esc(M.terms.start)}</span><span>${SALARY}</span></div><div><span class="label">đấu giá</span><span>chưa có</span></div><div><span class="label">giới hạn giờ</span><span>không</span></div></div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span class="label">chế độ</span>${isHost ? modeSeg(xomla) : `<b id="lobby-mode">${xomla ? 'Xóm lạ' : 'Cổ điển'}</b>`}<span class="label">${xomla ? XL_BLURB : 'Mua đất, xây nhà, thu tiền thuê. Người cuối cùng còn tiền thắng.'}</span></div>
+          <div class="grid"><div><span class="label">tiền khởi đầu</span><span>${money(START_MONEY)}</span></div><div><span class="label">lương qua ${esc(M.terms.start)}</span><span>${SALARY}</span></div><div><span class="label">${xomla ? 'hội làng' : 'đấu giá'}</span><span>${xomla ? 'đấu giá kín, bầu cua, đoán giá' : 'chưa có'}</span></div><div><span class="label">${xomla ? 'số vòng' : 'giới hạn giờ'}</span><span>${xomla ? '12 vòng' : 'không'}</span></div></div>
         </div>
       </section>
       <section class="right">
@@ -188,6 +190,16 @@ function tileHtml(S, ctx, t, i, sel, picks) {
   const o = S.owner[i], h = S.houses[i] || 0;
   const cls = ['tile', t.type === 'corner' ? 'corner' : '', i === sel ? 'sel' : '', S.mort[i] ? 'mort' : '', picks && picks.has(i) ? 'can-pick' : ''].join(' ');
   const label = `${t.name}${o != null ? ', của ' + S.players[o].name : ''}`;
+  if (ctx.layout === 'go') {
+    const fog = isFog(S, i);
+    const price = buyable(t) ? t.price : t.type === 'tax' ? '−' + t.amount : '';
+    const short = fog ? '?' : esc(t.short || t.name);
+    const owner = !fog && o != null ? `<span class="go-flag" style="--flag:${pieceColor(S.players[o].piece)}" aria-hidden="true"></span>` : '';
+    return `<button type="button" class="${cls} go-tile${fog ? ' fog' : ''}" style="grid-row:${r};grid-column:${c}" data-tile="${i}" data-type="${fog ? '' : esc(t.type)}" data-d="${fog ? '' : (t.d || '')}" aria-label="${fog ? 'Ô chưa ai tới' : esc(label)}">
+      <span class="go-sign"><span class="go-sign-num">${pad(i)}</span><span class="go-sign-name">${short}</span>${price && !fog ? `<span class="go-sign-price">${price}</span>` : ''}${owner}</span>
+      ${!fog && t.type === 'prop' ? `<span class="go-fence" style="--district:${['#86a866','#91ad79','#a8b875','#97b38a','#8eab7b','#b5b477','#8eb18d','#a2b27c'][(t.d || 1) - 1]}"></span>` : ''}
+      <span class="pieces">${here}</span></button>`;
+  }
   if (isFog(S, i)) {
     // Xóm lạ: ô chưa ai dừng chân. Không lộ gì: không tên, không giá, không màu quận.
     return `<button type="button" class="tile fog ${i === sel ? 'sel' : ''} ${picks && picks.has(i) ? 'can-pick' : ''}" style="grid-row:${r};grid-column:${c}" data-tile="${i}" aria-label="Ô chưa ai tới"><span class="fog-q" aria-hidden="true">?</span><span class="pieces">${here}</span></button>`;
@@ -239,7 +251,7 @@ function centerHtml(S, ctx) {
 export function deedHtml(S, i) {
   const M = mapOf(S), TILES = M.tiles, DISTRICTS = M.districts, group = d => groupOf(TILES, d);
   const t = TILES[i], o = S.owner[i];
-  const kick = { prop: 'Ai sống ở đây?', station: 'Đi đâu hôm nay?', util: 'Ai giữ cho phố sáng?', tax: 'Phải đóng gì?', card: 'Rút một thẻ?', corner: 'Dừng lại ở đâu?' }[t.type];
+  const kick = { prop: 'Ai sống ở đây?', station: 'Đi đâu hôm nay?', util: 'Ai giữ cho phố sáng?', tax: 'Phải đóng gì?', card: 'Rút một thẻ?', corner: 'Dừng lại ở đâu?', fest: 'Hội làng!' }[t.type];
   const grp = t.type === 'prop' ? DISTRICTS[t.d].name : t.type === 'station' ? 'Nhà ga' : t.type === 'util' ? 'Tiện ích' : t.name;
   let body = '';
   if (t.type === 'prop') {
@@ -262,6 +274,8 @@ export function deedHtml(S, i) {
     body = `<div class="foot2">đóng <b>${t.amount} ${CUR}</b> cho phố</div>`;
   } else if (t.type === 'card') {
     body = `<div class="foot2">dừng ở đây → rút một thẻ ${t.name}</div>`;
+  } else if (t.type === 'fest') {
+    body = `<p class="human">${esc(t.desc)}</p>`;
   }
   const owner = buyable(t) ? `<div class="note">${o == null ? 'chưa có ai ở' : 'chủ: ' + esc(S.players[o].name) + (S.mort[i] ? ' · đang thế chấp' : '')}</div>` : '';
   return `<article class="card">
@@ -292,7 +306,61 @@ export function eventCardHtml(S, v) {
   </article>`;
 }
 
+export const FEST_NAMES = { auction: 'Đấu giá kín', baucua: 'Bầu cua', market: 'Đoán giá chợ' };
+const BC_NAMES = { bau: 'Bầu', cua: 'Cua', tom: 'Tôm', ca: 'Cá', ga: 'Gà', nai: 'Nai' };
+/**
+ * Hội làng (X3): ô chọn kín. Mỗi người chỉ thấy lựa chọn của mình; ai đã chọn thì hiện "đã chọn".
+ * Bản tạm bằng nút + thanh trượt; K3 thay bằng cửa sổ có art (phong bì, chiếu bầu cua, cái cân).
+ */
+/** X5: một máy, lựa chọn kín → che màn, chuyền máy cho người kế tiếp. */
+function curtainHtml(S, ctx) {
+  const f = S.fest, name = esc(S.players[ctx.curtain].name);
+  const done = f.picked.length, n = f.seats.length;
+  return `<div class="curtain" role="dialog" aria-modal="true" aria-labelledby="curtain-t">
+    <div class="curtain-card">
+      <span class="kicker">${FEST_NAMES[f.kind]} · chọn kín</span>
+      <h2 class="h3" id="curtain-t">Đưa máy cho ${name}</h2>
+      <p class="human">${done ? `${done}/${n} người đã chọn xong. ` : ''}Người khác đừng nhìn màn hình cho tới khi ${name} chọn xong.</p>
+      ${btn('handoff', `Tôi là ${name}`, 'primary lg', { id: 'handoff' })}
+    </div>
+  </div>`;
+}
+function festDockHtml(S, ctx) {
+  const f = S.fest, me = ctx.me, busy = ctx.busy;
+  if (ctx.curtain != null) return `<div class="dock fest"><span class="label">đang chuyền máy cho ${esc(S.players[ctx.curtain].name)}…</span></div>`;
+  if (ctx.layout === 'go') return festPanelHtml(S, { ...ctx, pieceSvg });
+  const left = f.seats.filter(k => !f.picked.includes(k)).map(k => esc(S.players[k].name));
+  const wait = `<span class="label">${FEST_NAMES[f.kind]} · ${left.length ? 'đang chờ ' + left.join(', ') : 'đang lật'}${ctx.mode !== 'local' ? ' · còn <b id="festleft">…</b> giây' : ''}</span>`;
+  if (!ctx.mine) {
+    const msg = f.seats.includes(me) ? 'Bạn đã chọn xong. Chờ mọi người rồi lật cùng lúc.' : 'Bạn không chơi trò này, xem mọi người chọn.';
+    return `<div class="dock fest"><span style="font-weight:700">${msg}</span>${wait}</div>`;
+  }
+  const b = festBounds(S, me);
+  const who = ctx.mode === 'local' ? `<span class="kicker">lượt chọn kín của ${esc(S.players[me].name)} · người khác đừng nhìn</span>` : '';
+  const range = (v, unit) => `<label class="bet"><span class="label">${b.min}–${b.max}</span><input type="range" id="fv" data-out="fvv" min="${b.min}" max="${b.max}" step="${b.step}" value="${v}"${busy ? ' disabled' : ''}><b id="fvv">${v}</b>${unit}</label>`;
+  let body = '';
+  if (f.kind === 'auction') {
+    const t = mapOf(S).tiles[f.data.i];
+    body = `<span style="font-weight:700">Phong bì kín cho ${esc(t.name)} · giá gốc ${t.price} ${CUR}</span>
+      ${range(b.min, ' ' + CUR)}
+      <div class="row">${btn('pick', 'Bỏ phong bì', 'primary', { disabled: busy })}${btn('pick', 'Không đặt', '', { arg: '0', disabled: busy })}</div>
+      <span class="label">giá sàn ${b.min} · giá cao nhất được đất · hòa thì người ngồi gần người dừng chân hơn</span>`;
+  } else if (f.kind === 'baucua') {
+    body = `<span style="font-weight:700">Đặt một cửa bầu cua</span>
+      ${range(b.min, ' ' + CUR)}
+      <div class="row">${BC_FACES.map(x => btn('pick', BC_NAMES[x], '', { arg: x, disabled: busy })).join('')}</div>
+      <span class="label">mỗi hột trùng cửa của bạn: +1 lần tiền cược · không trùng: mất cược</span>`;
+  } else {
+    body = `<span style="font-weight:700">Ghi kín một số từ 0 đến 100</span>
+      ${range(50, '')}
+      <div class="row">${btn('pick', 'Ghi kín số này', 'primary', { disabled: busy })}</div>
+      <span class="label">ai gần 2/3 trung bình của cả bàn nhất thì thắng</span>`;
+  }
+  return `<div class="dock fest">${who}${body}${wait}</div>`;
+}
+
 function dockHtml(S, ctx) {
+  if (S.phase === 'secret' && S.fest) return festDockHtml(S, ctx);
   const p = S.players[S.turn], { mine, mode, busy } = ctx;
   if (!mine) {
     let html = `<span class="label">${p.online === false ? esc(p.name) + ' đang mất kết nối…' : 'đang chờ ' + esc(p.name) + '…'}</span>`;
@@ -366,10 +434,11 @@ function landsHtml(S, ctx) {
   const M = mapOf(S), TILES = M.tiles, DISTRICTS = M.districts;
   return `<div class="lands">${mine.map(i => {
     const t = TILES[i], h = S.houses[i] || 0;
-    const meta = S.mort[i] ? 'đang thế chấp' : t.type === 'prop' ? `${h === 5 ? 'phố' : h + ' nhà'} · thuê ${rentFor(S, i)}${!h && ownsGroup(S, me, t.d) ? ' (cả quận)' : ''}` : t.type === 'station' ? `${ownedOfType(S, me, 'station')} ga · thuê ${rentFor(S, i)}` : `${ownedOfType(S, me, 'util')} tiện ích`;
+    const meta = S.mort[i] ? 'đang thế chấp' : t.type === 'prop' ? `${h === 5 ? 'phố' : h + ' nhà'}${S.reno && S.reno[i] ? ' · đã cải tạo' : ''} · thuê ${rentFor(S, i)}${!h && ownsGroup(S, me, t.d) ? ' (cả quận)' : ''}` : t.type === 'station' ? `${ownedOfType(S, me, 'station')} ga · thuê ${rentFor(S, i)}` : `${ownedOfType(S, me, 'util')} tiện ích`;
     const acts = [];
     if (t.type === 'prop' && !S.mort[i]) {
       if (ownsGroup(S, me, t.d) && h < 5) acts.push(btn('build', `+ ${h === 4 ? 'Phố' : 'Nhà'} · ${DISTRICTS[t.d].house}`, 'sm', { arg: i, disabled: !ok('build', i) }));
+      if (h > 0 && !(S.reno && S.reno[i])) acts.push(btn('renovate', `Cải tạo · ${DISTRICTS[t.d].house}`, 'sm', { arg: i, disabled: !ok('renovate', i) }));
       if (h > 0) acts.push(btn('sell', `Bán · +${DISTRICTS[t.d].house / 2}`, 'sm', { arg: i, disabled: !ok('sell', i) }));
     }
     if (S.mort[i]) acts.push(btn('unmort', `Chuộc · ${unmortCost(t)}`, 'sm', { arg: i, disabled: !ok('unmort', i) }));
@@ -449,8 +518,9 @@ export function gameHtml(S, ctx) {
     </header>
     ${ctx.banner ? `<div class="banner" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" aria-hidden="true"><path d="M3 12 a9 9 0 1 1 3 6.7"/><path d="M3 20 V13 H10"/></svg><b>${esc(ctx.banner)}</b><span class="human" style="font-size:14px">Bàn cờ vẫn ở đây. Đang thử nối lại mỗi 3 giây…</span></div>` : ''}
 `;
-  if (ctx.layout === 'go') return head + goHtml(S, ctx, v, sel, picks, picking);
-  return `${head}
+  const top = head + (ctx.curtain != null ? curtainHtml(S, ctx) : '');
+  if (ctx.layout === 'go') return top + goHtml(S, ctx, v, sel, picks, picking);
+  return `${top}
     <main class="game" data-map="${M.id}">
       <section class="board-sec" aria-label="Bàn cờ">
         <div class="board${picking ? ' picking' : ''}">${M.tiles.map((t, i) => tileHtml(S, ctx, t, i, sel, picks)).join('')}${centerHtml(S, ctx)}</div>
@@ -468,8 +538,9 @@ function goHtml(S, ctx, v, sel, picks, picking) {
   const M = mapOf(S), local = ctx.mode === 'local';
   const chips = S.players.map((x, k) => `<div class="pl ${k === S.turn ? 'cur' : ''} ${x.out ? 'out' : ''}" title="${esc(x.name)}">
       ${pieceSvg(x.piece, 20)}<span class="nm">${esc(x.name)}${k === ctx.me && !local ? ' <small>(bạn)</small>' : ''}</span>
-      <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span></div>`).join('');
+      <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span>${S.xl ? `<span class="rep" title="uy tín"><img src="../assets/xomla/icons/prestige.png" alt="uy tín">${prestige(S, k).total}</span>` : ''}</div>`).join('');
   const pop = ctx.popup && v ? (v.kind === 'card' ? eventCardHtml(S, v) : isFog(S, v.i) ? fogCardHtml() : deedHtml(S, v.i)) : '';
+  const reveal = ctx.festReveal ? festRevealHtml(S, { pieceSvg }) : '';
   return `
     <main class="game go" data-map="${M.id}">
       <div class="players go-players" aria-label="Người chơi">${chips}</div>
@@ -482,9 +553,10 @@ function goHtml(S, ctx, v, sel, picks, picking) {
         <span class="label">${roundLabel(S)}</span>
         <div class="dice-row">${dieSvg(S.dice[0], 'xúc xắc')}${dieSvg(S.dice[1], 'xúc xắc')}<span class="dice-sum">${S.dice[0] + S.dice[1]}</span></div>
         <p class="msg" aria-live="polite">${esc(S.msg)}</p>
+        ${S.xl && S.round >= S.xl.rounds && S.winner == null ? '<img class="xl-final" src="../assets/xomla/banner-final.png" alt="Vòng 12, vòng cuối">' : ''}
         ${gambleResultHtml(S)}
       </div>
-      ${pop ? `<div class="go-pop" role="dialog" aria-label="Thông tin ô">${pop}${btn('go-close', 'Đóng', 'xs ghost')}</div>` : ''}
+      ${reveal || (pop ? `<div class="go-pop" role="dialog" aria-label="Thông tin ô">${pop}${btn('go-close', 'Đóng', 'xs ghost')}</div>` : '')}
       <div class="go-dock">${dockHtml(S, ctx)}</div>
       ${btn('drawer', ctx.drawer ? 'Đóng bảng' : 'Đất · nhật ký · chat', 'sm go-menu')}
       <div class="go-drawer${ctx.drawer ? ' open' : ''}">
@@ -539,6 +611,7 @@ export function endHtml(S, ctx) {
       <div class="stat"><b>${topLand ? esc(TILES[topLand[0]].name) : '—'}</b><span class="label">ô được dừng chân nhiều nhất${topLand ? ' · ' + topLand[1] + ' lần' : ''}</span></div>
       <div class="stat"><b>${st.jails[jailK]}</b><span class="label">lần ${esc(S.players[jailK].name)} vào ${esc(M.terms.jail)}</span></div>
     </div>
+    ${XL ? xlTitlesHtml(S, order, xlTitles(S), pieceSvg) : ''}
     <div class="end-bottom">
       <figure>
         <figcaption>Tài sản theo vòng</figcaption>

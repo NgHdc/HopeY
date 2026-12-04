@@ -1,7 +1,7 @@
 // Giả lập: bot chơi nhiều ván ngẫu nhiên trên mọi map, kiểm tra luật không bao giờ kẹt hay sinh trạng thái sai.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, canManage, choiceTiles, betRange, gambleTarget, rentFor, CHOICE_PHASES } from '../src/core/rules.js';
+import { createGame, applyAction, canManage, choiceTiles, betRange, gambleTarget, rentFor, festBounds, BC_FACES, CHOICE_PHASES } from '../src/core/rules.js';
 import { BAIL } from '../src/core/board.js';
 import { MAPS, MAP_IDS, mapOf } from '../src/core/maps/index.js';
 
@@ -10,8 +10,21 @@ const MAX_ACTIONS = 3000;
 
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }; }
 
+/** Ghế đang phải thao tác: hội làng thì người đầu tiên chưa chọn, còn lại là người tới lượt. */
+export const actor = S => (S.phase === 'secret' ? S.fest.seats.find(k => !S.fest.picked.includes(k)) : S.turn);
+
+/** Lựa chọn kín ngẫu nhiên trong giới hạn của trò hội làng. */
+function festPick(S, k, r) {
+  const b = festBounds(S, k), n = Math.floor((b.max - b.min) / b.step);
+  const v = b.min + Math.floor(r() * (n + 1)) * b.step;
+  if (S.fest.kind === 'auction') return r() < 0.3 ? 0 : v;
+  if (S.fest.kind === 'baucua') return { face: BC_FACES[Math.floor(r() * 6)], bet: v };
+  return v;
+}
+
 /** Bot đơn giản. Cũng là mẫu cho bot trong game sau này. */
 export function botAction(S, r) {
+  if (S.phase === 'secret') return { type: 'pick', value: festPick(S, actor(S), r) };
   const me = S.turn, p = S.players[me];
   const mine = Object.keys(S.owner).map(Number).filter(i => S.owner[i] === me);
   const tryEach = (type, list) => { const i = list.find(j => canManage(S, type, j)); return i == null ? null : { type, i }; };
@@ -32,6 +45,7 @@ export function botAction(S, r) {
   if (p.money < 0) return tryEach('sell', mine) || tryEach('mort', mine) || { type: 'bankrupt' };
   if (r() < 0.4) { const b = tryEach('build', mine.sort(() => r() - 0.5)); if (b) return b; }
   if (r() < 0.1) { const u = tryEach('unmort', mine); if (u) return u; }
+  if (r() < 0.15) { const c = tryEach('renovate', mine); if (c) return c; }
   return { type: 'end' };
 }
 
@@ -67,7 +81,7 @@ for (const map of MAP_IDS) {
       let S = createGame(['A', 'B', 'C', 'D'].slice(0, 2 + (g % 3)), { seed: g + 1, map });
       for (let k = 0; k < MAX_ACTIONS && S.winner == null; k++) {
         const a = botAction(S, r);
-        const res = applyAction(S, S.turn, a);
+        const res = applyAction(S, actor(S), a);
         assert.ok(res.ok, `ván ${g}: bot làm thao tác không hợp lệ ${JSON.stringify(a)} ở phase ${S.phase}`);
         seen.add(S.phase);
         S = res.state; actions++;
@@ -86,7 +100,7 @@ for (const map of MAP_IDS) {
 for (const map of MAP_IDS) {
   test(`${map} · Xóm lạ: ${Math.ceil(GAMES / 2)} ván bot kết thúc sau 12 vòng`, () => {
     const n = Math.ceil(GAMES / 2);
-    let opened = 0, workers = 0;
+    let opened = 0, workers = 0, fests = 0;
     for (let g = 0; g < n; g++) {
       const r = rng(1000 + g);
       let S = createGame(['A', 'B', 'C', 'D'].slice(0, 2 + (g % 3)), { seed: 1000 + g, map, xomla: true });
@@ -94,8 +108,9 @@ for (const map of MAP_IDS) {
       assert.deepEqual([...S.layout].sort((a, b) => a - b), base.map((_, i) => i), 'layout là hoán vị của 40 ô');
       for (let k = 0; k < MAX_ACTIONS * 2 && S.winner == null; k++) {
         const a = botAction(S, r);
-        const res = applyAction(S, S.turn, a);
+        const res = applyAction(S, actor(S), a);
         assert.ok(res.ok, `ván ${g}: thao tác không hợp lệ ${JSON.stringify(a)} ở phase ${S.phase}`);
+        fests += res.events.filter(e => e.type === 'fest-reveal').length;
         S = res.state;
         checkInvariants(S);
       }
@@ -105,6 +120,7 @@ for (const map of MAP_IDS) {
       opened += S.xl.seen.filter(Boolean).length;
       workers += S.players.filter(p => p.worker).length;
     }
-    console.log(`  ${map} · Xóm lạ: trung bình ${(opened / n).toFixed(1)}/40 ô đã mở cuối ván, ${workers} lần đi làm thuê`);
+    console.log(`  ${map} · Xóm lạ: trung bình ${(opened / n).toFixed(1)}/40 ô đã mở cuối ván, ${workers} lần đi làm thuê, ${(fests / n).toFixed(1)} hội làng mỗi ván`);
+    assert.ok(fests > 0, 'giả lập phải gặp hội làng');
   });
 }

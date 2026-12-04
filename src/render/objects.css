@@ -2,3 +2,7 @@
 .obj3d.grow { animation: obj-grow .28s steps(4) both; transform-origin: 50% 100%; }
 @keyframes obj-grow { from { scale: 1 .05; opacity: .4; } to { scale: 1 1; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .obj3d.grow { animation: none; } }
+.obj-fog { position: absolute; display: block; left: 0; top: 0; width: var(--fog-w); height: var(--fog-h); transform: translate(-50%,-65%); background: var(--fog-image) no-repeat 0 0; background-size: var(--fog-sheet) var(--fog-h); image-rendering: pixelated; pointer-events: none; }
+.obj-fog.clearing { animation: fog-clear .36s steps(3) both; }
+@keyframes fog-clear { from { background-position: 0 0; opacity: 1; } to { background-position: calc(-1 * var(--fog-sheet)) 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .obj-fog.clearing { animation: none; opacity: 0; } }

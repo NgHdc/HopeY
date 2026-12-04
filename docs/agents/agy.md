@@ -1,5 +1,126 @@
 # Nhật ký agent Agy
 
+## 2026-12-04 · A18 (Kiểm màu 8 quận × 2 map cho 3 kiểu mù màu — chuẩn bị 0.10.0, chờ Claude duyệt)
+- Đã rebase `agy/assets` lên `dev` (`5f5d5d1`), chỉ đọc màu quận từ `src/core/maps/vietnam.js`, `src/core/maps/classic.js`, `design/themes/vietnam.css`, `design/themes/classic.css`, `src/style.css` (không sửa `src/`, `design/tokens.css` hay `tools/art/`).
+- **Phương pháp:** chạy script mô phỏng bằng `python -I` (Pillow + NumPy trong scratch) dùng ma trận **Machado, Oliveira & Fernandes (2009)** mức 100% trên không gian **Linear RGB** (IEC 61966-2-1) cho 3 kiểu `deuteranopia`, `protanopia`, `tritanopia`, và đo khoảng cách màu cặp theo **CIEDE2000** (đã tự kiểm khớp chuẩn Sharma et al. 2005).
+- **Ảnh kiểm đã xuất:**
+  - `assets/check/a18-colorblind-vietnam.png` (1140×772, 116,7 KB) — 4 hàng (Thường + 3 kiểu mù màu) × 8 ô quận + hàng dải 22 ô bàn cờ kèm hoa văn `.d1`–`.d8`.
+  - `assets/check/a18-colorblind-classic.png` (1140×772, 126,7 KB) — cùng cấu trúc cho Phố Giấy.
+- **Kết quả các cặp có `ΔE < 10` hiện tại:**
+  - **Map `vietnam` (Dải đất):**
+    - *Thường (1 cặp):* `d1` Hưng Yên (`#945228`) ↔ `d3` Cần Thơ (`#B84C10`) = **8,25**.
+    - *Deuteranopia (6 cặp, min 4,92):* `d2` Thanh Hóa ↔ `d4` Huế (**4,92**), `d4` Huế ↔ `d8` Hà Nội (**4,93**), `d1` Hưng Yên ↔ `d5` Hải Phòng (**5,20**), `d3` Cần Thơ ↔ `d5` Hải Phòng (**6,37**), `d1` Hưng Yên ↔ `d3` Cần Thơ (**7,58**), `d2` Thanh Hóa ↔ `d8` Hà Nội (**9,73**).
+    - *Protanopia (3 cặp, min 1,90):* `d4` Huế ↔ `d8` Hà Nội (**1,90**, gần như trùng màu), `d1` Hưng Yên ↔ `d3` Cần Thơ (**5,44**), `d1` Hưng Yên ↔ `d5` Hải Phòng (**8,61**).
+    - *Tritanopia (3 cặp, min 3,51):* `d3` Cần Thơ ↔ `d5` Hải Phòng (**3,51**), `d1` Hưng Yên ↔ `d3` Cần Thơ (**7,93**), `d2` Thanh Hóa ↔ `d7` TP. Hồ Chí Minh (**8,26**).
+  - **Map `classic` (Phố Giấy):**
+    - *Thường (1 cặp):* `d1` Ngõ Đất (`#945832`) ↔ `d4` Phố Nghề (`#B85210`) = **8,92**.
+    - *Deuteranopia (7 cặp, min 4,66):* `d1` Ngõ Đất ↔ `d5` Phố Cổ (**4,66**), `d4` Phố Nghề ↔ `d5` Phố Cổ (**4,89**), `d1` Ngõ Đất ↔ `d7` Vườn Xanh (**6,17**), `d1` Ngõ Đất ↔ `d4` Phố Nghề (**8,56**), `d2` Bến Sông ↔ `d8` Cảng Biển (**8,67**), `d3` Chợ Hoa ↔ `d7` Vườn Xanh (**9,47**), `d5` Phố Cổ ↔ `d7` Vườn Xanh (**9,56**).
+    - *Protanopia (4 cặp, min 4,80):* `d1` Ngõ Đất ↔ `d5` Phố Cổ (**4,80**), `d1` Ngõ Đất ↔ `d4` Phố Nghề (**7,21**), `d1` Ngõ Đất ↔ `d7` Vườn Xanh (**7,30**), `d4` Phố Nghề ↔ `d7` Vườn Xanh (**9,32**).
+    - *Tritanopia (6 cặp, min 4,47):* `d4` Phố Nghề ↔ `d5` Phố Cổ (**4,47**), `d3` Chợ Hoa ↔ `d4` Phố Nghề (**4,60**), `d3` Chợ Hoa ↔ `d5` Phố Cổ (**7,04**), `d1` Ngõ Đất ↔ `d4` Phố Nghề (**8,31**), `d1` Ngõ Đất ↔ `d3` Chợ Hoa (**8,92**), `d2` Bến Sông ↔ `d7` Vườn Xanh (**9,73**).
+- **Nhận xét & đề xuất màu thay (CHƯA áp dụng — giữ tông bảng A1, chờ Claude/người dùng quyết cho 0.10.0):**
+  - *Nguyên nhân gốc:* 7/8 quận hiện đều nằm gọn trong dải độ sáng trung bình tối (`L* ≈ 35–48`) để cùng dùng chữ `#FFFFFF`; khi mất 1 trục sắc độ, các quận cùng độ sáng sụp vào nhau. Hoa văn `.d1`–`.d8` trong `src/style.css` hỗ trợ phân biệt khá tốt trên dải ô lớn, nhưng ở chấm/nhãn màu trơn hoặc nhìn nhanh vẫn dễ lẫn.
+  - *Đề xuất giãn bậc sáng giữ đúng sắc độ A1* (2 đậm + 3 trung bình dùng `#FFFFFF`, 3 sáng dùng `var(--ink)` giống `--on-d6`; **0 cặp `ΔE < 10`** ở cả 4 chế độ thị giác và **100% đạt WCAG AA ≥ 5,15:1**):
+
+  | Quận | Dải đất (`vietnam`) hiện tại → đề xuất | Chữ / AA | Phố Giấy (`classic`) hiện tại → đề xuất | Chữ / AA |
+  |---|---|---|---|---|
+  | `d1` | Hưng Yên `#945228` → **`#522814`** | `#FFF` · 12,56:1 | Ngõ Đất `#945832` → **`#4E2614`** | `#FFF` · 13,03:1 |
+  | `d2` | Thanh Hóa `#1D73B2` → **`#54B4EB`** | `--ink` · 7,31:1 | Bến Sông `#1E74BA` → **`#54B4EB`** | `--ink` · 6,56:1 |
+  | `d3` | Cần Thơ `#B84C10` → **`#ED7E1A`** | `--ink` · 6,10:1 | Chợ Hoa `#BD3E6D` → **`#A62E82`** | `#FFF` · 6,30:1 |
+  | `d4` | Huế `#7F38AD` → **`#9E42C2`** | `#FFF` · 5,23:1 | Phố Nghề `#B85210` → **`#EC7C18`** | `--ink` · 5,38:1 |
+  | `d5` | Hải Phòng **`#C72E3E`** *(giữ nguyên)* | `#FFF` · 5,40:1 | Phố Cổ **`#C73236`** *(giữ nguyên)* | `#FFF` · 5,33:1 |
+  | `d6` | Đà Nẵng `#F0B016` → **`#F7D232`** | `--ink` · 11,42:1 | Đồi Nắng `#F0B41C` → **`#F7D436`** | `--ink` · 10,40:1 |
+  | `d7` | TP. Hồ Chí Minh **`#157B52`** *(giữ nguyên)* | `#FFF` · 5,27:1 | Vườn Xanh `#1B7D44` → **`#127D52`** | `#FFF` · 5,15:1 |
+  | `d8` | Hà Nội `#22509E` → **`#142C66`** | `#FFF` · 13,28:1 | Cảng Biển `#24579E` → **`#142C66`** | `#FFF` · 13,28:1 |
+
+  - *ΔE nhỏ nhất sau đề xuất:* **`vietnam`** = Thường `25,64` · Deuteranopia `12,37` · Protanopia `10,58` · Tritanopia `16,70` (0 cặp `< 10`); **`classic`** = Thường `25,09` · Deuteranopia `13,31` · Protanopia `10,51` · Tritanopia `12,48` (0 cặp `< 10`). Nếu áp dụng ở 0.10.0, cần thêm `--on-d2: var(--ink)` và `--on-d3` (`vietnam`) / `--on-d4` (`classic`) tương tự `--on-d6`.
+- Việc tiếp theo: chờ **Claude / người dùng** duyệt báo cáo A18 và chốt phương án màu cho 0.10.0. Đang vướng: không.
+
+| Kiểm màu mù màu · Dải đất (`vietnam`) | Kiểm màu mù màu · Phố Giấy (`classic`) |
+|---|---|
+| ![A18 kiểm màu mù màu Dải đất](../../assets/check/a18-colorblind-vietnam.png) | ![A18 kiểm màu mù màu Phố Giấy](../../assets/check/a18-colorblind-classic.png) |
+
+## 2026-12-04 · A17 Phố Giấy phần 2/2 (3 nhân vật cuối: `be-den-long`, `co-vuon`, `hai-dang` — đủ 6/6 Phố Giấy, chờ Claude duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`e923648`), sao lưu nguyên bản vẽ tay cũ của 3 nhân vật vào `assets/avatars/hand/classic/` (`be-den-long*`, `co-vuon*`, `hai-dang*`), rồi hoàn tất đúng quy trình A17 phần 1/2 (bảng màu A1 Phố Giấy, viền 1px `--ink` `#1B263B`, khớp đủ 25 khung trong `assets/avatars/classic/avatars.json`):
+  - **Mô hình 3D & bản thô (`assets/avatars/lab/`):** dựng `*-mesh.glb` (A-pose), `*-rigged.glb` (16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`), chạy `python -I tools/art/glb_to_sprite.py ... --palette classic` xuất `be-den-long-3d.png`, `co-vuon-3d.png`, `hai-dang-3d.png`.
+  - **Sửa tay 25 khung `32×32` + chân dung `48×48` (`assets/avatars/classic/`):**
+    - `be-den-long` (**Bé Lồng Đèn**, `#F0B41C`): 2 búi tóc tròn dây buộc đỏ, áo vàng nắng viền đỏ, tay xách đèn lồng đỏ phát sáng (`be-den-long.png` 6,98 KB; `be-den-long-portrait.png` 740 B).
+    - `co-vuon` (**Chị Vườn Sen**, `#1B7D44`): mũ vải xanh lá + mầm lá non đỉnh mũ, kính tròn thanh mảnh, áo sáng + yếm xanh lá 2 khuy vàng, tay cầm chậu mầm sen hồng (`co-vuon.png` 7,62 KB; `co-vuon-portrait.png` 967 B).
+    - `hai-dang` (**Bác Hải Đăng**, `#C73236`): mũ thủy thủ trắng dáng thấp viền đỏ sao vàng, râu bạc gọn, áo sọc đỏ–trắng, tay xách đèn hiệu biển sáng vàng (`hai-dang.png` 7,75 KB; `hai-dang-portrait.png` 769 B).
+  - Đã kiểm tra trực quan và tinh chỉnh vòng 2 (hạ chiều cao mũ thủy thủ `hai-dang`, nâng thoáng vành mũ `co-vuon` cho rõ kính ở `idle`/`sad`, rút gọn tay cầm đạo cụ để đèn lồng/chậu sen/đèn biển gọn đẹp ở mọi khung và hiện rõ trên chân dung `48×48`, biên đỉnh `min_y ≥ 1`), xuất ảnh so sánh `assets/avatars/check/a17-classic-2.png` và cập nhật `assets/avatars/SOURCES.md`.
+- Việc tiếp theo: chờ **Claude duyệt** và merge A17 Phố Giấy phần 2/2 (hoàn tất trọn bộ 12/12 nhân vật A17 nếu Dải đất đã xong đủ 6/6). Đang vướng: không.
+
+![A17 Phố Giấy phần 2/2 so sánh vẽ tay cũ vs 3D + sửa tay](../../assets/avatars/check/a17-classic-2.png)
+
+## 2026-12-03 · A17 Phố Giấy phần 1/2 (3 nhân vật đầu: `chu-do`, `co-hoa`, `tho-gom` từ 3D Mesh2Motion → 32×32 → sửa tay — chờ Claude duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`bbe75d9`), sao lưu nguyên bản vẽ tay cũ của 3 nhân vật vào `assets/avatars/hand/classic/` (`chu-do*`, `co-hoa*`, `tho-gom*`), rồi dựng trọn quy trình A17 cho 3 nhân vật Phố Giấy đầu (đúng bảng màu A1 Phố Giấy, viền 1px `--ink` `#1B263B`, khớp 25 khung trong `assets/avatars/classic/avatars.json`):
+  - **Mô hình 3D & bản thô (`assets/avatars/lab/`):** dựng `*-mesh.glb` (A-pose), `*-rigged.glb` (16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`), chạy `python -I tools/art/glb_to_sprite.py ... --palette classic` xuất `chu-do-3d.png`, `co-hoa-3d.png`, `tho-gom-3d.png`.
+  - **Sửa tay 25 khung `32×32` + chân dung `48×48` (`assets/avatars/classic/`):**
+    - `chu-do` (**Ông Lái Đò**, `#1E74BA`): mũ rơm đai đỏ cam, râu ngắn xám, áo bà ba xanh sông + khăn cổ trắng, mái chèo gỗ sau vai (`chu-do.png` 8,36 KB; `chu-do-portrait.png` 1,16 KB).
+    - `co-hoa` (**Chị Hoa**, `#BD3E6D`): tóc 2 búi cài hoa trắng nhụy vàng, váy hồng phấn + cổ trắng & khuy vàng, bó hoa tươi cầm tay (`co-hoa.png` 7,06 KB; `co-hoa-portrait.png` 904 B).
+    - `tho-gom` (**Bác Thợ Gốm**, `#C7461E`): khăn trắng 3 chấm cam buộc trán, áo cam đất nung + tạp dề nâu viền kem, bình gốm miệng vàng (`tho-gom.png` 8,05 KB; `tho-gom-portrait.png` 926 B).
+  - Đã kiểm tra trực quan từng khung (dọn sạch vệt mắt 3D trên chân dung, khóa biên đỉnh `jump[1]` không chạm mép `y=0`, căn mắt `sad` & hoa tóc `co-hoa` khi `walk`), xuất ảnh so sánh `assets/avatars/check/a17-classic-1.png` và cập nhật `assets/avatars/SOURCES.md`.
+- Việc tiếp theo: chờ **Claude duyệt** phần 1/2 Phố Giấy (`chu-do`, `co-hoa`, `tho-gom`), rồi làm tiếp phần 2/2 gồm 3 nhân vật Phố Giấy cuối (`be-den-long`, `co-vuon`, `hai-dang`). Đang vướng: không.
+
+![A17 Phố Giấy phần 1/2 so sánh vẽ tay cũ vs 3D + sửa tay](../../assets/avatars/check/a17-classic-1.png)
+
+## 2026-12-02 · A17 bước đầu (1 nhân vật Dải đất trọn vẹn: Cô Hai `non-la` từ 3D Mesh2Motion → 32×32 → sửa tay — chờ Claude duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`d330b5e`), sao lưu bản vẽ tay gốc vào `assets/avatars/hand/vietnam/` (`non-la.png`, `non-la-portrait.png`), rồi hoàn thiện trọn quy trình A17 cho nhân vật Dải đất đầu tiên **Cô Hai (`non-la`)**:
+  - Nâng cấp lưới 3D chibi trong `assets/avatars/lab/non-la-mesh.glb` (28,9 KB) & `non-la-rigged.glb` (62,9 KB, 16 khớp Human Rig Mesh2Motion + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`): mở rộng tỷ lệ đầu chibi, gắn trọn quang gánh tre + 2 thúng trái cây vàng/xanh lên `spine_02`, chỉnh đầu `Walk` hướng camera 3/4, giảm góc cúi `Sad` để vành nón không che mắt và mở rộng góc tay `Win_Cheer` khỏi vành nón.
+  - Chạy `python -I tools/art/glb_to_sprite.py` ra bản thô `32×32` (`assets/avatars/lab/non-la-3d.png`), sau đó **sửa tay cả 25 khung `32×32`** (`assets/avatars/vietnam/non-la.png`, `192×192`, 8,36 KB, 24 màu thuần A1): khóa mắt/miệng/má hồng không lệch 1px giữa các khung, tách rõ miệng khỏi quai nón dưới cằm, chuốt 3 tông nón lá/áo bà ba/tạp dề kem/quang gánh, viền 1px `--ink`, bóng chân co nhỏ khi bật nhảy, thêm hiệu ứng chớp mắt (`idle`), lấp lánh (`happy`), giọt mồ hôi (`sad`), bụi đáp (`jump`), sao & pháo giấy (`win`).
+  - Dựng mới chân dung bán thân `48×48` từ chính mô hình 3D + sửa tay (`assets/avatars/vietnam/non-la-portrait.png`, 942 B, 19 màu thuần A1, cùng khung badge đỏ son với 5 nhân vật Dải đất còn lại) và xuất ảnh so sánh ×4 `assets/avatars/check/a17-vietnam.png` (Vẽ tay cũ vs 3D thô vs A17 3D + sửa tay + chân dung).
+- Việc tiếp theo: dừng lại chờ **Claude duyệt** mẫu Cô Hai (`non-la`) trước khi dựng tiếp 11 nhân vật còn lại (5 Dải đất + 6 Phố Giấy). Đang vướng: không.
+
+![A17 bước đầu so sánh Cô Hai cũ vs 3D + sửa tay](../../assets/avatars/check/a17-vietnam.png)
+
+## 2026-12-02 · A16 (Bộ mặt đất autotile + chuyển tiếp + lối đi + mặt trước phiến cho 2 map — chờ duyệt)
+- Đã rebase sạch `agy/assets` lên `dev` (`cf5c448`), đọc chuẩn U14 (`src/render/ground.js` trên nhánh Codex) rồi dựng trọn bộ **41 PNG pixel** (`215 B – 2,36 KB/file`) trong `assets/ground/` cho cả 2 vùng đất **`vietnam`** (Dải đất) và **`classic`** (Phố Giấy), đúng bảng màu A1 (`design/themes/palettes.md`), hướng sáng trên–trái, không khử răng cưa:
+  - **11 kiểu đất `16×16` × 3 biến thể liền mạch (`48×16`) mỗi map:** `grass-1`, `grass-2`, `grass-3` (3 sắc cỏ theo nhóm quận), `rice` (ruộng lúa / đồi chè), `stone` (đá lát), `brick` (sân gạch), `courtyard` (sân đình / sân hội), `sand` (cát), `water` (mặt nước dịch pha 3 khung), `plaza` (quảng trường góc), `fog` (đất trong sương khớp U14/Xóm lạ).
+  - **Chuyển tiếp mượt:** 3 sheet 16 mảnh (`64×64`, lưới `4×4`: 4 cạnh + 4 góc trong + 4 góc ngoài + 4 tổ hợp) cho `trans-path.png` (lối đi ↔ mọi đất), `trans-grass-stone.png` (cỏ ↔ đá lát), `trans-grass-water.png` (cỏ ↔ mặt nước); cộng thêm mặt nạ xoay 90° dùng chung `assets/ground/trans-edge-mask.png` (`48×16`: `edge-N`, `inner-NE`, `outer-NE`) để chuyển tiếp mượt giữa **mọi cặp đất bất kỳ** bằng `destination-in`.
+  - **Lối đi đất nện (`path.png`, `128×16` = 8 mảnh):** thẳng ngang/dọc (`0, 1`), 4 góc rẽ (`turn-ne/se/sw/nw` cho ô `10, 20, 30, 0`), và 2 biến thể đá bước (`6, 7`).
+  - **Mặt trước phiến `16×10`:** `slab-outer.png`, `slab-outer-stone.png`, `slab-inner.png`, `slab-inner-stone.png` (mỗi file `48×10`, 3 biến thể) và `slab-corners.png` (`32×10`, 2 đầu mút trái/phải vành ngoài).
+- Đã viết `assets/ground/manifest.json` (kèm gợi ý `boardPresets` cho đủ 40 ô mỗi map và `groundKindFallback` khớp `GROUND_KINDS`), `assets/ground/README.md`, `assets/ground/SOURCES.md` và xuất 5 ảnh kiểm tra phóng ×4 (`assets/ground/check/a16-vietnam-tiles.png`, `a16-classic-tiles.png`, `a16-transitions.png`, `a16-board-vietnam.png`, `a16-board-classic.png`). Đã kiểm tra trực quan, chỉnh mượt lại `rice`, `fog` và tim đường `path.png` không lặp khi nối dài.
+- Việc tiếp theo: chờ Claude duyệt A16 và Codex nạp vào `src/render/ground.js` (U14); sau đó làm **A17** (Đợt 9: 12 nhân vật Mesh2Motion + sửa tay, bắt đầu với 1 nhân vật Dải đất). Đang vướng: không.
+
+| Vành bàn 40 ô ghép thử · Dải đất (×4) | Vành bàn 40 ô ghép thử · Phố Giấy (×4) |
+|---|---|
+| ![A16 bàn Dải đất](../../assets/ground/check/a16-board-vietnam.png) | ![A16 bàn Phố Giấy](../../assets/ground/check/a16-board-classic.png) |
+
+| Bộ tile Dải đất (×4) | Kiểm tra chuyển tiếp (×4) |
+|---|---|
+| ![A16 tiles Dải đất](../../assets/ground/check/a16-vietnam-tiles.png) | ![A16 chuyển tiếp](../../assets/ground/check/a16-transitions.png) |
+
+## 2026-12-02 · A15 (Thử nghiệm Mesh2Motion → Sprite pixel 32×32 cho Cô Hai `non-la` — chờ duyệt)
+- **Đã dựng quy trình 3D → Pixel không thêm dependency ngoài Pillow + NumPy (không ghi đè sprite cũ, toàn bộ file thử ở `assets/avatars/lab/`):**
+  - `tools/art/make_chibi_glb.py`: dựng nhân vật low-poly chibi **Cô Hai** (`non-la`, 540 đỉnh / 944 tam giác, màu A1) xuất 2 file glTF 2.0: `assets/avatars/lab/non-la-mesh.glb` (19,7 KB, A-pose thả thẳng vào `app.mesh2motion.org`) và `assets/avatars/lab/non-la-rigged.glb` (46,6 KB, 16 khớp tên chuẩn Mesh2Motion Human Rig + 6 clip `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`). *(Ghi chú minh bạch: máy không cài Blender và agent chạy headless không bấm trực tiếp UI web `app.mesh2motion.org`, nên khung xương & keyframe được dựng chuẩn khớp Mesh2Motion bằng script; người dùng có thể nạp `non-la-mesh.glb` lên `app.mesh2motion.org`, tải `.glb` về rồi chạy thẳng `glb_to_sprite.py`.)*
+  - `tools/art/glb_to_sprite.py`: đọc trực tiếp bất kỳ `.glb` có `skins` + `animations` (kể cả file xuất từ Mesh2Motion / Blender), tính skinning tuyến tính, rasterize trực giao cel-shading 3 bậc, thu về `32×32`, giảm màu về bảng màu A1, viền 1px `--ink` → xuất sheet `192×192` (`assets/avatars/lab/non-la-3d.png`, 5,06 KB) khớp cấu trúc 6 hàng của `avatars.json`.
+- **Đánh giá & so sánh (`assets/avatars/check/a15-mesh2motion-vs-hand.png`, ×4):**
+  - **Thời gian:** dựng 1 lưới chibi 3D + căn rig Mesh2Motion + chỉnh góc máy & sửa tay sub-pixel mất **~45–90 phút/nhân vật** (còn khi đã có rig mẫu thì render lại 25 khung chỉ mất ~5 giây). So với vẽ/dựng pixel 2D trực tiếp (`~30–45 phút/nhân vật`), 3D tốn công khởi tạo hơn cho 1 góc nhìn nhưng nhanh hơn nhiều nếu cần nhiều góc xoay.
+  - **Nét pixel có cần sửa tay không:** **Có, bắt buộc phải sửa tay ở cỡ `32×32`.** Ở `96×96` dáng đi (`Walk`), nhảy (`Jump`) và vẫy tay (`Happy_Wave`/`Win`) mượt và tự nhiên rõ rệt; nhưng khi thu xuống `32×32`, chi tiết 1–2px như mắt/má dễ bị dịch hoặc mất một bên khi quay người (`walk` khung 0–1), cánh tay giơ cao dính vào vành nón (`win` khung 4), khi cúi đầu (`sad`) vành nón lá rộng che khuất mặt, và các đạo cụ đặc trưng (quang gánh, tà áo dài, diều, xích lô) không đi theo rig người chuẩn.
+  - **Đề xuất cho 12 nhân vật:** **Không nên chuyển cả 12 nhân vật hiện tại (`32×32`) sang Mesh2Motion** — sprite vẽ tay hiện tại rõ mặt, sắc nét, có đạo cụ đặc trưng và đồng bộ hơn hẳn trên bàn cờ. **Nên giữ `tools/art/glb_to_sprite.py`** làm công cụ dựng dáng tham khảo (*rotoscope*) hoặc dùng nếu sau này nâng nhân vật lên **48×48–64×64** hay làm **quân cờ 4–8 hướng xoay** trên bàn 3D.
+- Việc tiếp theo: chờ Claude/người dùng duyệt A13, A14, A15 (Đợt 7 của Agy đã xong đủ). Đang vướng: không.
+
+![A15 so sánh vẽ tay vs 3D Mesh2Motion phóng x4](../../assets/avatars/check/a15-mesh2motion-vs-hand.png)
+
+## 2026-12-02 · A14 (Sprite công trường & cải tạo + 5 khối nhà 3D đã cải tạo — chờ duyệt)
+- Đã vẽ trọn bộ 7 dải hoạt ảnh pixel công trường & cải tạo trong `assets/ui/fx/build/` (bảng màu A1/A10, viền 1px `--ink`, mọi PNG `390 B – 2,16 KB < 8 KB`): `scaffold.png` (`128×48`, 4 khung giàn giáo tre dựng lên + cờ đỏ), `hammer.png` (`64×16`, 4 khung búa gõ), `sparks.png` (`64×16`, 4 khung tia lửa), `dust-big.png` (`288×24`, 6 khung bụi lớn), `paint.png` (`120×24`, 5 khung chổi sơn quét), `shine.png` (`64×16`, 4 khung lấp lánh "nhà mới"), `crane.png` (`288×64`, 6 khung cần cẩu thả khối).
+- Đã dựng và bake16 5 khối 3D nhà đã cải tạo trong `assets/stacks/` (`house-1-renovated`…`house-4-renovated`, `hotel-renovated`, cùng kích thước G8, thêm sơn vàng kem mới, biển hiệu đỏ–vàng, hoa giấy/hoa cúc, đèn lồng; mọi `*.16.png` `7,2–15,4 KB < 60 KB`), cập nhật `assets/stacks/manifest.json` (`"kind": "house", "level": 1..5, "renovated": true`), `assets/ui/fx/README.md`, `assets/ui/SOURCES.md`, `assets/stacks/SOURCES.md` và ảnh kiểm tra `assets/ui/fx/check/a14-build-fx.png`, `a14-houses-renovated.png`.
+- **Đề xuất gửi Codex / Claude (không tự sửa `src/render/objects.js`):** hiện `objects.js:19` nạp `houses.set(entry.level, entry)` mà chưa phân biệt `entry.renovated`. Agy đã tạm xếp 5 mục `*-renovated` trước 5 mục gốc trong `manifest.json` để `tests/render/objects.test.mjs` vẫn xanh; khi ghép X7 cải tạo nhà, cần tách `renovatedHouses` theo `entry.renovated === true`.
+- Việc tiếp theo: làm **A15** (thử nghiệm Mesh2Motion cho 1 nhân vật Dải đất → `tools/art/glb_to_sprite.py` → so sánh với vẽ tay). Đang vướng: không.
+
+| Sprite công trường & cải tạo (×4) | So sánh nhà gốc vs đã cải tạo |
+|---|---|
+| ![A14 sprite công trường](../../assets/ui/fx/check/a14-build-fx.png) | ![A14 nhà đã cải tạo](../../assets/ui/fx/check/a14-houses-renovated.png) |
+
+## 2026-12-02 · A13 (Huy hiệu uy tín 5 bậc, 4 danh hiệu cuối ván, banner vòng cuối — chờ duyệt)
+- Đã hoàn tất trọn bộ art pixel A13 trong `assets/xomla/` (bảng màu A1, viền 1px `--ink`, mọi PNG `386 B – 1,09 KB < 8 KB`):
+  - 5 huy hiệu uy tín `32×32`: `assets/xomla/badges/rep-1.png` … `rep-5.png`.
+  - 4 danh hiệu cuối ván `32×32` khớp `content/xomla.json`: `assets/xomla/titles/landlord.png`, `detective.png`, `gambler.png`, `trapper.png`.
+  - Banner vòng cuối `192×32` (`≤ 200 px` ở `×1`): `assets/xomla/banner-final.png` ("VÒNG 12 — VÒNG CUỐI").
+- Đã cập nhật `assets/xomla/README.md`, `assets/xomla/SOURCES.md` và ảnh kiểm tra phóng ×4 `assets/xomla/check/a13-badges-titles.png`; `node --test tests/*.test.mjs` xanh (101/101).
+- Việc tiếp theo: `git rebase dev`, sau đó làm **A14** (sprite công trường + bản đã cải tạo nhà 1–4 & khách sạn) rồi **A15** (thử Mesh2Motion). Đang vướng: không.
+
+![A13 huy hiệu uy tín, danh hiệu và banner vòng cuối](../../assets/xomla/check/a13-badges-titles.png)
+
 ## 2026-12-01 · G8 (Trọn bộ khối 3D pixel cho bàn Dải đất + nhà cấp 1–4 + khách sạn + ga/tiện ích — chờ duyệt)
 - Đã dựng đủ toàn bộ **21 khối 3D sprite stacking** mới theo `assets/stacks/STYLE.md` (`python -I tools/art/build_stacks.py --only <id> --bake16`), mọi file trong `assets/stacks/out/` đều ≤ 23,5 KB (< 60 KB), đáy vừa 1 ô, chiều cao ≤ 2× đáy, cập nhật `assets/stacks/manifest.json` và ghi nguồn đầy đủ vào `assets/stacks/SOURCES.md`:
   - **Phần 1 (`house-1`..`house-4`, `hotel`)**: 4 cấp nhà ống Việt Nam cao dần (mái ngói đỏ, cửa chớp xanh, mái hiên sọc, ban công cây xanh) và khách sạn nhiều tầng có biển chữ **H** vàng nền đỏ son (`"kind": "house"`, `"level": 1..5`), ảnh kiểm tra `assets/stacks/check/g8-houses.png`.

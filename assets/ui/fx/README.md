@@ -53,6 +53,22 @@ Mọi ảnh dùng `image-rendering: pixelated;`.
 |---|---|---|---|---|
 | `frame-active.png` / `frame-active-classic.png` | `24×24` | `6 6 8 6 fill` | `calc(6*var(--px)) calc(6*var(--px)) calc(8*var(--px)) calc(6*var(--px))` | Khung nổi bật cho hàng người chơi đang tới lượt (viền vàng mai cho Dải đất, xanh trời cho Phố Giấy, bóng cứng đáy 2px) |
 
-## 5. Ảnh kiểm tra
+## 5. Sprite công trường & cải tạo (`assets/ui/fx/build/`) — A14
 
-![Tổng hợp sprite hiệu ứng A10 phóng ×4](../check/a10-fx.png)
+Dải hoạt ảnh pixel xếp ngang cho hiệu ứng xây nhà, nâng cấp khách sạn và cải tạo nhà (bảng màu A1/A10, viền 1px `--ink`, mọi file `390 B – 2,16 KB < 8 KB`):
+
+| File | Kích thước tổng | Kích thước 1 khung | Số khung | FPS gợi ý | Chu kỳ gợi ý | Công dụng |
+|---|---|---|---|---|---|---|
+| `build/scaffold.png` | `128×48` | `32×48` | 4 | `8 fps` | `500 ms` (`forwards`) | Giàn giáo tre dựng dần 3 tầng + cờ đỏ khi đang xây |
+| `build/hammer.png` | `64×16` | `16×16` | 4 | `12 fps` | `330 ms` (lặp) | Búa gõ lấy đà → bổ xuống → va chạm → nảy lên |
+| `build/sparks.png` | `64×16` | `16×16` | 4 | `14 fps` | `285 ms` (`forwards`) | Tia lửa bung tại điểm búa đập |
+| `build/dust-big.png` | `288×24` | `48×24` | 6 | `12 fps` | `500 ms` (`forwards`) | Bụi lớn tung 2 bên khi xây xong hoặc khối nhà đáp xuống |
+| `build/paint.png` | `120×24` | `24×24` | 5 | `12 fps` | `420 ms` (`forwards`) | Chổi sơn cán đỏ quét vệt sơn vàng mai chữ Z khi **cải tạo** |
+| `build/shine.png` | `64×16` | `16×16` | 4 | `10 fps` | `400 ms` (lặp / 1 lần) | Tia sao lấp lánh "nhà mới" sau khi cải tạo xong |
+| `build/crane.png` | `288×64` | `48×64` | 6 | `8 fps` | `750 ms` (`forwards`) | Cần cẩu tháp mini thả khối nhà/khách sạn xuống ô + nhả móc |
+
+## 6. Ảnh kiểm tra
+
+- A10 Tổng hợp sprite hiệu ứng: ![Tổng hợp sprite hiệu ứng A10 phóng ×4](../check/a10-fx.png)
+- A14 Sprite công trường & cải tạo (×4): ![Sprite công trường A14 phóng ×4](check/a14-build-fx.png)
+- A14 So sánh nhà 1–4 & khách sạn gốc vs đã cải tạo: ![Nhà đã cải tạo A14](check/a14-houses-renovated.png)

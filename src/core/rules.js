@@ -7,12 +7,25 @@ import { MAPS, mapOf } from './maps/index.js';
 import { SCHEMA_VERSION } from './version.js';
 
 const LOG_MAX = 80;
+/** Cải tạo nhà: trả bằng giá một nhà, tiền thuê ô đó ×RENO_MULT; mỗi ô một lần, mất khi ô hết nhà. */
+export const RENO_MULT = 1.5;
 const MAX_DISCOUNT = 2, BET_MIN = 50, BET_MAX = 500;
 /** Phase chờ người chơi chọn giữa lượt. */
-export const CHOICE_PHASES = ['buy', 'downgrade', 'fly', 'gamble', 'move'];
+export const CHOICE_PHASES = ['buy', 'downgrade', 'fly', 'gamble', 'move', 'secret'];
 // Chế độ Xóm lạ (docs/XOM_LA.md): bàn xáo + sương mù, chọn cách đi, 12 vòng chấm uy tín.
-export const XL_ROUNDS = 12, XL_EXPLORE = 10, XL_HOUSE_MULT = 1.2;
+export const XL_ROUNDS = 12, XL_EXPLORE = 10;
+/**
+ * Các con số cân bằng của Xóm lạ, gom một chỗ để công cụ cân bằng (tools/balance.mjs) quét thử.
+ * Trong game không ai đổi chúng; chỉ giả lập mới gán giá trị khác.
+ */
+export const XL_TUNE = { houseMult: 1.2, exploreEvery: 3, marketPrize: 100, bcPrestige: 1, bcCapPct: 10, betMax: BET_MAX };
 const CORNERS = [0, 10, 20, 30];
+// Hội làng (X3): 3 trò, mỗi trò một ô (thay 3 ô thẻ của map). Chủ phòng chờ tối đa FEST_TIMEOUT giây.
+export const FEST_KINDS = ['auction', 'baucua', 'market'];
+export const FEST_TIMEOUT = 30, BC_MIN = 10, BC_FACES = ['bau', 'cua', 'tom', 'ca', 'ga', 'nai'], MARKET_ITEMS = 12;
+export const MARKET_PRIZE = 100; // giá trị gốc của XL_TUNE.marketPrize (test dùng)
+/** Ghế hệ thống: chỉ chủ phòng (hoặc máy chơi local) gửi được thao tác với ghế này, vd. hết giờ hội làng. */
+export const HOST_SEAT = -1;
 
 // ---------- số ngẫu nhiên (mulberry32) ----------
 function rand(S) {
@@ -41,7 +54,7 @@ export function createGame(names, opts = {}) {
     rng: (opts.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0,
     opts: { dev: !!opts.dev },
     players: names.map((name, i) => ({ name, money: START_MONEY, pos: 0, jail: 0, cards: 0, discount: 0, out: false, piece: (opts.pieces && opts.pieces[i] != null) ? opts.pieces[i] : i, creditor: null, online: true })),
-    owner: {}, houses: {}, mort: {},
+    owner: {}, houses: {}, mort: {}, reno: {},
     turn: 0, phase: 'roll', doubles: 0, dice: [1, 1], round: 1,
     log: [], decks: {}, choice: null, gamble: null, secret: {},
     view: { kind: 'tile', i: 0 }, winner: null,
@@ -50,7 +63,7 @@ export function createGame(names, opts = {}) {
   };
   if (opts.xomla) {
     S.layout = makeLayout(S, mapOf(S).tiles);
-    S.xl = { rounds: XL_ROUNDS, choose: true, seen: Array.from({ length: 40 }, (_, i) => CORNERS.includes(i)), explored: Array(names.length).fill(0) };
+    S.xl = { rounds: XL_ROUNDS, choose: true, seen: Array.from({ length: 40 }, (_, i) => CORNERS.includes(i)), explored: Array(names.length).fill(0), wins: Array(names.length).fill(0), fests: makeFests(S, mapOf(S).base.tiles) };
   }
   for (const [k, d] of Object.entries(mapOf(S).decks)) S.decks[k] = shuffle(S, [...d.cards.keys()]);
   addLog(S, `Ván mới trên bàn ${mapOf(S).name}${S.xl ? ' (Xóm lạ: bàn phủ sương, ' + XL_ROUNDS + ' vòng)' : ''}, ${names.length} người, mỗi người ${START_MONEY} ${CUR}.`);
@@ -78,10 +91,16 @@ function makeLayout(S, tiles) {
   }
   return layout;
 }
+/** Ô hội làng: lấy 3 ô thẻ xen kẽ của map gốc (ô thứ 2, 4, 6), gán 3 trò theo thứ tự xáo. Trả về { chỉ số ô gốc: trò }. */
+function makeFests(S, tiles) {
+  const cards = tiles.map((t, i) => (t.type === 'card' ? i : -1)).filter(i => i >= 0).filter((_, k) => k % 2 === 1);
+  const kinds = shuffle(S, FEST_KINDS.slice());
+  return Object.fromEntries(cards.slice(0, kinds.length).map((i, k) => [i, kinds[k]]));
+}
 /** Vị trí hiện tại của ô gốc `orig` (thẻ "đến ô X" của map). */
 const posOf = (S, orig) => (S.layout ? S.layout.indexOf(orig) : orig);
 
-/** Uy tín của người k (chỉ chế độ Xóm lạ): tài sản/100 (nhà ×1,2) + mỗi 5 ô khai hoang + lệ + trò hội làng. */
+/** Uy tín của người k (chỉ chế độ Xóm lạ): tài sản/100 (nhà ×1,2) + mỗi XL_TUNE.exploreEvery (3) ô khai hoang + lệ + trò hội làng. */
 export function prestige(S, k) {
   if (!S.xl) return null;
   const p = S.players[k], T = tilesOf(S);
@@ -90,11 +109,11 @@ export function prestige(S, k) {
     if (S.owner[i] !== k) continue;
     const t = T[i];
     worth += S.mort[i] ? t.price / 2 : t.price;
-    if (t.type === 'prop') worth += (S.houses[i] || 0) * houseCost(S, i) * XL_HOUSE_MULT;
+    if (t.type === 'prop') worth += ((S.houses[i] || 0) + (S.reno && S.reno[i] ? 1 : 0)) * houseCost(S, i) * XL_TUNE.houseMult;
   }
   const r = {
     worth: Math.floor(worth / 100),
-    explore: Math.floor((S.xl.explored[k] || 0) / 5),
+    explore: Math.floor((S.xl.explored[k] || 0) / XL_TUNE.exploreEvery),
     rules: 5 * ((S.xl.claims && S.xl.claims[k]) || 0),
     games: (S.xl.wins && S.xl.wins[k]) || 0,
   };
@@ -115,6 +134,8 @@ export function viewFor(S, seat) {
     const T = baseTiles(S);
     V.layout = S.layout.map((o, i) => (S.xl.seen[i] ? o : -1 - (T[o].type === 'prop' ? T[o].d : 0)));
   }
+  // Hội làng: trước khi lật, mỗi máy chỉ thấy lựa chọn của chính mình (ai đã chọn thì có trong `picked`)
+  if (S.fest && !S.fest.done) V.fest = { ...S.fest, picks: seat in S.fest.picks ? { [seat]: S.fest.picks[seat] } : {} };
   return V;
 }
 const baseTiles = S => (mapOf(S).base || mapOf(S)).tiles;
@@ -133,7 +154,7 @@ export function netWorth(S, k) {
     if (S.owner[i] !== k) continue;
     const t = T[i];
     w += S.mort[i] ? t.price / 2 : t.price;
-    if (t.type === 'prop') w += (S.houses[i] || 0) * houseCost(S, i);
+    if (t.type === 'prop') w += ((S.houses[i] || 0) + (S.reno && S.reno[i] ? 1 : 0)) * houseCost(S, i);
   }
   return w;
 }
@@ -151,7 +172,7 @@ export function rentFor(S, i) {
   if (t.type === 'station') return 25 * 2 ** (ownedOfType(S, o, 'station') - 1);
   if (t.type === 'util') return (S.dice[0] + S.dice[1]) * (ownedOfType(S, o, 'util') === 2 ? 10 : 4);
   const h = S.houses[i] || 0;
-  if (h) return t.rent[h];
+  if (h) return S.reno && S.reno[i] ? Math.round(t.rent[h] * RENO_MULT / 10) * 10 : t.rent[h];
   return ownsGroup(S, o, t.d) ? t.rent[0] * 2 : t.rent[0];
 }
 /** Ô i có đang là ô nhiều nhà nhất quận không (luật bán/hạ đều). */
@@ -167,6 +188,7 @@ export function canManage(S, type, i) {
   const g = groupIn(S, t.d), hs = g.map(j => S.houses[j] || 0);
   if (type === 'build') return ownsGroup(S, me, t.d) && g.every(j => !S.mort[j]) && h < 5 && h <= Math.min(...hs) && p.money >= houseCost(S, i);
   if (type === 'sell') return topOfGroup(S, i);
+  if (type === 'renovate') return h > 0 && !S.mort[i] && !(S.reno && S.reno[i]) && p.money >= houseCost(S, i);
   return false;
 }
 /** Các ô người đang tới lượt được chọn ở phase hiện tại (Hạ cấp, Máy bay). */
@@ -180,7 +202,7 @@ export function choiceTiles(S) {
 export function betRange(S, k = S.turn) {
   const m = S.players[k].money;
   if (m < BET_MIN) return null;
-  return { min: BET_MIN, max: Math.max(BET_MIN, Math.min(BET_MAX, Math.floor(m / 20) * 10)), step: 10 };
+  return { min: BET_MIN, max: Math.max(BET_MIN, Math.min(S.xl ? XL_TUNE.betMax : BET_MAX, Math.floor(m / 20) * 10)), step: 10 };
 }
 /** Ô thua cược sẽ bay tới: ô đối thủ có tiền thuê cao nhất; chưa ai có đất thì ô trống đắt nhất. */
 export function gambleTarget(S, k = S.turn) {
@@ -228,7 +250,9 @@ function hook(G, name, ...args) {
 
 function step(G, seat, a) {
   const S = G.S;
-  if (S.winner != null || seat !== S.turn) return false;
+  if (S.winner != null) return false;
+  if (S.phase === 'secret') return festStep(G, seat, a);
+  if (seat !== S.turn) return false;
   const p = S.players[S.turn], T = tilesOf(S);
   const tileArg = Number.isInteger(a.i) && a.i >= 0 && a.i < T.length;
   switch (a.type) {
@@ -281,7 +305,7 @@ function step(G, seat, a) {
     case 'forfeit': // chủ phòng cho người mất kết nối rời ván
       if (p.online !== false) return false;
       return bankrupt(G, true);
-    case 'build': case 'sell': case 'mort': case 'unmort':
+    case 'build': case 'sell': case 'mort': case 'unmort': case 'renovate':
       if (!tileArg || !canManage(S, a.type, a.i)) return false;
       manage(G, a.type, a.i); return true;
     case 'debug': return debug(G, a);
@@ -339,7 +363,7 @@ function nextPlayer(G) {
       if (S.xl && S.round > S.xl.rounds) { finishByPrestige(G); return; }
     }
   } while (S.players[n].out);
-  S.turn = n; S.phase = 'roll'; S.doubles = 0; S.choice = null; S.gamble = null;
+  S.turn = n; S.phase = 'roll'; S.doubles = 0; S.choice = null; S.gamble = null; S.fest = null;
   const p = S.players[n];
   S.view = { kind: 'tile', i: p.pos };
   S.msg = p.jail ? `${p.name} đang ở ${mapOf(S).terms.jail}: lăn đôi, trả ${BAIL} ${CUR} hoặc dùng vé.` : `Đến lượt ${p.name}.`;
@@ -449,6 +473,7 @@ function land(G, p) {
       S.stats.rent[o] += rent; pay(G, p, o, rent, `thuê ${t.name}`);
     }
   } else if (t.type === 'tax') pay(G, p, null, t.amount, t.name);
+  else if (t.type === 'fest') startFest(G, t.kind);
   else if (t.type === 'card') draw(G, p, t.deck);
   else if (t.key === 'lost') sendJail(G, p);
   else if (t.visit) say(G, `${p.name} ${t.visit}.`);
@@ -480,7 +505,7 @@ function draw(G, p, deck) {
     if (!list.length) say(G, `${p.name} chưa có công trình nào, không mất gì.`);
     else {
       const i = list[Math.floor(rand(S) * list.length)], c2 = houseCost(S, i) / 2;
-      if (!--S.houses[i]) delete S.houses[i];
+      if (!--S.houses[i]) { delete S.houses[i]; if (S.reno) delete S.reno[i]; }
       p.money += c2;
       say(G, `${p.name} phải bán bớt một công trình ở ${T[i].name}, nhận ${c2} ${CUR}.`);
     }
@@ -526,11 +551,139 @@ function gamble(G, a) {
   return done(G);
 }
 
+// ---------- hội làng: lựa chọn kín (X3) ----------
+// S.phase = 'secret', S.fest = { kind, seats, picks: {ghế: giá trị}, picked: [ghế], data, done, result }.
+// Mọi ghế trong `seats` gửi { type: 'pick', value } (không cần tới lượt). Đủ người thì lật. Chủ phòng hết giờ
+// gửi { type: 'fest-default' } với HOST_SEAT: ai chưa chọn nhận lựa chọn mặc định. viewFor giấu `picks` của người khác.
+const FEST = {
+  auction: {
+    // Đấu giá kín một mảnh đất chưa chủ: ưu tiên đất còn sương (mở ra luôn), không thì đất đã mở.
+    setup(G) {
+      const S = G.S, T = tilesOf(S);
+      const free = T.map((t, i) => (buyable(t) && S.owner[i] == null ? i : -1)).filter(i => i >= 0);
+      if (!free.length) return null;
+      const fog = free.filter(i => !S.xl.seen[i]), pool = fog.length ? fog : free;
+      const i = pool[Math.floor(rand(S) * pool.length)];
+      if (!S.xl.seen[i]) { S.xl.seen[i] = true; G.ev.push({ type: 'reveal', i, seat: null }); }
+      S.view = { kind: 'tile', i };
+      return { i, min: Math.max(10, Math.floor(T[i].price / 20) * 10) };
+    },
+    seats: (S, k) => !S.players[k].worker && S.players[k].money >= S.fest.data.min,
+    bounds: (S, k) => ({ min: S.fest.data.min, max: Math.floor(Math.max(0, S.players[k].money) / 10) * 10, step: 10 }),
+    valid: (S, k, v) => v === 0 || (Number.isInteger(v) && v % 10 === 0 && v >= S.fest.data.min && v <= S.players[k].money),
+    def: () => 0,
+    resolve(G) {
+      const S = G.S, f = S.fest, t = tilesOf(S)[f.data.i];
+      // giá cao nhất thắng; hòa thì người ngồi gần người dừng chân hơn (tính từ người dừng chân, theo chiều lượt)
+      const order = f.seats.slice().sort((a, b) => ((a - S.turn + 99) % S.players.length) - ((b - S.turn + 99) % S.players.length));
+      let w = null;
+      for (const k of order) if (f.picks[k] > 0 && (w == null || f.picks[k] > f.picks[w])) w = k;
+      if (w == null) { say(G, `Không ai bỏ phong bì cho ${t.name}, đất vẫn về làng.`); return { winner: null }; }
+      const p = S.players[w];
+      pay(G, p, null, f.picks[w], `đấu giá ${t.name}`);
+      S.owner[f.data.i] = w; S.xl.wins[w]++;
+      say(G, `Mở phong bì: ${p.name} trả ${f.picks[w]} ${CUR}, được ${t.name}.`);
+      return { winner: w, price: f.picks[w] };
+    },
+  },
+  baucua: {
+    setup: () => ({}),
+    seats: (S, k) => S.players[k].money >= BC_MIN,
+    // cược tối đa: 10% tiền mặt (ít nhất BC_MIN), cộng 10 cho mỗi điểm uy tín người dẫn đầu hơn mình (người đang thua được cược lớn hơn)
+    bounds(S, k) {
+      const pr = S.players.map((_, j) => prestige(S, j).total), lead = Math.max(...pr);
+      const cap = Math.max(BC_MIN, Math.floor(S.players[k].money * XL_TUNE.bcCapPct / 1000) * 10) + 10 * (lead - pr[k]);
+      return { min: BC_MIN, max: Math.min(Math.floor(S.players[k].money / 10) * 10, cap), step: 10 };
+    },
+    valid(S, k, v) {
+      const b = FEST.baucua.bounds(S, k);
+      return !!v && BC_FACES.includes(v.face) && Number.isInteger(v.bet) && v.bet % b.step === 0 && v.bet >= b.min && v.bet <= b.max;
+    },
+    def: () => ({ face: BC_FACES[0], bet: BC_MIN }),
+    resolve(G) {
+      const S = G.S, f = S.fest;
+      const dice = [0, 1, 2].map(() => BC_FACES[Math.floor(rand(S) * 6)]);
+      G.ev.push({ type: 'baucua', dice });
+      addLog(S, `Mở bát bầu cua: ${dice.join(' · ')}.`);
+      const net = {};
+      for (const k of f.seats) {
+        const { face, bet } = f.picks[k], m = dice.filter(d => d === face).length, p = S.players[k];
+        if (m) { net[k] = bet * m; gain(G, p, bet * m); } else { net[k] = -bet; pay(G, p, null, bet, 'thua bầu cua'); }
+      }
+      const best = Math.max(...Object.values(net));
+      const winners = best > 0 ? f.seats.filter(k => net[k] === best) : [];
+      for (const k of winners) S.xl.wins[k] += XL_TUNE.bcPrestige;
+      S.msg = winners.length ? `Bầu cua: ${winners.map(k => S.players[k].name).join(', ')} ăn đậm nhất (+${best} ${CUR}).` : 'Bầu cua: nhà cái ăn hết.';
+      return { dice, net, winners };
+    },
+  },
+  market: {
+    // Đoán giá chợ: mỗi người ghi kín một số 0–100, ai gần 2/3 trung bình cả bàn nhất thì thắng.
+    setup: G => ({ item: Math.floor(rand(G.S) * MARKET_ITEMS) }),
+    seats: () => true,
+    bounds: () => ({ min: 0, max: 100, step: 1 }),
+    valid: (S, k, v) => Number.isInteger(v) && v >= 0 && v <= 100,
+    def: () => 50,
+    resolve(G) {
+      const S = G.S, f = S.fest, vals = f.seats.map(k => f.picks[k]);
+      const target = Math.round((2 / 3) * vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10;
+      const dist = k => Math.abs(f.picks[k] - target), best = Math.min(...f.seats.map(dist));
+      const winners = f.seats.filter(k => dist(k) === best);
+      const share = Math.floor(XL_TUNE.marketPrize / winners.length / 10) * 10;
+      addLog(S, `Đoán giá chợ: ${f.seats.map(k => `${S.players[k].name} ${f.picks[k]}`).join(', ')}; 2/3 trung bình = ${target}.`);
+      for (const k of winners) { S.xl.wins[k]++; gain(G, S.players[k], share); }
+      S.msg = `Đoán giá chợ: ${winners.map(k => S.players[k].name).join(', ')} đoán gần ${target} nhất.`;
+      return { target, winners, share };
+    },
+  },
+};
+
+/** Giới hạn lựa chọn của ghế k trong trò đang mở (UI và bot dùng). */
+export function festBounds(S, k) {
+  return S.fest && !S.fest.done && FEST[S.fest.kind].bounds ? FEST[S.fest.kind].bounds(S, k) : null;
+}
+/** Lựa chọn mặc định (hết giờ) của ghế k. */
+export function festDefault(S, k) { return S.fest ? FEST[S.fest.kind].def(S, k) : null; }
+
+function startFest(G, kind) {
+  const S = G.S, F = FEST[kind], p = S.players[S.turn];
+  if (!F || !S.xl) return;
+  S.xl.wins ||= S.players.map(() => 0);
+  const data = F.setup(G);
+  if (!data) { say(G, `${p.name} tới hội làng, nhưng chẳng còn mảnh đất nào để đấu giá.`); return; }
+  S.fest = { kind, seats: [], picks: {}, picked: [], data, done: false, result: null };
+  S.fest.seats = S.players.map((_, k) => k).filter(k => !S.players[k].out && F.seats(S, k));
+  if (S.fest.seats.length < (kind === 'baucua' ? 1 : 2)) { S.fest = null; say(G, `${p.name} tới hội làng, nhưng không đủ người chơi.`); return; }
+  S.phase = 'secret';
+  G.ev.push({ type: 'fest', kind });
+  say(G, `${p.name} mở hội làng: cả xóm chơi ${({ auction: 'đấu giá kín', baucua: 'bầu cua', market: 'đoán giá chợ' })[kind]}.`);
+}
+
+function festStep(G, seat, a) {
+  const S = G.S, f = S.fest, F = f && FEST[f.kind];
+  if (!F || f.done) return false;
+  if (a.type === 'pick') {
+    if (!f.seats.includes(seat) || f.picked.includes(seat) || !F.valid(S, seat, a.value)) return false;
+    f.picks[seat] = a.value; f.picked.push(seat);
+    addLog(S, `${S.players[seat].name} đã chọn xong.`);
+  } else if (a.type === 'fest-default') {
+    if (seat !== HOST_SEAT) return false;
+    for (const k of f.seats) if (!f.picked.includes(k)) { f.picks[k] = F.def(S, k); f.picked.push(k); addLog(S, `${S.players[k].name} hết giờ, lấy lựa chọn mặc định.`); }
+  } else return false;
+  if (f.picked.length < f.seats.length) return true;
+  // đủ người: lật
+  resume(S);
+  f.result = F.resolve(G); f.done = true;
+  G.ev.push({ type: 'fest-reveal', kind: f.kind });
+  return done(G);
+}
+
 // ---------- quản lý đất ----------
 function manage(G, type, i) {
   const S = G.S, p = S.players[S.turn], t = tilesOf(S)[i];
-  if (type === 'build') { const c = houseCost(S, i); p.money -= c; S.houses[i] = (S.houses[i] || 0) + 1; say(G, `${p.name} xây ${S.houses[i] === 5 ? 'phố' : 'nhà'} ở ${t.name} (${c} ${CUR}).`); }
-  if (type === 'sell') { const c = houseCost(S, i) / 2; p.money += c; if (!--S.houses[i]) delete S.houses[i]; say(G, `${p.name} bán bớt nhà ở ${t.name}, nhận ${c} ${CUR}.`); }
+  if (type === 'build') { const c = houseCost(S, i); p.money -= c; S.houses[i] = (S.houses[i] || 0) + 1; G.ev.push({ type: 'build', i, seat: S.turn, level: S.houses[i] }); say(G, `${p.name} xây ${S.houses[i] === 5 ? 'phố' : 'nhà'} ở ${t.name} (${c} ${CUR}).`); }
+  if (type === 'sell') { const c = houseCost(S, i) / 2; p.money += c; if (!--S.houses[i]) { delete S.houses[i]; if (S.reno) delete S.reno[i]; } say(G, `${p.name} bán bớt nhà ở ${t.name}, nhận ${c} ${CUR}.`); }
+  if (type === 'renovate') { const c = houseCost(S, i); p.money -= c; (S.reno ||= {})[i] = true; G.ev.push({ type: 'renovate', i, seat: S.turn }); say(G, `${p.name} cải tạo ${t.name} (${c} ${CUR}): tiền thuê ×${RENO_MULT}.`); }
   if (type === 'mort') { const c = t.price / 2; p.money += c; S.mort[i] = true; say(G, `${p.name} thế chấp ${t.name}, nhận ${c} ${CUR}.`); }
   if (type === 'unmort') { const c = unmortCost(t); p.money -= c; delete S.mort[i]; say(G, `${p.name} chuộc lại ${t.name} (${c} ${CUR}).`); }
   if (p.money >= 0) p.creditor = null;
@@ -543,7 +696,7 @@ function bankrupt(G, forced) {
     // Xóm lạ: không ai bị loại. Đất về chủ nợ (hoặc về phố), xóa nợ, đi làm thuê tới hết ván.
     for (const i of Object.keys(S.owner)) {
       if (S.owner[i] !== S.turn) continue;
-      delete S.houses[i];
+      delete S.houses[i]; if (S.reno) delete S.reno[i];
       if (to != null && !S.players[to].out) S.owner[i] = to; else { delete S.owner[i]; delete S.mort[i]; }
     }
     p.money = 0; p.creditor = null; p.worker = true;
@@ -553,7 +706,7 @@ function bankrupt(G, forced) {
   }
   for (const i of Object.keys(S.owner)) {
     if (S.owner[i] !== S.turn) continue;
-    delete S.houses[i];
+    delete S.houses[i]; if (S.reno) delete S.reno[i];
     if (to != null && !S.players[to].out) S.owner[i] = to;
     else { delete S.owner[i]; delete S.mort[i]; }
   }

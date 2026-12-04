@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "tileSize": 16,
+  "slabSize": [
+    16,
+    10
+  ],
+  "maps": [
+    "vietnam",
+    "classic"
+  ],
+  "terrains": {
+    "grass-1": {
+      "file": "grass-1.png",
+      "variants": 3,
+      "label": "Cỏ xanh tươi (nhóm quận 1)"
+    },
+    "grass-2": {
+      "file": "grass-2.png",
+      "variants": 3,
+      "label": "Cỏ xanh mát (nhóm quận 2)"
+    },
+    "grass-3": {
+      "file": "grass-3.png",
+      "variants": 3,
+      "label": "Cỏ vàng nắng (nhóm quận 3)"
+    },
+    "rice": {
+      "file": "rice.png",
+      "variants": 3,
+      "label": "Ruộng lúa / đồi chè"
+    },
+    "stone": {
+      "file": "stone.png",
+      "variants": 3,
+      "label": "Đá lát"
+    },
+    "brick": {
+      "file": "brick.png",
+      "variants": 3,
+      "label": "Sân gạch"
+    },
+    "courtyard": {
+      "file": "courtyard.png",
+      "variants": 3,
+      "label": "Sân đình / sân hội"
+    },
+    "sand": {
+      "file": "sand.png",
+      "variants": 3,
+      "label": "Cát biển / bờ sông"
+    },
+    "water": {
+      "file": "water.png",
+      "variants": 3,
+      "fps": 3,
+      "label": "Mặt nước"
+    },
+    "plaza": {
+      "file": "plaza.png",
+      "variants": 3,
+      "label": "Quảng trường góc"
+    },
+    "fog": {
+      "file": "fog.png",
+      "variants": 3,
+      "label": "Đất trong sương (Xóm lạ)"
+    }
+  },
+  "transitions": {
+    "grid": [
+      4,
+      4
+    ],
+    "tileSize": 16,
+    "slots": [
+      "N",
+      "E",
+      "S",
+      "W",
+      "NE-inner",
+      "SE-inner",
+      "SW-inner",
+      "NW-inner",
+      "NE-outer",
+      "SE-outer",
+      "SW-outer",
+      "NW-outer",
+      "NS",
+      "EW",
+      "U-N",
+      "ALL"
+    ],
+    "sheets": {
+      "path": "trans-path.png",
+      "grass-stone": "trans-grass-stone.png",
+      "grass-water": "trans-grass-water.png"
+    },
+    "reusableMask": {
+      "file": "../trans-edge-mask.png",
+      "tileSize": 16,
+      "slots": [
+        "edge-N",
+        "inner-NE",
+        "outer-NE"
+      ],
+      "note": "Xoay 0/90/180/270° và dùng destination-in để chuyển tiếp mượt giữa mọi cặp đất bất kỳ."
+    }
+  },
+  "path": {
+    "file": "path.png",
+    "tileSize": 16,
+    "slots": [
+      "straight-h",
+      "straight-v",
+      "turn-ne",
+      "turn-se",
+      "turn-sw",
+      "turn-nw",
+      "straight-h-v2",
+      "straight-v-v2"
+    ],
+    "cornerMap": {
+      "0": "turn-nw",
+      "10": "turn-ne",
+      "20": "turn-se",
+      "30": "turn-sw"
+    }
+  },
+  "slabs": {
+    "tileSize": [
+      16,
+      10
+    ],
+    "outer": "slab-outer.png",
+    "outerStone": "slab-outer-stone.png",
+    "inner": "slab-inner.png",
+    "innerStone": "slab-inner-stone.png",
+    "corners": "slab-corners.png",
+    "variants": 3
+  },
+  "groundKindFallback": {
+    "district": [
+      "grass-1",
+      "grass-2",
+      "grass-3",
+      "grass-2",
+      "grass-3",
+      "grass-3",
+      "grass-1",
+      "grass-2"
+    ],
+    "stone": "stone",
+    "concrete": "stone",
+    "brick": "brick",
+    "square": "courtyard",
+    "plaza": "plaza",
+    "fog": "fog"
+  },
+  "boardPresets": {
+    "vietnam": [
+      "plaza",
+      "rice",
+      "courtyard",
+      "grass-1",
+      "brick",
+      "stone",
+      "grass-2",
+      "courtyard",
+      "sand",
+      "stone",
+      "plaza",
+      "rice",
+      "stone",
+      "water",
+      "water",
+      "stone",
+      "grass-2",
+      "courtyard",
+      "grass-2",
+      "courtyard",
+      "plaza",
+      "sand",
+      "courtyard",
+      "stone",
+      "grass-3",
+      "stone",
+      "sand",
+      "water",
+      "water",
+      "grass-3",
+      "plaza",
+      "brick",
+      "brick",
+      "courtyard",
+      "grass-1",
+      "stone",
+      "courtyard",
+      "courtyard",
+      "brick",
+      "water"
+    ],
+    "classic": [
+      "plaza",
+      "grass-1",
+      "courtyard",
+      "grass-1",
+      "brick",
+      "stone",
+      "water",
+      "courtyard",
+      "sand",
+      "water",
+      "plaza",
+      "brick",
+      "stone",
+      "grass-3",
+      "courtyard",
+      "stone",
+      "brick",
+      "courtyard",
+      "brick",
+      "stone",
+      "plaza",
+      "courtyard",
+      "courtyard",
+      "brick",
+      "stone",
+      "stone",
+      "rice",
+      "grass-3",
+      "water",
+      "grass-3",
+      "plaza",
+      "grass-1",
+      "water",
+      "courtyard",
+      "grass-2",
+      "stone",
+      "courtyard",
+      "sand",
+      "stone",
+      "water"
+    ]
+  }
+}

@@ -19,8 +19,25 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
 .go .board-3d { position: relative; transform: translateY(-11%) rotateX(40deg); transform-style: preserve-3d; }
 .go .board {
   width: min(86vw, calc((100dvh - 230px) * 1.05), 860px);
-  box-shadow: 0 calc(10 * var(--px, 2px)) 0 var(--ink), 0 calc(18 * var(--px, 2px)) 30px rgba(0, 0, 0, .25);
+  border: 0; border-image: none; gap: 0; padding: 0; background: transparent; position: relative; z-index: 1; box-shadow: none;
 }
+.go .ground-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; box-shadow: 0 10px 0 #594634, 0 14px 0 #372d2a, 0 24px 22px #271c2070; }
+.go .board-3d:has(.ground-canvas) { background: transparent; }
+.go .board-3d .go-center { background: #e6d8b4 url('../assets/themes/vietnam-map-paper.png') center / cover no-repeat; border: 0; box-shadow: inset 0 0 0 4px #70553d; }
+.game.go[data-map="classic"] .board-3d .go-center { background-image: url('../assets/themes/classic-map-paper.png'); }
+.go .board .go-tile { background: transparent; border: 0; border-image: none; padding: 0; overflow: visible; display: block; color: #241f1b; }
+.go .board .go-tile::before { content: none; }
+.go .board .go-tile .pieces { display: none; }
+.go .board .go-tile:hover { background: #fff5b233; }
+.go .board .go-tile.fog { background: transparent; }
+.go .board .go-tile.sel { outline: 3px solid #ffdf68; outline-offset: -3px; box-shadow: inset 0 0 0 3px #fff5b0; transform: translateY(-2px); }
+.go .board .go-tile.can-pick { box-shadow: inset 0 0 0 3px #ffe07a; }
+.go .go-sign { position: absolute; left: 2px; right: 2px; bottom: 1px; min-height: 13px; display: flex; align-items: center; gap: 2px; padding: 1px 2px; background: #f8edcfed; border: 1px solid #534635; box-shadow: 0 2px 0 #4b3b2c; font: 11px/1 var(--font-pixel, monospace); white-space: nowrap; overflow: hidden; }
+.go .go-sign-num { color: #745c42; flex: none; }
+.go .go-sign-name { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.go .go-sign-price { font-size: 9px; flex: none; }
+.go .go-flag { position: absolute; right: 2px; bottom: 100%; width: 7px; height: 9px; background: var(--flag); border-left: 2px solid #493b31; box-shadow: 1px 1px 0 #493b31; }
+.go .go-fence { position: absolute; inset: 1px 2px auto; height: 2px; background: var(--district); box-shadow: 0 1px 0 #4f6646; }
 .go .go-center { padding: 0; display: block; }
 .go .board-objs { position: absolute; inset: 0; pointer-events: none; }
 .go .tile-obj { position: absolute; width: 0; height: 0; }
@@ -29,7 +46,7 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
 
 /* ---------- trên cùng: tiền mọi người ---------- */
 .game.go .go-players {
-  position: absolute; flex-direction: row; flex-wrap: nowrap; z-index: 30; top: 8px; left: 50%; transform: translateX(-50%);
+  position: absolute; flex-direction: row; flex-wrap: nowrap; z-index: 30; top: 8px; left: 50%; transform: translateX(-50%); width: max-content;
   display: flex; gap: 8px; max-width: calc(100vw - 16px); overflow-x: auto; padding: 4px;
   border: 0; border-image: none; background: transparent; box-shadow: none;
 }
@@ -84,11 +101,35 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
 .go-drawer .side > .players, .go-drawer .dock { display: none; }
 .go-drawer.open ~ .go-menu, .go-menu[aria-expanded] { z-index: 51; }
 
+/* ---------- nhân vật trên bàn 3D: to, có bảng tên, quân của mình có mũi tên ---------- */
+.pieces-layer .pc .pc-tag { display: none; }
+body[data-layout="go"] .pieces-layer .pc { filter: drop-shadow(0 3px 0 rgba(31, 26, 46, .35)); }
+body[data-layout="go"] .pieces-layer .pc .pc-tag {
+  display: block; position: absolute; left: 50%; top: 100%; transform: translate(-50%, -4px);
+  font: 13px/1 var(--font-pixel, "VT323", monospace); letter-spacing: .02em; white-space: nowrap;
+  padding: 2px 5px 3px; color: var(--ink); background: var(--surface); border: 2px solid var(--ink);
+  max-width: 8em; overflow: hidden; text-overflow: ellipsis;
+}
+body[data-layout="go"] .pieces-layer .pc.me .pc-tag { color: #fff; background: var(--accent); }
+body[data-layout="go"] .pieces-layer .pc.me::before {
+  content: ""; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 0; height: 0; margin-left: -9px;
+  border: 9px solid transparent; border-top: 12px solid var(--accent); border-bottom: 0;
+  filter: drop-shadow(0 2px 0 var(--ink)); animation: pc-bob .7s steps(2) infinite;
+}
+body[data-layout="go"] .pieces-layer .pc.turn::after {
+  content: ""; position: absolute; z-index: -1; left: 8%; right: 8%; bottom: -3px; height: 22%;
+  border-radius: 50%; background: rgba(255, 206, 64, .6); box-shadow: 0 0 0 2px rgba(255, 206, 64, .35);
+}
+@keyframes pc-bob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+
 /* ---------- điện thoại ---------- */
 @media (max-width: 700px) {
   body[data-layout="go"] .topbar { display: none; }
   .game.go { height: 100vh; height: 100dvh; }
   .go .board { width: 96vw; }
+  .go .go-sign { font-size: 8px; min-height: 9px; gap: 1px; padding: 1px; }
+  .go .go-sign-price { display: none; }
+  .go .go-sign-num { font-size: 7px; }
   .game.go .go-players { top: 4px; gap: 2px; justify-content: space-between; left: 0; transform: none; max-width: 100vw; width: 100%; box-sizing: border-box; }
   .go-players .pl { padding: 2px 6px 2px 4px; }
   .go-players .pl .nm { display: none; }
@@ -97,8 +138,81 @@ body[data-layout="go"] .topbar { padding-block: 6px; }
   .go-dice .label, .go-dice .msg, .go-dice .gamble-res { display: none; }
   .go-dice .die { width: 32px; height: 32px; }
   .go-dice .dice-sum { display: none; }
-  .go-pop { top: auto; bottom: 150px; left: 50%; right: auto; transform: translateX(-50%); }
+  .go-pop { top: auto; bottom: 236px; left: 4vw; right: 4vw; width: auto; max-height: calc(100dvh - 300px); overflow-y: auto; }
+  .go-pop .card .human, .go-pop .card .note:empty { display: none; }
+  .go-pop .card .rent { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
   .go-dock { bottom: 56px; }
   .go-menu { bottom: 8px; right: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .go-pop, .go-drawer { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .go-pop, .go-drawer, .pieces-layer .pc.me::before { animation: none; transition: none; } }
+
+/* ---------- K3: hội làng (Xóm lạ) — bảng chọn kín trong .go-dock, cửa sổ lật kết quả ---------- */
+.go-dock:has(.go-fest) { width: min(640px, calc(100vw - 24px)); }
+.go-dock .dock.go-fest { gap: 8px; padding: 10px 14px 12px; }
+.fest-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 700 var(--fs-label) var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--accent); }
+.fest-clock { font-size: 18px; color: var(--ink); letter-spacing: 0; }
+.fest-body { display: flex; gap: 14px; align-items: center; }
+.fest-art { flex: none; line-height: 0; }
+.fest-art img, .fest-reveal img { image-rendering: pixelated; }
+.fest-env { width: 72px; height: 72px; }
+.fest-mat { width: 192px; height: 120px; }
+.fest-market { display: flex; align-items: flex-end; gap: 6px; }
+.fest-item { width: 64px; height: 64px; }
+.fest-scale { width: 64px; height: 64px; }
+.fest-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.fest-q { margin: 0; font-size: var(--fs-body); line-height: 1.35; }
+.fest-range { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.fest-range input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.fest-range output { min-width: 3ch; text-align: right; font-size: 26px; font-weight: 700; }
+.fest-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.fest-acts .btn.primary { min-height: 48px; font-size: 20px; flex: 1; }
+.fest-faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.fest-faces .btn.face { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 6px; min-height: 44px; }
+.fest-faces .btn.face img { width: 32px; height: 32px; }
+.fest-wait { margin: 0; font-weight: 700; }
+.fest-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.fest-who span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; font-size: var(--fs-small); border: var(--hair) solid var(--grey); color: var(--ink-2); }
+.fest-who span.ok { border-color: var(--cool-2); color: var(--ink); background: var(--cool-2-l); }
+.fest-who b { color: var(--cool-2); }
+
+.go-pop.fest-reveal { left: 50%; right: auto; top: 50%; width: min(460px, calc(100vw - 24px)); transform: translate(-50%, -50%); padding: 14px 16px; background: var(--surface); border: var(--border); box-shadow: var(--shadow); animation: fest-in .26s steps(4) both; }
+@keyframes fest-in { from { transform: translate(-50%, -42%) scale(.9); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+.fest-line { margin: 0; font-size: var(--fs-human); line-height: 1.4; }
+.fest-reveal > .btn { align-self: flex-end; }
+.fest-bids { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.fest-bids > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-small); }
+.fest-bids img { width: 48px; height: 48px; object-fit: none; object-position: 0 0; }
+.fest-bids img.env-anim { width: 48px; height: 48px; object-fit: cover; object-position: 100% 0; animation: env-open .33s steps(3) forwards; }
+@keyframes env-open { from { object-position: 0 0; } to { object-position: 100% 0; } }
+.fest-bids b { font-size: 20px; }
+.fest-bids .win b { color: var(--accent); }
+.fest-dice { display: flex; justify-content: center; gap: 12px; }
+.fest-dice span { animation: die-drop .4s steps(4) both; animation-delay: calc(var(--n) * .12s); }
+.fest-dice img { width: 64px; height: 64px; }
+@keyframes die-drop { from { transform: translateY(-24px) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.fest-net { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: var(--fs-small); }
+.fest-net .up b { color: var(--cool-2); }
+.fest-net .down b { color: var(--accent); }
+.fest-axis { position: relative; height: 54px; margin: 30px 12px 4px; border-bottom: var(--line) solid var(--ink); background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--neutral) calc(10% - 1px) 10%); }
+.fest-axis span { position: absolute; bottom: 2px; transform: translateX(-50%); line-height: 0; opacity: .55; }
+.fest-axis span.win { opacity: 1; }
+.fest-axis .target { position: absolute; top: -14px; bottom: -6px; width: 2px; background: var(--accent); }
+.fest-axis .target em { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font: 700 var(--fs-label) var(--font-mono); font-style: normal; color: var(--accent); white-space: nowrap; }
+
+/* uy tín trên chip người chơi */
+.go-players .pl .rep { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; font-size: 18px; color: var(--accent); }
+.go-players .pl .rep img { width: 16px; height: 16px; image-rendering: pixelated; }
+
+@media (max-width: 700px) {
+  .fest-body { flex-direction: column; align-items: stretch; gap: 6px; }
+  .fest-art { align-self: center; }
+  .fest-mat { width: 144px; height: 90px; }
+  .fest-env, .fest-item, .fest-scale { width: 48px; height: 48px; }
+  .fest-faces .btn.face span { display: none; }
+  .go-players .pl .rep { font-size: 13px; margin-left: 2px; }
+  .go-players .pl .rep img { width: 10px; height: 10px; }
+  .go-players .pl:has(.rep) .money { font-size: 14px; }
+  .go-pop.fest-reveal { left: 3vw; right: 3vw; top: auto; bottom: 150px; width: auto; transform: none; animation: go-pop .22s steps(4) both; }
+}
+@media (prefers-reduced-motion: reduce) { .go-pop.fest-reveal, .fest-dice span, .fest-bids img.env-anim { animation: none; } }
+.go-dice .xl-final { width: 100%; height: auto; image-rendering: pixelated; }

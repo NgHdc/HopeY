@@ -20,10 +20,10 @@
 | 0.6.0 | Pixel | Giao diện pixel theo map, bản đồ vùng đất, nhân vật biết đi, quân trượt mượt | ✅ phát hành 2026-11-28 |
 | 0.7.0 | Phòng bền | Kết nối ổn định, chat + mic, mỗi máy chỉ thấy phần của mình, khán giả | ✅ phát hành 2026-12-01 (TURN chờ khóa, chuyển chủ phòng hoãn) |
 | 0.8.0 | Bàn cờ 3D | Bàn cờ toàn màn nghiêng 3D, khối 3D pixel, HUD nổi, hiệu ứng sprite | ✅ phát hành 2026-12-02 |
-| 0.9.0 | Xóm lạ | Chế độ mới: bàn cờ ẩn (sương mù), trò chơi hội làng, lệ làng, thắng bằng uy tín sau 12 vòng | 🔨 phần luật làm song song |
-| 0.9.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
-| 0.10.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
-| 0.11.0 | Beta | Cân bằng, chơi thử với người thật, sửa lỗi | |
+| 0.9.0 | Xóm lạ | Chế độ mới: bàn cờ ẩn (sương mù), trò chơi hội làng, lệ làng, thắng bằng uy tín sau 12 vòng (lệ làng để 0.9.x) | ✅ phát hành 2026-12-04 |
+| 0.10.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
+| 0.11.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
+| 0.12.0 | Beta | Cân bằng, chơi thử với người thật, sửa lỗi | |
 | 1.0.0 | Phát hành | Trang giới thiệu, hướng dẫn, bản in giấy (print & play) | |
 
 Thứ tự này có chủ đích: **làm nền móng (0.3) trước khi thiết kế lại (0.4)**. Có test, có bản lưu từng phiên bản và có rollback thì việc đập đi làm lại UI mới an toàn.
@@ -189,7 +189,7 @@ Rủi ro lớn nhất vẫn là **TURN đang pending**: chưa có TURN thì mọ
 
 ---
 
-## 0.8.0 — Xóm lạ (thiết kế: `docs/XOM_LA.md`, đã chốt phần lớn)
+## 0.9.0 — Xóm lạ (thiết kế: `docs/XOM_LA.md`, đã chốt phần lớn)
 
 Chế độ mới bên cạnh cờ tỷ phú cổ điển. **Phần luật làm song song với 0.7.0**, chơi thử một máy trước; phát hành sau 0.7.0.
 
@@ -208,7 +208,7 @@ Chế độ mới bên cạnh cờ tỷ phú cổ điển. **Phần luật làm 
 
 ---
 
-## 0.9.0 — Mọi màn hình
+## 0.10.0 — Mọi màn hình
 
 - [ ] Bố cục điện thoại dọc: bàn cờ phóng to / thu nhỏ, khay hành động dưới cùng.
 - [ ] Cử chỉ chạm: chụm để phóng to, chạm giữ để xem thẻ đất.
@@ -221,7 +221,7 @@ Chế độ mới bên cạnh cờ tỷ phú cổ điển. **Phần luật làm 
 
 ---
 
-## 0.10.0 — Có hồn
+## 0.11.0 — Có hồn
 
 - [ ] Xúc xắc lăn (lật mặt 2D, ≤ 600 ms), quân cờ nhảy từng ô.
 - [ ] Hiệu ứng tiền bay giữa người chơi khi trả tiền thuê.
@@ -233,7 +233,7 @@ Chế độ mới bên cạnh cờ tỷ phú cổ điển. **Phần luật làm 
 
 ---
 
-## 0.11.0 — Beta
+## 0.12.0 — Beta
 
 - [ ] Cân bằng giá và tiền thuê bằng giả lập 10 000 ván bot (độ dài ván, tỉ lệ thắng theo thứ tự đi).
 - [ ] 5 buổi chơi thử với người thật, ghi lại vấn đề.
