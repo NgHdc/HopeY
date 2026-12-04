@@ -113,3 +113,9 @@
 - Trả bản đồ giấy vào giữa bàn go qua src/go.css; cập nhật lab design/lab/board-slab.html và test render.
 - Sáu ảnh design/lab/check/u14b-*.png ở 1440/390: Dải đất, Phố Giấy, Xóm lạ; FPS 58–60. npm.cmd test 112/112, render 15/15 xanh.
 - Tiếp theo: Claude duyệt và merge; không vướng.
+
+## 2026-12-04 · U10 phần còn lại
+- Tạo `design/lab/juice.html` và `design/themes/juice.css`: thẻ đất/Vận mệnh nghiêng tối đa 8° theo chuột, nút `.btn` nảy 170 ms.
+- Cảm ứng không nghiêng; `prefers-reduced-motion` tắt cả nghiêng và nảy. Không sửa file `src/`.
+- Ảnh kiểm `design/lab/check/u10-1440.png`, `u10-390.png`; thử tương tác Chrome, `npm test` 113/113 và render 15/15 xanh.
+- Tiếp theo: Claude duyệt lab và ghép khi phù hợp; không vướng.
