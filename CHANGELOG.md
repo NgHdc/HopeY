@@ -3,7 +3,7 @@
 Mọi thay đổi đáng kể được ghi ở đây. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 Quy trình phát hành và rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
 
-## [Chưa phát hành] · 0.9.0 Xóm lạ
+## [0.9.0] — 2026-12-04 · Xóm lạ
 
 Engine và ghép: Claude (X3–X5, K3, T1). Lab hội làng, sương, mặt đất liền khối: Codex (U12–U14b). Art hội làng, huy hiệu, danh hiệu, công trường, mặt đất, nhân vật 3D: Agy (A12–A17, G10).
 
@@ -24,7 +24,7 @@ Engine và ghép: Claude (X3–X5, K3, T1). Lab hội làng, sương, mặt đ�
 
 ### Đổi
 - **Bàn cờ kiểu sa bàn:** mặt đất liền khối vẽ bằng sprite, nhà to khoảng gấp đôi người, nhìn xuyên được khối nhà đang che quân. Camera chỉ lại gần khi cần chọn ở ô, không bám theo từng bước.
-- **Nhân vật Dải đất vẽ lại** từ mô hình 3D, cử động mượt hơn. Quân cờ nhún, dãn và nảy khi đi.
+- **12 nhân vật của cả hai map vẽ lại** từ mô hình 3D, cử động mượt hơn. Quân cờ nhún, dãn và nảy khi đi.
 - **Màn mở đầu kiểu game:** bản đồ nghiêng phủ nền, nút lớn.
 - **Cân bằng Xóm lạ** theo cân bằng Nash (`tools/balance.mjs`): 3 ô khai hoang = 1 uy tín (trước là 5). Giả lập 1 000 ván: không lối chơi nào thắng quá 40%.
 - `PROTOCOL_VERSION` lên 6: máy bản cũ không vào chung phòng với bản này.
