@@ -4,6 +4,12 @@
 > Thiết kế chế độ: `docs/XOM_LA.md` (đã chốt phần lớn). Lộ trình chung: `docs/ROADMAP.md`.
 
 
+## Tình trạng 2026-12-04 (phiên 3, đọc đầu phiên mới)
+- Đã merge vào dev (`5730bd6`, đã push): A17 đủ 12/12 nhân vật (Phố Giấy phần 2 `5f5d5d1`), U10 lab thẻ nghiêng + nút nảy (`4c1297e`, chưa ghép vào game), A18 kiểm màu quận cho mù màu (`assets/check/a18-*.png`, đề xuất hex trong `docs/agents/agy.md`, **chưa áp dụng, chờ người dùng chốt ở 0.10.0**). Codex/Agy không còn việc mở.
+- agy-fast (plugin Antigravity) đã cài, tắt tự cập nhật; đo A17: 30 → 19 lượt gọi mô hình (−37%), giữ lại.
+- **Việc duy nhất còn lại cho 0.9.0:** người dùng chơi thử `/next/` trên 2 máy (1 điện thoại), chế độ Xóm lạ. Người dùng báo ổn → R9: APP_VERSION 0.9.0 (version.js + package.json), ngày cho CHANGELOG, merge main theo `docs/RELEASE.md` §4, tag `v0.9.0`, push.
+- Worktree Agy có `image.png` chưa commit, không phải của mình, đừng đụng.
+
 ## Tình trạng 2026-12-03 (phiên 2, đọc đầu phiên mới)
 - Xong trên dev: **X5** (`a8b2378`: chủ phòng chọn Cổ điển / Xóm lạ trong sảnh, màn che chuyền máy khi chọn kín một máy), **K3** (`79f584f`: mây sương U13 + tan/mọc, bảng hội làng có art A12 + cửa sổ lật kết quả, uy tín trên chip, banner vòng cuối, danh hiệu cuối ván `xlTitles`), **T1** (e2e bố cục 3D: ngăn kéo, con dấu, xây nhà + khối 3D, thẻ bật lên, khung nhìn điện thoại). Đã chụp kiểm bàn sa bàn 1440/390.
 - `npm test` 113/113, render 15/15, `npm run e2e` xanh (có Xóm lạ online 1 chủ + 2 khách).
