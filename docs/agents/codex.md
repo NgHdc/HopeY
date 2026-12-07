@@ -124,3 +124,8 @@
 - Lab `design/lab/customs.html` và `design/themes/customs.css` dùng chữ G11 của `agy/assets`; CSS đã trỏ tới art A19 để tự hiện sau merge, ảnh kiểm ở `design/lab/check/u15-{1440,390}-{dau,giua,trinh}.png`.
 - Trình duyệt đo trang 390 px: `scrollWidth = clientWidth = 390` ở cả ba trạng thái; `npm test` 124/124 và render 18/18 xanh.
 - Tiếp theo: Claude ghép sáu hàm vào `main.js`; khi HUD đổi quỹ, gọi `updateFund(el, amount)` sau render để đếm số. Chưa vướng; U16 chưa làm.
+
+## 2026-12-07 · U15 cập nhật G12
+- `src/render/customs.js` lấy mức phạt từ `XL_TUNE.claimFine` hoặc tham số; lời nhắc lấy từ `customsHelp`/`noClaim` và thay `{fine}`.
+- Sổ tay lệ chưa lộ chỉ hiện `teaser`; `hint` của lệ đã lộ nằm trong Hương ước. Lab dùng bản chữ G12 từ nhánh Agy.
+- `tests/render/customs.test.mjs` kiểm tra hint kín không xuất hiện và tiền phạt mặc định/ghi đè. Tiếp theo: U16; không vướng.

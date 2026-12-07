@@ -1,5 +1,6 @@
 // U15: HTML thuần từ viewFor; không truy cập state kín của máy chủ.
 import { customOf } from '../core/customs.js';
+import { XL_TUNE } from '../core/rules.js';
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const e = escapeHtml;
 const customs = view => view?.xl?.customs ?? [];
@@ -30,7 +31,7 @@ export function notebookHtml(view, text, marks = {}) {
     const rows = view?.xl?.notes?.[c.id] ?? [];
     const known = revealed(c);
     const conditions = known ? `<p class="custom-reveal">KHI ${e(eventLabel(text, customOf(c.id)?.ev ?? ''))} · MÀ ${e(condLabel(text, c.cond))} · THÌ ${e(effect(customOf(c.id)?.fx))}<br>Chủ lệ: ${e(c.owner == null ? '—' : player(view, c.owner))}</p>` : `<div class="custom-mark-grid" aria-label="Giả thuyết điều kiện">${Object.entries(text?.customConds ?? {}).map(([id, label]) => `<button type="button" data-mark-custom="${e(c.id)}" data-mark-cond="${e(id)}" aria-label="${e(label)}: ${e(marks?.[c.id]?.[id] ?? '?')}"><span>${e(marks?.[c.id]?.[id] ?? '?')}</span>${e(label)}</button>`).join('')}</div>`;
-    return `<article class="custom-entry${known ? ' is-known' : ''}"><header>${icon(c.id)}<div><h3>${e(name(view, text, c.id))}</h3><span>${rows.length} lần ứng nghiệm${known ? ' · Đã lộ' : ''}</span></div></header>${known ? conditions : `<p>${e(copy(text, c.id).hint ?? '')}</p>`}<div class="custom-table-wrap"><table><thead><tr><th>Vòng</th><th>Ai</th><th>Ô</th><th>Xúc xắc</th><th>Tiền trước → sau</th><th>Cùng ô</th></tr></thead><tbody>${rows.map(n => noteRow(n, view)).join('') || '<tr><td colspan="6">Chưa có ghi chép</td></tr>'}</tbody></table></div>${known ? '' : conditions}</article>`;
+    return `<article class="custom-entry${known ? ' is-known' : ''}"><header>${icon(c.id)}<div><h3>${e(name(view, text, c.id))}</h3><span>${rows.length} lần ứng nghiệm${known ? ' · Đã lộ' : ''}</span></div></header>${known ? '' : `<p>${e(copy(text, c.id).teaser ?? '')}</p>`}<div class="custom-table-wrap"><table><thead><tr><th>Vòng</th><th>Ai</th><th>Ô</th><th>Xúc xắc</th><th>Tiền trước → sau</th><th>Cùng ô</th></tr></thead><tbody>${rows.map(n => noteRow(n, view)).join('') || '<tr><td colspan="6">Chưa có ghi chép</td></tr>'}</tbody></table></div>${known ? '' : conditions}</article>`;
   }).join('')}</section>`;
 }
 
@@ -41,10 +42,11 @@ const GROUPS = [
   ['Tài sản', ['poorest', 'belowAvg', 'richest', 'lead2', 'initial3', 'own5']],
   ['Vòng', ['oddRound', 'evenRound']],
 ];
-export function claimDialogHtml(step, view, text, pick = {}) {
+export function claimDialogHtml(step, view, text, pick = {}, fine = XL_TUNE.claimFine) {
   const s = Math.max(1, Math.min(3, Number(step) || 1));
   const options = s === 1 ? `<div class="custom-options">${customs(view).filter(c => !revealed(c)).map(c => `<button type="button" data-claim-id="${e(c.id)}">${icon(c.id)} ${e(name(view, text, c.id))}</button>`).join('') || '<p>Không còn lệ chưa lộ.</p>'}</div>` : s === 2 ? `<div class="custom-options">${Object.entries(text?.customEvents ?? {}).map(([id, label]) => `<button type="button" data-claim-ev="${e(id)}" aria-pressed="${pick.ev === id}">${e(label)}</button>`).join('')}</div>` : GROUPS.map(([group, ids]) => `<fieldset><legend>${e(group)}</legend><div class="custom-options">${ids.filter(id => id in (text?.customConds ?? {})).map(id => `<button type="button" data-claim-cond="${e(id)}" aria-pressed="${pick.cond === id}">${e(condLabel(text, id))}</button>`).join('')}</div></fieldset>`).join('');
-  return `<section class="custom-dialog" role="dialog" aria-modal="true" aria-label="Trình làng"><header><span>TRÌNH LÀNG · ${s}/3</span><h2>${['Chọn lệ', 'Chọn sự kiện', 'Chọn điều kiện'][s - 1]}</h2></header><div class="custom-progress"><i style="--step:${s}"></i></div>${options}${s === 3 ? '<p class="custom-fine">Sai mất 50 vào quỹ</p>' : ''}<footer>${s > 1 ? `<button type="button" data-claim-back="${s - 1}">← Quay lại</button>` : '<span></span>'}${s === 3 ? `<button type="button" data-claim-submit ${pick.id && pick.ev && pick.cond ? '' : 'disabled'}>Trình làng</button>` : `<button type="button" data-claim-next="${s + 1}" ${s === 1 && !pick.id || s === 2 && !pick.ev ? 'disabled' : ''}>Tiếp tục →</button>`}</footer></section>`;
+  const fineCopy = text?.customsHelp?.find(line => line.includes('{fine}')) ?? text?.noClaim?.money ?? 'Đoán sai nộp {fine} vào quỹ đình.';
+  return `<section class="custom-dialog" role="dialog" aria-modal="true" aria-label="Trình làng"><header><span>TRÌNH LÀNG · ${s}/3</span><h2>${['Chọn lệ', 'Chọn sự kiện', 'Chọn điều kiện'][s - 1]}</h2></header><div class="custom-progress"><i style="--step:${s}"></i></div>${options}${s === 3 ? `<p class="custom-fine">${e(fineCopy.replaceAll('{fine}', money(fine)))}</p>` : ''}<footer>${s > 1 ? `<button type="button" data-claim-back="${s - 1}">← Quay lại</button>` : '<span></span>'}${s === 3 ? `<button type="button" data-claim-submit ${pick.id && pick.ev && pick.cond ? '' : 'disabled'}>Trình làng</button>` : `<button type="button" data-claim-next="${s + 1}" ${s === 1 && !pick.id || s === 2 && !pick.ev ? 'disabled' : ''}>Tiếp tục →</button>`}</footer></section>`;
 }
 
 export function claimResultHtml(ev, view, text) {
@@ -83,5 +85,5 @@ export function updateFund(el, amount) {
 
 export function charterHtml(view, text) {
   const list = customs(view).filter(revealed);
-  return `<section class="custom-charter"><h2>Hương ước</h2>${list.length ? list.map(c => `<article>${icon(c.id)}<div><h3>${e(name(view, text, c.id))}</h3><p>KHI ${e(eventLabel(text, customOf(c.id)?.ev ?? ''))} · MÀ ${e(condLabel(text, c.cond))} · THÌ ${e(effect(customOf(c.id)?.fx))}</p><small>Chủ lệ: ${e(c.owner == null ? '—' : player(view, c.owner))}</small></div></article>`).join('') : '<p>Chưa có lệ nào được trình làng.</p>'}</section>`;
+  return `<section class="custom-charter"><h2>Hương ước</h2>${list.length ? list.map(c => `<article>${icon(c.id)}<div><h3>${e(name(view, text, c.id))}</h3><p>${e(copy(text, c.id).hint ?? '')}</p><p>KHI ${e(eventLabel(text, customOf(c.id)?.ev ?? ''))} · MÀ ${e(condLabel(text, c.cond))} · THÌ ${e(effect(customOf(c.id)?.fx))}</p><small>Chủ lệ: ${e(c.owner == null ? '—' : player(view, c.owner))}</small></div></article>`).join('') : '<p>Chưa có lệ nào được trình làng.</p>'}</section>`;
 }
