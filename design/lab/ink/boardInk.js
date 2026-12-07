@@ -42,7 +42,7 @@ export function createBoard3D(canvas, options = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = options.shadows !== false;
   renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(new THREE.Color(PALETTE_INK.sky.mid), 1);
   renderer.info.autoReset = false;
 

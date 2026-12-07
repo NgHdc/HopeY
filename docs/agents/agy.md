@@ -1,5 +1,25 @@
 # Nhật ký agent Agy
 
+## 2026-12-07 · S1 (Bản thử style nét mực + tô phẳng 2 bậc — 0.11 Đợt 0, chờ người dùng duyệt Cổng 0)
+- Đã `git fetch && git rebase origin/dev` (giữ nguyên `image.png` chưa commit), đọc kỹ `docs/NEXT_RELEASE.md` (mục 4, 5·S1) và `docs/ART_3D.md` (mục S). Giữ nguyên lab A20 để so; không sửa `src/`, không npm, không CDN lúc chạy.
+- **5 commit theo từng mốc:**
+  - **Mốc 1 (`6084b72`):** cập nhật `assets/3d/palette-vietnam.json` (bổ sung mục `inkStyle`: sáng `#FFF8E8`, bóng lạnh `#637E9C`, nét mực `#1B263B`, trời ngọc lam nhạt, xanh xô thơm, ngói đỏ gạch), dựng shader tô phẳng 2 bậc bóng nhuộm màu lạnh (`design/lab/ink/inkShader.js`), hậu kỳ nét mực Sobel độ sâu + pháp tuyến ở độ phân giải thật có nhiễu run tay (`inkPass.js`), địa hình/đường/11 ô vẽ mực/sông/khung lô rào tre (`terrainInk.js`), khung hợp đồng `createBoard3D` đủ `focus`/`setQuality`/`fx` (`boardInk.js`) và trang lab `design/lab/board-ink.html`.
+  - **Mốc 2 (`3bc2796`):** trời mảng màu 3 bậc với mây mép cọ răng cưa + bóng mây lạnh (`sky.js`), cây chùm 3 tán low-poly có vân lá vẽ tay procedural + đá & bụi cỏ `InstancedMesh` (`trees.js`).
+  - **Mốc 3 (`a7bf575`):** bộ nạp GLB 2.0 cục bộ không phụ thuộc CDN (`glbLoader.js`) và nhân vật 3D Cô Hai (`characters.js` từ `assets/avatars/lab/non-la-rigged.glb`, 16 khớp xương, cao ~0,68 ô, vòng màu người chơi dưới chân, hoạt ảnh `Idle` & `Jump` + squash & stretch khi nhảy).
+  - **Mốc 4 (`8947153`):** 3 mẫu nhà low-poly Việt Nam (`houses.js`: cấp 1 mái ngói đỏ, cấp 3 cụm nhà ống 2 tầng ban công, phố 3 tầng mái giật cấp + đèn lồng; kèm công trình ô đặc biệt & cờ chủ) và Cầu Rồng Đà Nẵng low-poly (`dragonBridge.js`: thân rồng vàng uốn sóng, vây sống lưng, dây treo, đầu rồng hướng Đông, đèn/cờ đổi màu theo chủ ô), cập nhật `assets/3d/SOURCES.md`.
+  - **Mốc 5 (tối ưu lần vẽ, sửa macro cel shader, ảnh kiểm & số đo):** bổ sung `#define RE_Direct`/`RE_IndirectDiffuse` cho `onBeforeCompile` của `MeshToonMaterial` trên three.js 0.187, gộp lưới tĩnh nhà & Cầu Rồng (`mergeGroupToCelMesh`) giảm số lần vẽ từ `361–486` xuống **`168–210` lần vẽ/khung** (`< 300`), chuyển `PCFShadowMap` xóa sạch cảnh báo console.
+- **Số đo hiệu năng (đo bằng Edge headless + phần mềm WebGL SwiftShader `--use-angle=swiftshader --enable-unsafe-swiftshader`):**
+  - `1440×900` (`s1-1440-thuong`, `nha`, `nhanvat`): **2–3 FPS** *(SwiftShader phần mềm)* · **178–210 lần vẽ/khung** (`77 030–78 898` tam giác, `pick(tile3) === 3`, 0 lỗi console).
+  - `390×844` (`s1-390-thuong`, `nha`, `nhanvat`): **5–6 FPS** *(SwiftShader phần mềm)* · **168–206 lần vẽ/khung** (`76 842–78 726` tam giác).
+  - **Dung lượng tải đầu (không tính three.js):** **~209,9 KB** (HTML/JS + `palette-vietnam.json` + `non-la-rigged.glb` 61,4 KB). *Lưu ý:* số FPS trên do SwiftShader dựng CPU phần mềm; đề nghị người dùng mở trực tiếp `design/lab/board-ink.html` trên máy thật để xem độ mượt GPU thực tế và duyệt Cổng 0 (style, bảng màu, độ dày/độ run nét mực).
+- **7 ảnh kiểm trong `design/lab/check/`:** `s1-1440-thuong.png`, `s1-1440-nha.png`, `s1-1440-nhanvat.png`, `s1-390-thuong.png`, `s1-390-nha.png`, `s1-390-nhanvat.png`, và `s1-compare.png` (ba cột: bàn cũ 0.10 / A20 pixel / S1 nét mực).
+- **Kiểm thử:** `npm test` xanh **130/130** (`0` fail).
+- Việc tiếp theo: chờ **người dùng** duyệt **Cổng 0** (`S1`) trước khi sang Đợt 1 (`A21` 12 nhân vật nét mực, `A22` sa bàn 40 ô). Đang vướng: không.
+
+| So sánh 3 cột: Bàn cũ / A20 pixel / S1 nét mực | Cận cảnh nhân vật 3D Cô Hai (1440px) |
+|---|---|
+| ![S1 so sánh 3 cột](../../design/lab/check/s1-compare.png) | ![S1 cận cảnh nhân vật](../../design/lab/check/s1-1440-nhanvat.png) |
+
 ## 2026-12-07 · A20 (Bản thử sa bàn three.js có lọc pixel — Đợt 11, chờ người dùng duyệt hướng B)
 - Đã `git fetch && git rebase origin/dev` (giữ nguyên `image.png` chưa commit), đọc kỹ `docs/ART_3D.md` và dựng hoàn chỉnh bản thử sa bàn 3D theo đúng 5 mốc (không sửa `src/**`, không npm, không CDN lúc chạy):
   - **Mốc 1 (`5dd8108`):** chép cục bộ `three@0.187.0` (`design/lab/vendor/three/three.module.js`, `three.core.js`, `LICENSE` MIT, `VERSION.txt`), dựng địa hình heightmap liền khối (`terrain.js`), đường liền mạch và 11 ô phiến đá thấp (`tiles.js`, chỉ có màu quận + số ô + biểu tượng nhỏ, không chữ trên 3D), theo đúng hợp đồng `createBoard3D(canvas, { map })` (`update`, `tileScreen`, `pick`, `moveToken`, `dispose`).

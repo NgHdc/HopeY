@@ -2,7 +2,7 @@
 // Thước đo (docs/NEXT_RELEASE.md mục 4.2): nhà cấp 1 ~0.60 ô, cấp 3 ~0.88 ô, phố ~1.28 ô (≤ 1.3 ô), lọt gọn trong lô 0.90 × 1.16.
 import * as THREE from '../vendor/three/three.module.js';
 import { EDGE_TILES, lotPos } from '../three/layout.js';
-import { PALETTE_INK, createCelMaterial } from './inkShader.js';
+import { PALETTE_INK, createCelMaterial, mergeGroupToCelMesh } from './inkShader.js';
 
 /** Tạo mái dốc 2 chiều (hình lăng trụ tam giác) hướng theo trục X hoặc Z. */
 function makeGableRoof(width, height, depth, mat) {
@@ -72,7 +72,7 @@ function buildHouseLv1(M) {
   bush.position.set(-0.22, 0.09, -0.20);
   bush.castShadow = true;
   g.add(bush);
-  return g;
+  return mergeGroupToCelMesh(g);
 }
 
 /** Mẫu 2: Nhà cấp 3 — cụm nhà ống 2 tầng có ban công + nhà kề bên (~0.88 ô cao). */
@@ -108,7 +108,7 @@ function buildHouseLv3(M) {
   bush.position.set(0.25, 0.11, -0.24);
   bush.castShadow = true;
   g.add(bush);
-  return g;
+  return mergeGroupToCelMesh(g);
 }
 
 /** Mẫu 3: Phố (cấp 5) — tòa nhà phố cổ / khách sạn 3 tầng mái ngói giật cấp (~1.28 ô cao). */
@@ -158,7 +158,7 @@ function buildHousePho(M) {
     lantern.position.set(lx, 0.31, -0.44);
     g.add(lantern);
   }
-  return g;
+  return mergeGroupToCelMesh(g);
 }
 
 /** Công trình trang trí low-poly trên các ô không xây nhà (cổng Xuất phát, ga, thu phí, đèn lồng, tù). */
@@ -197,7 +197,7 @@ function buildSpecialLotProp(tile, M) {
     for (let k = -2; k <= 2; k++) g.add(makeBox(0.035, 0.36, 0.035, M.window, k * 0.15, 0.18, -0.14));
     g.add(makeBox(0.76, 0.05, 0.06, M.window, 0, 0.37, -0.14));
   }
-  return g;
+  return mergeGroupToCelMesh(g);
 }
 
 export function buildInkHousesLayer(padH = 0.06) {

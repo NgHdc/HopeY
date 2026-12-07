@@ -181,10 +181,66 @@ export function createCelMaterial(options = {}) {
         // Không cộng thêm indirect rửa trôi 2 bậc màu; chỉ giữ chút sáng phụ nếu không có đèn trực tiếp
         reflectedLight.indirectDiffuse += vec3(0.0);
       }
+
+      #define RE_Direct RE_Direct_Toon
+      #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
       `,
     );
   };
 
-  mat.customProgramCacheKey = () => 'ink-cel-2band-v1';
+  mat.customProgramCacheKey = () => 'ink-cel-2band-v2';
   return mat;
+}
+
+/**
+ * Gộp toàn bộ Mesh tĩnh trong 1 Group thành 1 BufferGeometry duy nhất có vertexColors
+ * để giảm mạnh số lần vẽ (draw calls) khi dựng nhà, cầu và công trình low-poly.
+ */
+export function mergeGroupToCelMesh(srcGroup, celOptions = {}) {
+  srcGroup.updateMatrixWorld(true);
+  const positions = [];
+  const normals = [];
+  const colors = [];
+  const tmpPos = new THREE.Vector3();
+  const tmpNorm = new THREE.Vector3();
+  const normMat = new THREE.Matrix3();
+  const col = new THREE.Color();
+
+  srcGroup.traverse(obj => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const g = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry;
+    const posAttr = g.attributes.position;
+    if (!posAttr) return;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const normAttr = g.attributes.normal;
+    const colAttr = g.attributes.color;
+
+    if (obj.material && obj.material.color) col.copy(obj.material.color);
+    else col.set('#FFFFFF');
+
+    normMat.getNormalMatrix(obj.matrixWorld);
+    for (let i = 0; i < posAttr.count; i++) {
+      tmpPos.fromBufferAttribute(posAttr, i).applyMatrix4(obj.matrixWorld);
+      tmpNorm.fromBufferAttribute(normAttr, i).applyMatrix3(normMat).normalize();
+      positions.push(tmpPos.x, tmpPos.y, tmpPos.z);
+      normals.push(tmpNorm.x, tmpNorm.y, tmpNorm.z);
+      if (colAttr) {
+        colors.push(colAttr.getX(i) * col.r, colAttr.getY(i) * col.g, colAttr.getZ(i) * col.b);
+      } else {
+        colors.push(col.r, col.g, col.b);
+      }
+    }
+    if (g !== obj.geometry) g.dispose();
+    obj.geometry.dispose();
+  });
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  merged.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const mat = createCelMaterial({ vertexColors: true, threshold: 0.14, shadowStrength: 0.68, ...celOptions });
+  const mesh = new THREE.Mesh(merged, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }

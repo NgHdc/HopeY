@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { riverCenterX, riverHalfWidth, terrainHeight } from '../three/layout.js';
 import { WATER_Y, DRAGON_Z } from '../three/river.js';
-import { PALETTE_INK, createCelMaterial } from './inkShader.js';
+import { PALETTE_INK, createCelMaterial, mergeGroupToCelMesh } from './inkShader.js';
 
 export function buildInkDragonBridge() {
   const group = new THREE.Group();
@@ -155,6 +155,14 @@ export function buildInkDragonBridge() {
   tail.rotation.z = 1.15;
   tail.castShadow = true;
   group.add(tail);
+
+  // Gộp toàn bộ phần tĩnh của Cầu Rồng thành 1 lưới duy nhất (1 lần vẽ thay vì ~40 lần vẽ)
+  group.position.set(0, 0, 0);
+  const staticBridge = mergeGroupToCelMesh(group, { threshold: 0.12 });
+  staticBridge.name = 'ink-dragon-bridge-merged';
+  while (group.children.length > 0) group.remove(group.children[0]);
+  group.position.set(cx, 0, DRAGON_Z);
+  group.add(staticBridge);
 
   // Trụ cờ & đèn lồng hai đầu cầu đổi màu theo chủ ô 6
   const poleGeom = new THREE.CylinderGeometry(0.022, 0.025, 0.50, 6);
