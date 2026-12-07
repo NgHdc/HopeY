@@ -1,119 +1,253 @@
-// Nhân vật 3D tô phẳng nét mực từ assets/avatars/lab/non-la-rigged.glb (Cô Hai), có hoạt ảnh đứng (Idle) và nhảy (Jump).
-// Thước đo (docs/NEXT_RELEASE.md mục 4.2): người chơi cao ~0.60–0.65 ô, có vòng màu người chơi dưới chân.
+// Nhân vật 3D tô phẳng nét mực từ assets/avatars/lab/*-rigged.glb (Cô Hai, Bác Ba, Minh Thư).
+// S2: nón lá thu gọn (rộng <= 1,3 lần vai) + hơi ngả sau để không che mặt từ góc camera 44°;
+//     nhân vật cao ~0,60 ô (hơi cao hơn mái hiên nhà cấp 1); vòng màu người chơi mỏng dưới chân.
 import * as THREE from '../vendor/three/three.module.js';
 import { tilePos } from '../three/layout.js';
 import { PALETTE_INK, createCelMaterial } from './inkShader.js';
 import { loadCelGLB } from './glbLoader.js';
 
-const CHAR_URL = '../../assets/avatars/lab/non-la-rigged.glb';
-const TARGET_HEIGHT = 0.68;
+const DEFAULT_ROSTER = [
+  { id: 'non-la', name: 'Cô Hai', color: '#C94432', glb: '../../assets/avatars/lab/non-la-rigged.glb', pos: 0 },
+  { id: 'xich-lo', name: 'Bác Ba', color: '#D99B1E', glb: '../../assets/avatars/lab/xich-lo-rigged.glb', pos: 3 },
+  { id: 'ao-dai', name: 'Minh Thư', color: '#B84274', glb: '../../assets/avatars/lab/ao-dai-rigged.glb', pos: 6 },
+];
 
-export function buildInkCharacters() {
+const TARGET_HEIGHT = 0.60;
+const FRONT_YAW = Math.PI * 0.14; // Khớp hướng nhìn camera mặc định (đông-nam) để đọc rõ mặt
+
+/**
+ * Tinh chỉnh lưới nón lá trên non-la-rigged.glb ngay lúc nạp:
+ * - Thu bán kính vành nón xuống ~0.55x (từ ~2.4x vai xuống <= 1.3x vai).
+ * - Hơi ngả nón ra sau gáy (~18°) và nâng nhẹ 0.025 để mặt, mắt, má hồng lộ rõ ở góc camera 44°.
+ */
+function refineNonLaHat(glb) {
+  const pivotY = 1.30;
+  const pivotZ = -0.02;
+  const tiltRad = -0.32; // Ngả vành trước lên trên, vành sau xuống gáy
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+
+  for (const mesh of glb.meshes || []) {
+    const pos = mesh.geometry?.attributes?.position;
+    const col = mesh.geometry?.attributes?.color;
+    if (!pos) continue;
+
+    let changed = false;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+
+      // Nhận diện đỉnh thuộc nón lá: nằm ở phần đỉnh đầu (y >= 1.28) và có màu vàng rơm (hoặc vươn xa đầu)
+      let isHat = false;
+      if (y >= 1.285) {
+        if (col) {
+          const r = col.getX(i);
+          const g = col.getY(i);
+          const b = col.getZ(i);
+          if (r > 0.68 && g > 0.45 && b < 0.25) isHat = true;
+        }
+        if (Math.hypot(x, z) > 0.28) isHat = true;
+      }
+
+      if (isHat) {
+        // Thu nhỏ bán kính ngang về 0.54x (đường kính ~0.60, vai ~0.46 => ~1.30x vai)
+        const sx = x * 0.54;
+        const sy = (y - pivotY) * 0.80;
+        const sz = z * 0.54;
+
+        // Xoay quanh trục X để ngả nón ra sau gáy (mặt +Z thoáng hoàn toàn)
+        const ry = sy * cosT - sz * sinT;
+        const rz = sy * sinT + sz * cosT;
+
+        pos.setXYZ(i, sx, pivotY + 0.03 + ry, pivotZ - 0.055 + rz);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      pos.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+      mesh.geometry.computeBoundingBox();
+    }
+  }
+}
+
+/** Tạo vòng màu người chơi mỏng dưới chân (dạng đĩa viền mực mảnh, không thành bệ dày). */
+function createThinPlayerRing(colorHex) {
+  const ringGroup = new THREE.Group();
+  const outerMat = createCelMaterial({ color: PALETTE_INK.ink, threshold: 0.08, shadowStrength: 0.30 });
+  const colorMat = createCelMaterial({ color: colorHex, threshold: 0.08, shadowStrength: 0.35 });
+  const innerMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.08, shadowStrength: 0.35 });
+
+  // Vòng mảnh sát mặt ô (tổng độ dày chỉ 0.014)
+  const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.232, 0.008, 22), outerMat);
+  outer.position.y = 0.004;
+  outer.receiveShadow = true;
+
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.208, 0.012, 22), colorMat);
+  band.position.y = 0.006;
+  band.receiveShadow = true;
+
+  const center = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.148, 0.014, 20), innerMat);
+  center.position.y = 0.007;
+  center.receiveShadow = true;
+
+  ringGroup.add(outer, band, center);
+  return {
+    ringGroup,
+    colorMat,
+    dispose() {
+      outer.geometry.dispose();
+      band.geometry.dispose();
+      center.geometry.dispose();
+      outerMat.dispose();
+      colorMat.dispose();
+      innerMat.dispose();
+    },
+  };
+}
+
+export function buildInkCharacters(roster = DEFAULT_ROSTER) {
   const group = new THREE.Group();
   group.name = 'ink-characters-layer';
 
-  const root = new THREE.Group();
-  root.name = 'player-0-non-la';
+  const slots = roster.map((cfg, seat) => {
+    const root = new THREE.Group();
+    root.name = `player-${seat}-${cfg.id}`;
 
-  const rig = new THREE.Group();
-  root.add(rig);
+    const rig = new THREE.Group();
+    root.add(rig);
 
-  // Vòng màu người chơi dưới chân (màu nhấn đỏ son + viền mực #1B263B)
-  const outerRingMat = createCelMaterial({ color: PALETTE_INK.ink, threshold: 0.1, shadowStrength: 0.35 });
-  const innerRingMat = createCelMaterial({ color: '#C94432', threshold: 0.1, shadowStrength: 0.4 });
-  const outerRing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.022, 18), outerRingMat);
-  outerRing.position.y = 0.011;
-  outerRing.receiveShadow = true;
-  const innerRing = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.21, 0.032, 18), innerRingMat);
-  innerRing.position.y = 0.018;
-  innerRing.receiveShadow = true;
-  innerRing.castShadow = true;
-  root.add(outerRing, innerRing);
+    const ring = createThinPlayerRing(cfg.color);
+    root.add(ring.ringGroup);
 
-  const modelHolder = new THREE.Group();
-  modelHolder.position.y = 0.034;
-  rig.add(modelHolder);
-  group.add(root);
+    const modelHolder = new THREE.Group();
+    modelHolder.position.y = 0.014;
+    modelHolder.rotation.y = FRONT_YAW;
+    rig.add(modelHolder);
+    group.add(root);
 
-  let mixer = null;
-  let idleAction = null;
-  let jumpAction = null;
-  let activeAction = null;
-  let curTile = 0;
-  let hop = null; // { path, segIndex, elapsed, duration, from, to, onDone }
-
-  function tileAnchor(tileIdx) {
-    const p = tilePos(tileIdx);
-    return { x: p.x, y: p.y + 0.04, z: p.z };
-  }
-
-  function placeAtTile(tileIdx) {
-    curTile = Math.max(0, Math.min(10, tileIdx));
-    const a = tileAnchor(curTile);
-    root.position.set(a.x, a.y, a.z);
-    // Quay mặt nhìn hơi chéo ra phía trước-trái (hướng di chuyển trên cạnh dưới)
-    modelHolder.rotation.y = -Math.PI * 0.18;
-  }
-  placeAtTile(0);
-
-  function switchAction(nextAction, fadeSec = 0.12) {
-    if (!nextAction || activeAction === nextAction) return;
-    nextAction.reset();
-    nextAction.play();
-    if (activeAction) {
-      activeAction.crossFadeTo(nextAction, fadeSec, false);
-    }
-    activeAction = nextAction;
-  }
-
-  const ready = loadCelGLB(CHAR_URL, { threshold: 0.12, shadowStrength: 0.65 }).then(glb => {
-    // Đo chiều cao thực của mô hình để đưa về đúng 0.68 ô
-    const box = new THREE.Box3().setFromObject(glb.scene);
-    const size = new THREE.Vector3();
-    box.getSize(size);
-    const scale = TARGET_HEIGHT / Math.max(0.01, size.y);
-    glb.scene.scale.setScalar(scale);
-    glb.scene.position.y = -box.min.y * scale;
-    modelHolder.add(glb.scene);
-
-    mixer = new THREE.AnimationMixer(glb.scene);
-    const idleClip = glb.animations.find(a => /idle/i.test(a.name)) || glb.animations[0];
-    const jumpClip = glb.animations.find(a => /jump/i.test(a.name)) || idleClip;
-
-    if (idleClip) {
-      idleAction = mixer.clipAction(idleClip);
-      idleAction.setLoop(THREE.LoopRepeat, Infinity);
-    }
-    if (jumpClip) {
-      jumpAction = mixer.clipAction(jumpClip);
-      jumpAction.setLoop(THREE.LoopRepeat, Infinity);
-      jumpAction.timeScale = 1.45;
-    }
-    if (idleAction) {
-      idleAction.play();
-      activeAction = idleAction;
-    }
-    return glb;
+    return {
+      seat,
+      cfg,
+      root,
+      rig,
+      ring,
+      modelHolder,
+      mixer: null,
+      idleAction: null,
+      jumpAction: null,
+      activeAction: null,
+      curTile: Number.isInteger(cfg.pos) ? cfg.pos : 0,
+      hop: null,
+    };
   });
 
-  function applyPlayers(playersArr) {
-    if (!Array.isArray(playersArr) || !playersArr[0]) return;
-    const p = playersArr[0];
-    if (p.color) innerRingMat.color.set(p.color);
-    if (!hop && Number.isInteger(p.pos)) {
-      placeAtTile(p.pos);
+  // Tính tọa độ neo trên ô, tự xếp lệch gọn nếu nhiều nhân vật đứng cùng một ô
+  function tileAnchor(tileIdx, seatIdx = 0) {
+    const p = tilePos(tileIdx);
+    const peers = slots.filter(s => !s.hop && s.curTile === tileIdx);
+    let ox = 0;
+    let oz = 0;
+    if (peers.length > 1) {
+      const order = peers.findIndex(s => s.seat === seatIdx);
+      const angle = (order / peers.length) * Math.PI * 2 + Math.PI * 0.25;
+      const r = peers.length === 2 ? 0.17 : 0.19;
+      ox = Math.cos(angle) * r;
+      oz = Math.sin(angle) * r;
     }
+    return { x: p.x + ox, y: p.y + 0.04, z: p.z + oz };
+  }
+
+  function layoutAllIdleSlots() {
+    for (const s of slots) {
+      if (s.hop) continue;
+      const a = tileAnchor(s.curTile, s.seat);
+      s.root.position.set(a.x, a.y, a.z);
+      s.modelHolder.rotation.y = FRONT_YAW;
+    }
+  }
+  layoutAllIdleSlots();
+
+  function switchAction(slot, nextAction, fadeSec = 0.12) {
+    if (!nextAction || slot.activeAction === nextAction) return;
+    nextAction.reset();
+    nextAction.play();
+    if (slot.activeAction) {
+      slot.activeAction.crossFadeTo(nextAction, fadeSec, false);
+    }
+    slot.activeAction = nextAction;
+  }
+
+  const ready = Promise.all(
+    slots.map(slot =>
+      loadCelGLB(slot.cfg.glb, { threshold: 0.10, shadowStrength: 0.62 }).then(glb => {
+        if (slot.cfg.id === 'non-la') {
+          refineNonLaHat(glb);
+        }
+
+        // Đo chiều cao thực của mô hình để chuẩn hóa về ~0.60 ô
+        const box = new THREE.Box3().setFromObject(glb.scene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = TARGET_HEIGHT / Math.max(0.01, size.y);
+        glb.scene.scale.setScalar(scale);
+        glb.scene.position.y = -box.min.y * scale;
+        slot.modelHolder.add(glb.scene);
+
+        slot.mixer = new THREE.AnimationMixer(glb.scene);
+        const idleClip = glb.animations.find(a => /idle/i.test(a.name)) || glb.animations[0];
+        const jumpClip = glb.animations.find(a => /jump/i.test(a.name)) || idleClip;
+
+        if (idleClip) {
+          slot.idleAction = slot.mixer.clipAction(idleClip);
+          slot.idleAction.setLoop(THREE.LoopRepeat, Infinity);
+          // Lệch pha thở giữa các nhân vật cho tự nhiên
+          slot.idleAction.time = slot.seat * 0.35;
+        }
+        if (jumpClip) {
+          slot.jumpAction = slot.mixer.clipAction(jumpClip);
+          slot.jumpAction.setLoop(THREE.LoopRepeat, Infinity);
+          slot.jumpAction.timeScale = 1.45;
+        }
+        if (slot.idleAction) {
+          slot.idleAction.play();
+          slot.activeAction = slot.idleAction;
+        }
+        return glb;
+      }),
+    ),
+  );
+
+  function applyPlayers(playersArr) {
+    if (!Array.isArray(playersArr)) return;
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      const p = playersArr[i];
+      if (!p) {
+        slot.root.visible = false;
+        continue;
+      }
+      slot.root.visible = true;
+      if (p.color) slot.ring.colorMat.color.set(p.color);
+      if (!slot.hop && Number.isInteger(p.pos)) {
+        slot.curTile = Math.max(0, Math.min(10, p.pos));
+      }
+    }
+    layoutAllIdleSlots();
   }
 
   function moveToken(seat, path, onDone) {
-    if (seat !== 0 || !Array.isArray(path) || path.length === 0) {
+    const slot = slots[seat];
+    if (!slot || !Array.isArray(path) || path.length === 0) {
       if (typeof onDone === 'function') onDone();
       return;
     }
     const cleanPath = path.map(n => Math.max(0, Math.min(10, Number(n) || 0)));
-    const startAnchor = { x: root.position.x, y: root.position.y, z: root.position.z };
-    const firstTarget = tileAnchor(cleanPath[0]);
-    hop = {
+    const startAnchor = { x: slot.root.position.x, y: slot.root.position.y, z: slot.root.position.z };
+    const firstTarget = tileAnchor(cleanPath[0], seat);
+    slot.hop = {
       path: cleanPath,
       segIndex: 0,
       elapsed: 0,
@@ -122,14 +256,15 @@ export function buildInkCharacters() {
       to: firstTarget,
       onDone,
     };
-    if (jumpAction) switchAction(jumpAction, 0.08);
+    if (slot.jumpAction) switchAction(slot, slot.jumpAction, 0.08);
   }
 
   function tick(dt) {
-    if (mixer) mixer.update(dt);
+    for (const slot of slots) {
+      if (slot.mixer) slot.mixer.update(dt);
+      if (!slot.hop) continue;
 
-    if (hop) {
-      const h = hop;
+      const h = slot.hop;
       h.elapsed += dt;
       const t = Math.min(1, h.elapsed / h.duration);
 
@@ -137,62 +272,60 @@ export function buildInkCharacters() {
       const x = h.from.x + (h.to.x - h.from.x) * moveT;
       const z = h.from.z + (h.to.z - h.from.z) * moveT;
 
-      // Xoay nhân vật theo hướng bước nhảy
       const dx = h.to.x - h.from.x;
       const dz = h.to.z - h.from.z;
       if (Math.hypot(dx, dz) > 0.01) {
-        modelHolder.rotation.y = Math.atan2(dx, dz);
+        slot.modelHolder.rotation.y = Math.atan2(dx, dz);
       }
 
-      const prevTile = h.segIndex === 0 ? curTile : h.path[h.segIndex - 1];
+      const prevTile = h.segIndex === 0 ? slot.curTile : h.path[h.segIndex - 1];
       const nextTile = h.path[h.segIndex];
       const overRiver = (prevTile === 5 && nextTile === 6) || (prevTile === 6 && nextTile === 5);
-      const arcH = overRiver ? 0.80 : 0.56;
+      const arcH = overRiver ? 0.76 : 0.52;
       const baseY = h.from.y + (h.to.y - h.from.y) * moveT;
-      root.position.set(x, baseY + Math.sin(moveT * Math.PI) * arcH, z);
+      slot.root.position.set(x, baseY + Math.sin(moveT * Math.PI) * arcH, z);
 
-      // Squash & stretch nhẹ phụ trợ hoạt ảnh xương Jump
-      let sx = 1, sy = 1;
+      let sx = 1;
+      let sy = 1;
       if (t < 0.14) {
         const p = Math.sin((t / 0.14) * Math.PI);
-        sx = 1 + 0.16 * p;
-        sy = 1 - 0.16 * p;
+        sx = 1 + 0.15 * p;
+        sy = 1 - 0.15 * p;
       } else if (t <= 0.88) {
         const p = Math.sin(((t - 0.14) / 0.74) * Math.PI);
-        sx = 1 - 0.10 * p;
-        sy = 1 + 0.14 * p;
+        sx = 1 - 0.09 * p;
+        sy = 1 + 0.13 * p;
       } else {
         const p = Math.sin(((t - 0.88) / 0.12) * Math.PI);
-        sx = 1 + 0.18 * p;
-        sy = 1 - 0.18 * p;
+        sx = 1 + 0.16 * p;
+        sy = 1 - 0.16 * p;
       }
-      rig.scale.set(sx, sy, sx);
+      slot.rig.scale.set(sx, sy, sx);
 
       if (t >= 1) {
-        curTile = nextTile;
+        slot.curTile = nextTile;
         h.segIndex++;
         if (h.segIndex >= h.path.length) {
           const cb = h.onDone;
-          hop = null;
-          rig.scale.set(1, 1, 1);
-          placeAtTile(curTile);
-          if (idleAction) switchAction(idleAction, 0.14);
+          slot.hop = null;
+          slot.rig.scale.set(1, 1, 1);
+          layoutAllIdleSlots();
+          if (slot.idleAction) switchAction(slot, slot.idleAction, 0.14);
           if (typeof cb === 'function') cb();
         } else {
           h.elapsed = 0;
           h.from = { ...h.to };
-          h.to = tileAnchor(h.path[h.segIndex]);
+          h.to = tileAnchor(h.path[h.segIndex], slot.seat);
         }
       }
     }
   }
 
   function dispose() {
-    if (mixer) mixer.stopAllAction();
-    outerRing.geometry.dispose();
-    innerRing.geometry.dispose();
-    outerRingMat.dispose();
-    innerRingMat.dispose();
+    for (const slot of slots) {
+      if (slot.mixer) slot.mixer.stopAllAction();
+      slot.ring.dispose();
+    }
   }
 
   return {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>S1 · Sa bàn 3D nét mực + tô phẳng</title>
+  <title>S2 · Sa bàn 3D nét mực vẽ tay</title>
   <link rel="icon" href="../../assets/ui/favicon-32.png">
   <style>
     :root {
@@ -188,7 +188,7 @@
 
   <header class="hud-top">
     <div class="panel">
-      <span class="title-badge">S1 · Sa bàn nét mực</span>
+      <span class="title-badge">S2 · Sa bàn nét mực</span>
       <button id="btn-build" class="btn primary" type="button">Xây nhà (3 lô): Cấp 0</button>
       <button id="btn-hop" class="btn" type="button">Quân nhảy 0 → 7</button>
       <button id="btn-focus" class="btn" type="button">Gần nhân vật</button>
@@ -234,11 +234,13 @@
       houses: Array(11).fill(0),
       players: [
         { id: 'non-la', name: 'Cô Hai', color: '#C94432', pos: 0 },
+        { id: 'xich-lo', name: 'Bác Ba', color: '#D99B1E', pos: 3 },
+        { id: 'ao-dai', name: 'Minh Thư', color: '#B84274', pos: 6 },
       ],
     };
     viewState.owner[1] = 0;
-    viewState.owner[3] = 0;
-    viewState.owner[6] = 0;
+    viewState.owner[3] = 1;
+    viewState.owner[6] = 2;
 
     const params = new URLSearchParams(location.search);
     const initInk = params.get('ink') !== '0';
@@ -392,6 +394,7 @@
     });
 
     window.__s1 = { board, viewState, showTooltipFor, isReady: () => readyDone };
+    window.__s2 = window.__s1;
   </script>
 </body>
 </html>
