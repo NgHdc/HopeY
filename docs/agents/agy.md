@@ -1,5 +1,25 @@
 # Nhật ký agent Agy
 
+## 2026-12-07 · S2 (Hoàn thiện style nét mực vẽ tay trên `board-ink.html` — 0.11 Đợt 0 vòng 2, chờ duyệt)
+- Đã `git fetch && git rebase origin/dev` (`c6b032a`, giữ nguyên `image.png`), sửa thẳng các file S1 trong `design/lab/board-ink.html`, `design/lab/ink/*.js`, `assets/3d/palette-vietnam.json` (không sửa `src/`, không thêm npm, không CDN).
+- **6 commit theo từng mục + tinh chỉnh sau khi tự soi ảnh kiểm:**
+  - **Mục 1 (`9b9a0b7` + chỉnh chính xác lưới nón lá theo tọa độ đỉnh `non-la-rigged.glb`):** thu nhỏ nón lá Cô Hai còn `0,46×` (`r = 0,29`, rộng `≤ 1,3×` vai) và ngả ra sau gáy `~25°` để góc camera `44°` nhìn rõ mặt, mắt, má hồng; chuẩn hóa chiều cao `~0,60` ô (hơi cao hơn mái hiên nhà cấp 1); vòng màu người chơi mỏng sát mặt ô (`0,014`); thêm 2 nhân vật từ `assets/avatars/lab/*-rigged.glb` (**Bác Ba** `xich-lo-rigged.glb` và **Minh Thư** `ao-dai-rigged.glb`), tự xếp lệch nếu đứng chung ô.
+  - **Mục 2 (`939c37e`):** hậu kỳ nét mực vẽ tay (`inkPass.js`): viền ngoài `~2 px` (depth Sobel theo CSS px), nếp bên trong `~1 px` (normal Sobel mảnh hơn), vật ở xa nét mảnh dần (`distFactor` `0,52..1,12`), nhiễu run tĩnh theo tọa độ màn hình biên độ `~1 px` (tuyệt đối không nhấp nháy); thêm 2 thanh trượt **Dày** (`0.8–3.2`) và **Run** (`0–2.0`) trong `board-ink.html` (kèm tham số URL `thick`, `wobble`).
+  - **Mục 3 (`cff37fc`):** trời 3 dải màu phẳng cắt bậc cứng (`sky.js`), mây mảng màu phẳng 2 tông (mảng sáng + bóng lạnh) vẽ bằng vệt cọ ngang có mép răng cưa cắt ngưỡng cứng (bỏ hẳn mây tròn phồng).
+  - **Mục 4 (`b51e619`):** bảng màu dịu gouache/màu nước trong `assets/3d/palette-vietnam.json` và `inkShader.js`: trời ngọc lam nhạt (`#8AC4C8`/`#B3DADC`/`#DCEBE7`), cỏ xanh xám (`#96AC8E`/`#7E977D`), đất son (`#966852`), đường be xám (`#D4C9B8`), ngói đỏ gạch trầm (`#AE5242`); giữ điểm nhấn đậm cho vàng rồng (`#EAB22C`) và màu người chơi (`#C93A2B`, `#D99B1E`, `#B84274`).
+  - **Mục 5 (`72d95b3`):** sông bỏ hoàn toàn các ô trắng vuông (`terrainInk.js`), thay bằng gợn nét cong ngắn vẽ mực và vệt sáng dài mảnh trôi chậm dọc dòng chảy; thêm dải bờ bùn (`#8E7962`) và chuỗi đá cuội viền 2 bên bờ sông (`InstancedMesh`, `+1` lần vẽ).
+  - **Mục 6 (`4e17bfc`):** thêm `design/lab/ink/props.js` gồm 4 cột điện có dây võng, 2 quán nước vỉa hè (ô dù, bàn trà, ghế nhựa con), 2 xe máy đỗ sát lề (gộp lưới bằng `mergeGroupToCelMesh`) và bụi cỏ vẽ chùm 3 lá ở mép các lô đất (`InstancedMesh`).
+- **Số đo hiệu năng (Edge headless + SwiftShader phần mềm, `0` lỗi console, `pick(tile3) === 3` trên mọi ảnh):**
+  - `1440×900` (`thuong`, `nha`, `nhanvat`): **2–3 FPS** *(SwiftShader)* · **172–238 lần vẽ/khung** (`< 300`, `95 442–99 718` tam giác).
+  - `390×844` (`thuong`, `nha`, `nhanvat`): **5–6 FPS** *(SwiftShader)* · **148–234 lần vẽ/khung** (`< 300`, `94 846–99 546` tam giác).
+- **8 ảnh kiểm trong `design/lab/check/`:** `s2-1440-thuong.png`, `s2-1440-nha.png`, `s2-1440-nhanvat.png`, `s2-390-thuong.png`, `s2-390-nha.png`, `s2-390-nhanvat.png`, `s2-compare.png` (S1 cạnh S2) và `s2-palette.png` (dải màu mẫu từ `palette-vietnam.json`).
+- **Kiểm thử:** `npm test` xanh **130/130** (`0` fail).
+- Việc tiếp theo: chờ **Claude & người dùng** xem ảnh so S1/S2 và duyệt S2 trước khi chuyển sang Đợt 1 (`A21`/`A22`). Đang vướng: không.
+
+| So sánh S1 (trái) vs S2 (phải) | Bảng màu dịu S2 (`palette-vietnam.json`) |
+|---|---|
+| ![S2 so sánh S1 và S2](../../design/lab/check/s2-compare.png) | ![S2 bảng màu dịu](../../design/lab/check/s2-palette.png) |
+
 ## 2026-12-07 · S1 (Bản thử style nét mực + tô phẳng 2 bậc — 0.11 Đợt 0, chờ người dùng duyệt Cổng 0)
 - Đã `git fetch && git rebase origin/dev` (giữ nguyên `image.png` chưa commit), đọc kỹ `docs/NEXT_RELEASE.md` (mục 4, 5·S1) và `docs/ART_3D.md` (mục S). Giữ nguyên lab A20 để so; không sửa `src/`, không npm, không CDN lúc chạy.
 - **5 commit theo từng mốc:**

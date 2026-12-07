@@ -21,9 +21,9 @@ const FRONT_YAW = Math.PI * 0.14; // Khớp hướng nhìn camera mặc định 
  * - Hơi ngả nón ra sau gáy (~18°) và nâng nhẹ 0.025 để mặt, mắt, má hồng lộ rõ ở góc camera 44°.
  */
 function refineNonLaHat(glb) {
-  const pivotY = 1.30;
+  const pivotY = 1.24;
   const pivotZ = -0.02;
-  const tiltRad = -0.32; // Ngả vành trước lên trên, vành sau xuống gáy
+  const tiltRad = -0.44; // Ngả nón ra sau gáy (~25°) để góc camera 44° nhìn rõ mặt, mắt, má hồng
   const cosT = Math.cos(tiltRad);
   const sinT = Math.sin(tiltRad);
 
@@ -38,29 +38,27 @@ function refineNonLaHat(glb) {
       const y = pos.getY(i);
       const z = pos.getZ(i);
 
-      // Nhận diện đỉnh thuộc nón lá: nằm ở phần đỉnh đầu (y >= 1.28) và có màu vàng rơm (hoặc vươn xa đầu)
+      // Trong non-la-rigged.glb: nón lá nằm ở y = 1.19..1.47 với 3 sắc vàng rơm (b < 0.56),
+      // tách biệt hoàn toàn với da mặt (b = 0.74) và tóc (r = 0.12).
       let isHat = false;
-      if (y >= 1.285) {
-        if (col) {
-          const r = col.getX(i);
-          const g = col.getY(i);
-          const b = col.getZ(i);
-          if (r > 0.68 && g > 0.45 && b < 0.25) isHat = true;
-        }
-        if (Math.hypot(x, z) > 0.28) isHat = true;
+      if (y >= 1.17 && col) {
+        const r = col.getX(i);
+        const g = col.getY(i);
+        const b = col.getZ(i);
+        if (r > 0.72 && g > 0.48 && b < 0.56) isHat = true;
       }
 
       if (isHat) {
-        // Thu nhỏ bán kính ngang về 0.54x (đường kính ~0.60, vai ~0.46 => ~1.30x vai)
-        const sx = x * 0.54;
-        const sy = (y - pivotY) * 0.80;
-        const sz = z * 0.54;
+        // Thu bán kính ngang 0.46x: r_max từ 0.63 -> 0.29 (đường kính 0.58 <= 1,3 lần vai)
+        const sx = x * 0.46;
+        const sy = (y - pivotY) * 0.78;
+        const sz = z * 0.46;
 
-        // Xoay quanh trục X để ngả nón ra sau gáy (mặt +Z thoáng hoàn toàn)
+        // Xoay quanh trục X để vành trước nâng lên, vành sau ngả về gáy
         const ry = sy * cosT - sz * sinT;
         const rz = sy * sinT + sz * cosT;
 
-        pos.setXYZ(i, sx, pivotY + 0.03 + ry, pivotZ - 0.055 + rz);
+        pos.setXYZ(i, sx, pivotY + 0.065 + ry, pivotZ - 0.085 + rz);
         changed = true;
       }
     }
