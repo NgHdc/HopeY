@@ -3,6 +3,15 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { EDGE_TILES, lotPos } from '../three/layout.js';
 import { PALETTE_INK, createCelMaterial, mergeGroupToCelMesh } from './inkShader.js';
+import { loadStackPaperAsset } from './stackMesh.js';
+
+const STACK_HOUSE_SPEC = {
+  1: { id: 'house-1', width: 0.62, maxH: 0.62 },
+  2: { id: 'house-2', width: 0.66, maxH: 0.74 },
+  3: { id: 'house-3', width: 0.70, maxH: 0.90 },
+  4: { id: 'house-4', width: 0.74, maxH: 1.06 },
+  5: { id: 'hotel',   width: 0.80, maxH: 1.28 },
+};
 
 /** Tạo mái dốc 2 chiều (hình lăng trụ tam giác) hướng theo trục X hoặc Z. */
 function makeGableRoof(width, height, depth, mat) {
@@ -208,6 +217,59 @@ export function buildInkHousesLayer(padH = 0.06) {
   const poleGeom = new THREE.CylinderGeometry(0.018, 0.02, 0.36, 6);
   const clothGeom = new THREE.BoxGeometry(0.16, 0.10, 0.022);
 
+  let houseStyle = 'stack'; // 'stack' | 'lowpoly' | 'compare'
+  const stackHouseAssets = new Map();
+
+  const ready = Promise.all(
+    Object.entries(STACK_HOUSE_SPEC).map(async ([lvKey, spec]) => {
+      const asset = await loadStackPaperAsset(spec.id, {
+        maxTriangles: 4000,
+        targetWidth: spec.width,
+      });
+      stackHouseAssets.set(Number(lvKey), asset);
+    }),
+  ).then(() => {
+    if (houseStyle !== 'lowpoly') {
+      for (const rec of records) {
+        if (rec.level > 0) rebuildLot(rec, rec.level);
+      }
+    }
+  });
+
+  function buildLowpolyForLevel(lv) {
+    if (lv === 1) return buildHouseLv1(M);
+    if (lv === 2) {
+      const g = new THREE.Group();
+      const a = buildHouseLv1(M);
+      a.scale.setScalar(0.76);
+      a.position.set(-0.18, 0, 0.04);
+      const b = buildHouseLv1(M);
+      b.scale.set(0.76, 0.92, 0.76);
+      b.position.set(0.19, 0, -0.04);
+      g.add(a, b);
+      return g;
+    }
+    if (lv === 3 || lv === 4) return buildHouseLv3(M);
+    return buildHousePho(M);
+  }
+
+  function buildStackForLevel(lv) {
+    const asset = stackHouseAssets.get(lv);
+    if (!asset) return buildLowpolyForLevel(lv);
+    const spec = STACK_HOUSE_SPEC[lv];
+    const mesh = new THREE.Mesh(asset.geometry, asset.material);
+    mesh.name = `stack-house-lv${lv}`;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const horizMax = Math.max(asset.size.x, asset.size.z, 0.01);
+    let s = spec.width / horizMax;
+    if (asset.size.y * s > spec.maxH) {
+      s = spec.maxH / asset.size.y;
+    }
+    mesh.scale.setScalar(s);
+    return mesh;
+  }
+
   const records = EDGE_TILES.map(tile => {
     const p = lotPos(tile.index);
     const lotRoot = new THREE.Group();
@@ -255,22 +317,32 @@ export function buildInkHousesLayer(padH = 0.06) {
     rec.level = nextLevel;
     if (nextLevel <= 0 || !rec.tile.buildable) return;
 
-    if (nextLevel === 1) {
-      rec.housesGroup.add(buildHouseLv1(M));
-    } else if (nextLevel === 2) {
-      const a = buildHouseLv1(M);
-      a.scale.setScalar(0.76);
-      a.position.set(-0.18, 0, 0.04);
-      const b = buildHouseLv1(M);
-      b.scale.set(0.76, 0.92, 0.76);
-      b.position.set(0.19, 0, -0.04);
-      rec.housesGroup.add(a, b);
-    } else if (nextLevel === 3 || nextLevel === 4) {
-      rec.housesGroup.add(buildHouseLv3(M));
+    if (houseStyle === 'stack') {
+      rec.housesGroup.add(buildStackForLevel(nextLevel));
+    } else if (houseStyle === 'compare') {
+      // Đặt nhà giấy cắt lớp (trái) cạnh nhà low-poly (phải) ngay trên cùng lô để so trực tiếp
+      const stackObj = buildStackForLevel(nextLevel);
+      stackObj.scale.multiplyScalar(0.64);
+      stackObj.position.set(-0.21, 0, 0.04);
+
+      const lowObj = buildLowpolyForLevel(nextLevel);
+      lowObj.scale.multiplyScalar(0.62);
+      lowObj.position.set(0.21, 0, -0.04);
+
+      rec.housesGroup.add(stackObj, lowObj);
     } else {
-      rec.housesGroup.add(buildHousePho(M));
+      rec.housesGroup.add(buildLowpolyForLevel(nextLevel));
     }
     rec.popAnim = 0.01;
+  }
+
+  function setStyle(nextStyle) {
+    const norm = nextStyle === 'lowpoly' || nextStyle === 'compare' ? nextStyle : 'stack';
+    if (houseStyle === norm) return;
+    houseStyle = norm;
+    for (const rec of records) {
+      if (rec.level > 0) rebuildLot(rec, rec.level);
+    }
   }
 
   function applyHouses(housesArr) {
@@ -317,5 +389,5 @@ export function buildInkHousesLayer(padH = 0.06) {
     clothGeom.dispose();
   }
 
-  return { group, applyHouses, applyOwners, tick, dispose };
+  return { group, ready, applyHouses, applyOwners, setStyle, tick, dispose };
 }

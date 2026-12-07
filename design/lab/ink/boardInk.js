@@ -18,6 +18,7 @@ import { buildInkCharacters } from './characters.js';
 import { buildInkHousesLayer } from './houses.js';
 import { buildInkDragonBridge } from './dragonBridge.js';
 import { buildInkStreetProps } from './props.js';
+import { buildInkStackScenery } from './stackScenery.js';
 
 const CAMERA_ANGLES = [
   Math.PI * 0.14,  // 1/4: đông-nam (chính diện sa bàn)
@@ -126,6 +127,14 @@ export function createBoard3D(canvas, options = {}) {
   // Mục 6 (S2): vật đời thường dọc đường (cột điện + dây, quán nước, xe máy) & bụi cỏ mép lô
   const propsLayer = buildInkStreetProps();
   scene.add(propsLayer.group);
+
+  // S3: cảnh vật từ sprite stack cũ (5 địa danh ô 1,3,6,8,9 + Cầu Rồng cắt lớp cạnh bản low-poly)
+  const stackScenery = buildInkStackScenery();
+  scene.add(stackScenery.group);
+
+  let sceneryMode = options.scenery === 'lowpoly' || options.scenery === 'compare' ? options.scenery : 'stack';
+  stackScenery.setMode(sceneryMode);
+  housesLayer.setStyle(sceneryMode);
 
   // Hậu kỳ nét mực ở độ phân giải thật
   const inkPipeline = createInkPipeline(renderer);
@@ -379,6 +388,13 @@ export function createBoard3D(canvas, options = {}) {
     inkPipeline.setWobble(amount);
   }
 
+  function setSceneryMode(mode) {
+    sceneryMode = mode === 'lowpoly' || mode === 'compare' ? mode : 'stack';
+    stackScenery.setMode(sceneryMode);
+    housesLayer.setStyle(sceneryMode);
+    return sceneryMode;
+  }
+
   function setShadows(enabled) {
     renderer.shadowMap.enabled = Boolean(enabled);
     sun.castShadow = Boolean(enabled);
@@ -402,6 +418,7 @@ export function createBoard3D(canvas, options = {}) {
     housesLayer.dispose();
     dragonBridge.dispose();
     propsLayer.dispose();
+    stackScenery.dispose();
     inkPipeline.dispose();
     scene.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
@@ -432,7 +449,10 @@ export function createBoard3D(canvas, options = {}) {
     setThickness,
     setWobble,
     setShadows,
-    ready: Promise.all([charsLayer.ready]),
+    setSceneryMode,
+    getSceneryMode: () => sceneryMode,
+    getSceneryStats: () => stackScenery.getStats(),
+    ready: Promise.all([charsLayer.ready, stackScenery.ready, housesLayer.ready]),
     getStats: () => lastStats,
   };
 }
