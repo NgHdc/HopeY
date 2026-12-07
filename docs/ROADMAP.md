@@ -21,7 +21,7 @@
 | 0.7.0 | Phòng bền | Kết nối ổn định, chat + mic, mỗi máy chỉ thấy phần của mình, khán giả | ✅ phát hành 2026-12-01 (TURN chờ khóa, chuyển chủ phòng hoãn) |
 | 0.8.0 | Bàn cờ 3D | Bàn cờ toàn màn nghiêng 3D, khối 3D pixel, HUD nổi, hiệu ứng sprite | ✅ phát hành 2026-12-02 |
 | 0.9.0 | Xóm lạ | Chế độ mới: bàn cờ ẩn (sương mù), trò chơi hội làng, lệ làng, thắng bằng uy tín sau 12 vòng (lệ làng để 0.9.x) | ✅ phát hành 2026-12-04 |
-| 0.10.0 | Lệ làng | Xóm lạ bước 2: 3 lệ ẩn, quỹ đình, trình làng, sổ tay (`docs/NEXT_RELEASE.md`) | 🔨 đang làm |
+| 0.10.0 | Lệ làng | Xóm lạ bước 2: 3 lệ ẩn, quỹ đình, trình làng, sổ tay | ✅ 2026-12-07 |
 | 0.11.0 | Sa bàn | Bàn cờ 3D three.js lọc pixel, nhân vật nét, giao diện quanh bàn mới (`docs/NEXT_RELEASE.md`) | 🔨 đang làm |
 | 0.12.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
 | 0.13.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
