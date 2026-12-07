@@ -11,3 +11,12 @@ Mọi tài nguyên dùng trong bản thử sa bàn 3D **A20** (`docs/ART_3D.md`)
 | Nhà cấp 1–4 và Khách sạn (Phố) voxel | Chuyển trực tiếp từ lát ngang `assets/stacks/out/house-1.png`…`house-4.png`, `hotel.png` (G8/Agy) | Tự tạo trong repo (Agy) |
 | Địa hình heightmap, đường, phiến ô, cầu nhỏ bắc qua sông, cây/đá trang trí | Dựng bằng code three.js (`design/lab/three/*.js`) theo bảng màu A1 | Tự tạo trong repo (Agy) |
 | 3 quân cờ (Cô Hai, Bác Ba, Minh Thư) | Dùng sprite pixel 32×32 từ `assets/avatars/vietnam/{non-la,xich-lo,ao-dai}.png` (A17/Agy) gắn lên đế quân 3D | Tự tạo trong repo (Agy) |
+
+## Bản thử style nét mực S1 (Đợt 12 · `docs/ART_3D.md` mục S)
+
+| File / Nguồn | Cách dựng | Giấy phép / Ghi chú |
+|---|---|---|
+| `assets/3d/palette-vietnam.json` (mục `inkStyle`) | Bảng màu dịu phong cách nét mực (sáng `#FFF8E8`, bóng lạnh `#637E9C`, nét mực `#1B263B`, trời ngọc lam nhạt, xanh xô thơm, ngói đỏ gạch) | Tự tạo trong repo (Agy) |
+| `design/lab/ink/inkShader.js`, `inkPass.js`, `sky.js` | Shader tô phẳng 2 bậc bóng lạnh (kế thừa `MeshToonMaterial`), hậu kỳ nét mực Sobel độ sâu + pháp tuyến có nhiễu run tay, nền trời mảng màu mây mép cọ | Tự tạo trong repo (Agy) |
+| Nhân vật 3D Cô Hai (`assets/avatars/lab/non-la-rigged.glb`) | Nạp trực tiếp GLB có xương 16 khớp (A15/A17/Agy, hoạt ảnh `Idle` & `Jump` CC0 từ Mesh2Motion) bằng bộ nạp cục bộ `design/lab/ink/glbLoader.js` | Tự tạo trong repo + hoạt ảnh CC0 |
+| 3 nhà low-poly (cấp 1, cấp 3, phố), Cầu Rồng low-poly, cây chùm | Dựng hình khối low-poly bằng code three.js (`design/lab/ink/houses.js`, `dragonBridge.js`, `trees.js`) với vân lá vẽ tay procedural | Tự tạo trong repo (Agy) |

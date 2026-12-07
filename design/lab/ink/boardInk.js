@@ -15,6 +15,8 @@ import {
 import { buildInkSky } from './sky.js';
 import { buildInkTrees } from './trees.js';
 import { buildInkCharacters } from './characters.js';
+import { buildInkHousesLayer } from './houses.js';
+import { buildInkDragonBridge } from './dragonBridge.js';
 
 const CAMERA_ANGLES = [
   Math.PI * 0.14,  // 1/4: đông-nam (chính diện sa bàn)
@@ -113,6 +115,13 @@ export function createBoard3D(canvas, options = {}) {
   const charsLayer = buildInkCharacters();
   scene.add(charsLayer.group);
 
+  // Mốc 4: 3 mẫu nhà low-poly (cấp 1, cấp 3, phố) và Cầu Rồng low-poly
+  const housesLayer = buildInkHousesLayer(lotPads.padH);
+  scene.add(housesLayer.group);
+
+  const dragonBridge = buildInkDragonBridge();
+  scene.add(dragonBridge.group);
+
   // Hậu kỳ nét mực ở độ phân giải thật
   const inkPipeline = createInkPipeline(renderer);
   let inkEnabled = options.ink !== false;
@@ -209,6 +218,7 @@ export function createBoard3D(canvas, options = {}) {
     skyLayer.tick(dt, curAzimuth);
     riverLayer.tick(dt);
     charsLayer.tick(dt);
+    housesLayer.tick(dt);
     renderFrame();
 
     fpsCount++;
@@ -242,6 +252,15 @@ export function createBoard3D(canvas, options = {}) {
         const color = seat != null && view.players[seat] ? view.players[seat].color : null;
         roadLayer.setTileOwner(i, color);
       }
+      housesLayer.applyOwners(view.owner, view.players);
+      const riverOwnerSeat = view.owner[6];
+      const riverOwnerColor = riverOwnerSeat != null && view.players[riverOwnerSeat]
+        ? view.players[riverOwnerSeat].color
+        : null;
+      dragonBridge.setOwnerHighlight(riverOwnerColor);
+    }
+    if (Array.isArray(view.houses)) {
+      housesLayer.applyHouses(view.houses);
     }
     if (Array.isArray(view.players)) {
       charsLayer.applyPlayers(view.players);
@@ -371,6 +390,8 @@ export function createBoard3D(canvas, options = {}) {
     skyLayer.dispose();
     treesLayer.dispose();
     charsLayer.dispose();
+    housesLayer.dispose();
+    dragonBridge.dispose();
     inkPipeline.dispose();
     scene.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
