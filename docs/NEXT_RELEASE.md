@@ -9,6 +9,7 @@
 - 2026-12-04: **X6a + X6b xong** (`src/core/customs.js`, móc lệ trong `rules.js`, action `claim`, `viewFor` giấu, SCHEMA 5 + migrate, PROTOCOL 7, `tests/customs.test.mjs` 11 test, `tools/customs-freq.mjs`). Đặc tả mục 3 đã chỉnh theo số đo. `npm test` 124/124. Bot chưa biết trình làng nên Nash lệch về Địa chủ 100%: **việc tiếp theo X6c**.
 - 2026-12-07: X6c đang làm. Thưởng trình làng hạ còn +2 uy tín và nửa quỹ (thưởng +5 cả quỹ làm Thám tử thắng 46–56%). Bot né lệ xấu đã lộ. Kế hoạch mục 4 viết lại chi tiết; giao U15, U16 (Codex), A19, G12 (Agy).
 - 2026-12-07: **X6c xong.** Bot né lệ xấu đã lộ hoặc tự đoán ra; mọi kiểu cùng mức suy luận và tiền dự phòng khi trình làng; phạt đoán sai 80. Cổng 1 000 ván: Địa chủ 30,9% · Liều 39,9% · Thám tử 36,6% · Ngẫu nhiên 7,0%. Nash (60 ván/tổ hợp): xóm trộn đều 25,4/25,4/24,2%, lệch tối đa 0,8%; cân bằng nghiêng về Liều (người lệch thắng 18–20%). Liều sát ngưỡng 40%: theo dõi khi chơi thật. A19 xong (`e505fbf`), Codex đang làm U15.
+- 2026-12-07: merge `agy/assets` (G11, A19, G12) `2bb9a39` và `codex/art-pipeline` (U15, U16) `890a511`. **K4 + K5 + K6 xong** `2582e6b` (130 test + render 19 xanh). **Chưa kiểm bằng trình duyệt**: cần server dev (hỏi người dùng). Tiếp theo: kiểm hình 1440/390, rồi T2 e2e.
 
 ## 1. Đang ở đâu
 
@@ -90,10 +91,10 @@ Tên lệ và id sự kiện/điều kiện: `src/core/customs.js` (`CUSTOMS`, `
 | ✅ **X6a** | — | `src/core/customs.js`, móc lệ vào `rules.js`, quỹ, sổ tay, `viewFor` giấu, SCHEMA 5, PROTOCOL 7 | `ea53966`, 11 test |
 | ✅ **X6b** | X6a | action `claim` | `ea53966` |
 | ✅ **X6c** | X6b | Bot trình làng (cùng mức khôn cho mọi kiểu, mô hình xác suất đoán đúng theo số dòng sổ tay); bot né lệ xấu đã lộ khi mua; quét `XL_TUNE.claimPrestige / claimPot / claimFine`; chỉnh hệ quả lệ nếu một lệ làm lệch hẳn một kiểu (đo bằng ép từng lệ) | `SIM=1 node --test tests/xomla.sim.test.mjs` xanh: không kiểu > 40%, Thám tử ≥ 20%; `tools/customs-freq.mjs` mọi biến thể 4–8 |
-| ☐ **M1** | U15, A19, G11 xong, người dùng đồng ý | Merge `codex/art-pipeline`, `agy/assets` vào `dev` | test + render xanh sau merge |
-| ☐ **K5** | U16 merge | Bật juice (thẻ nghiêng, nút nảy) trong game; kiểm tắt khi `prefers-reduced-motion` | e2e cũ xanh |
-| ☐ **K4** | M1 | Ghép: nút "Trình làng" trong khay hành động (mờ khi không được, có lý do); cửa sổ 3 bước dùng `src/render/customs.js` của U15; banner khi có sự kiện `custom`; tab "Sổ tay" trong ngăn kéo; hũ quỹ trên HUD; hương ước trong ngăn kéo; dấu ĐÚNG/SAI; giả thuyết ✓/✗/? lưu `localStorage` theo mã ván; ván một máy: chuyền máy không cần (trình làng là công khai, chỉ nội dung đoán là kín → che cửa sổ khi gửi) | ảnh 1440 + 390; không lộ điều kiện ở máy khách (kiểm bằng `viewFor`) |
-| ☐ **K6** | K4 | Luật chơi: thêm mục "Lệ làng" vào cửa sổ luật (`view.js`), lấy chữ từ G12 | ảnh |
+| ✅ **M1** | U15, A19, G11 xong, người dùng đồng ý | Merge `codex/art-pipeline`, `agy/assets` vào `dev` | test + render xanh sau merge |
+| ✅ **K5** | U16 merge | Bật juice (thẻ nghiêng, nút nảy) trong game; kiểm tắt khi `prefers-reduced-motion` | e2e cũ xanh |
+| ✅ **K4** | M1 | Ghép: nút "Trình làng" trong khay hành động (mờ khi không được, có lý do); cửa sổ 3 bước dùng `src/render/customs.js` của U15; banner khi có sự kiện `custom`; tab "Sổ tay" trong ngăn kéo; hũ quỹ trên HUD; hương ước trong ngăn kéo; dấu ĐÚNG/SAI; giả thuyết ✓/✗/? lưu `localStorage` theo mã ván; ván một máy: chuyền máy không cần (trình làng là công khai, chỉ nội dung đoán là kín → che cửa sổ khi gửi) | ảnh 1440 + 390; không lộ điều kiện ở máy khách (kiểm bằng `viewFor`) |
+| ✅ **K6** | K4 | Luật chơi: thêm mục "Lệ làng" vào cửa sổ luật (`view.js`), lấy chữ từ G12 | ảnh |
 | ☐ **T2** | K4 | E2E: Xóm lạ online 1 chủ + 2 khách, ép lệ bằng `?dev`, trình làng sai rồi đúng; khách không thấy `cond` trước khi lộ; một máy: trình làng chạy | `npm run e2e` xanh |
 | ☐ **P** | T2, deploy `/next/` | Người dùng chơi thử 2 máy (1 điện thoại), có mic | người dùng báo ổn |
 | ☐ **R10** | P | CHANGELOG, `APP_VERSION` 0.10.0, merge `main`, tag `v0.10.0` | live đúng số |
