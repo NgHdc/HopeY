@@ -215,6 +215,12 @@ Kế hoạch chi tiết: `docs/NEXT_RELEASE.md`. Thiết kế: `docs/XOM_LA.md` 
 
 ---
 
+## Đang làm (2026-12-07): Bàn cờ 3D bằng three.js
+
+Người dùng hoãn 0.11 để làm lại đồ họa bàn cờ. Đặc tả và bản thử A20 (Agy): `docs/ART_3D.md`. Xem ảnh xong mới chọn đi tiếp B (three.js) hay A (giữ 2D, sắp lại bố cục).
+
+---
+
 ## 0.11.0 — Mọi màn hình
 
 - [ ] Bố cục điện thoại dọc: bàn cờ phóng to / thu nhỏ, khay hành động dưới cùng.
