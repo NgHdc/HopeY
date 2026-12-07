@@ -241,10 +241,19 @@
     viewState.owner[3] = 1;
     viewState.owner[6] = 2;
 
+    const params = new URLSearchParams(location.search);
+    const initPixel = params.get('pixel') !== '0';
+    const initShadow = params.get('shadow') !== '0';
+    chkPixel.checked = initPixel;
+    chkShadow.checked = initShadow;
+
     const board = createBoard3D(canvas, {
       map: 'vietnam',
+      pixelated: initPixel,
+      shadows: initShadow,
       onStats(s) {
-        statsEl.textContent = `FPS ${s.fps} · ${s.calls} lần vẽ · ${s.width}×${s.height}${s.pixelated ? ' (pixel)' : ''}`;
+        const res = s.pixelated ? `${s.lowW}×${s.lowH} (÷${s.pixelScale})` : `${s.width}×${s.height} (tắt lọc)`;
+        statsEl.textContent = `FPS ${s.fps} · ${s.calls} lần vẽ · ${res}`;
       },
     });
     board.update(viewState);
@@ -330,6 +339,11 @@
 
     btnHop.addEventListener('click', () => {
       btnHop.disabled = true;
+      // Luôn cho quân 0 xuất phát lại từ ô 0 nếu đang ở ô 7 để thử bấm lặp lại dễ dàng
+      if (viewState.players[0].pos !== 0) {
+        viewState.players[0].pos = 0;
+        board.update(viewState);
+      }
       board.moveToken(0, [1, 2, 3, 4, 5, 6, 7], () => {
         viewState.players[0].pos = 7;
         btnHop.disabled = false;
@@ -338,11 +352,56 @@
 
     chkShadow.addEventListener('change', () => board.setShadows(chkShadow.checked));
     chkPixel.addEventListener('change', () => {
-      if (typeof board.setPixelated === 'function') board.setPixelated(chkPixel.checked);
+      board.setPixelated(chkPixel.checked);
+      canvas.style.imageRendering = chkPixel.checked ? 'pixelated' : 'auto';
+    });
+    canvas.style.imageRendering = initPixel ? 'pixelated' : 'auto';
+
+    // Hỗ trợ tham số URL để tái lập nhanh mọi trạng thái kiểm tra (cam, houses, pos0, hover, zoom)
+    const camParam = Number(params.get('cam'));
+    if (Number.isInteger(camParam) && camParam >= 0) {
+      const step = board.setCameraDirection(camParam, true);
+      btnCam.textContent = `Xoay camera (${step + 1}/4)`;
+    }
+    const zoomParam = Number(params.get('zoom'));
+    if (Number.isFinite(zoomParam) && zoomParam > 0) {
+      zoom = board.setZoom(zoomParam);
+    }
+    const housesParam = params.get('houses');
+    if (housesParam) {
+      if (/^[0-5]$/.test(housesParam)) {
+        buildLevel = Number(housesParam);
+        for (const i of BUILD_LOTS) viewState.houses[i] = buildLevel;
+        btnBuild.textContent = `Xây nhà (3 lô): ${buildLevel === 5 ? 'Phố' : 'Cấp ' + buildLevel}`;
+      } else {
+        for (const pair of housesParam.split(',')) {
+          const [ti, lv] = pair.split(':').map(Number);
+          if (Number.isInteger(ti) && ti >= 0 && ti < 11 && Number.isInteger(lv)) {
+            viewState.houses[ti] = Math.max(0, Math.min(5, lv));
+          }
+        }
+        buildLevel = Math.max(...BUILD_LOTS.map(i => viewState.houses[i]));
+        btnBuild.textContent = `Xây nhà (3 lô): ${buildLevel === 5 ? 'Phố' : 'Cấp ' + buildLevel}`;
+      }
+      board.update(viewState);
+    }
+    const pos0Param = params.get('pos0');
+    if (pos0Param !== null && Number.isInteger(Number(pos0Param))) {
+      viewState.players[0].pos = Math.max(0, Math.min(10, Number(pos0Param)));
+      board.update(viewState);
+    }
+
+    let readyDone = false;
+    board.ready.then(() => {
+      readyDone = true;
+      const hoverParam = params.get('hover');
+      if (hoverParam !== null && Number.isInteger(Number(hoverParam))) {
+        showTooltipFor(Number(hoverParam));
+      }
     });
 
     // Expose hook nhẹ cho chụp ảnh kiểm (Mốc 5)
-    window.__a20 = { board, viewState, showTooltipFor };
+    window.__a20 = { board, viewState, showTooltipFor, isReady: () => readyDone };
   </script>
 </body>
 </html>
