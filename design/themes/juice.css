@@ -13,8 +13,7 @@ h1 { margin: var(--s2) 0; font: 64px/1 var(--font-pixel); }
 .block-heading { display: flex; justify-content: space-between; gap: var(--s2); border-bottom: var(--border); padding-bottom: var(--s3); color: var(--ink-2); }
 .block-heading span:first-child { color: var(--ink); font-weight: 700; }
 .card-stage { min-height: 410px; display: grid; place-items: center; perspective: 900px; padding: var(--s5) var(--s1); }
-.juice-tilt { width: min(100%, 260px); min-height: 330px; border: var(--border); box-shadow: 7px 7px 0 var(--ink); padding: var(--s4); transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 150ms ease-out, box-shadow 150ms ease-out; transform-style: preserve-3d; will-change: transform; }
-.juice-tilt:hover { box-shadow: 10px 10px 0 var(--ink); }
+.juice-tilt { width: min(100%, 260px); min-height: 330px; border: var(--border); box-shadow: 7px 7px 0 var(--ink); padding: var(--s4); }
 .juice-tilt:focus-visible, .btn:focus-visible { outline: var(--px) solid var(--accent); outline-offset: var(--px); }
 .land-card { background: var(--surface-2); }
 .fate-card { background: var(--surface); }
@@ -28,13 +27,9 @@ h1 { margin: var(--s2) 0; font: 64px/1 var(--font-pixel); }
 .card-foot strong { font: 28px/1 var(--font-pixel); letter-spacing: 0; white-space: nowrap; }
 .block-note { min-height: 42px; color: var(--ink-2); font-size: var(--fs-small); line-height: 1.45; }
 .button-stage { min-height: 410px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s5); }
-.btn { min-height: var(--btn-h); min-width: 180px; padding: var(--s2) var(--s5); border: var(--border); background: var(--accent-2); color: var(--ink); box-shadow: var(--shadow); font: 28px/1 var(--font-pixel); cursor: pointer; transform-origin: center bottom; }
+.btn { min-height: var(--btn-h); min-width: 180px; padding: var(--s2) var(--s5); border: var(--border); background: var(--accent-2); color: var(--ink); box-shadow: var(--shadow); font: 28px/1 var(--font-pixel); cursor: pointer; }
 .btn.primary { background: var(--accent); color: var(--surface); }
 .btn:active { box-shadow: var(--shadow-press); }
-.btn.juice-bounce { animation: juice-button-bounce 170ms ease-out both; }
-@keyframes juice-button-bounce { 0% { transform: scale(1); } 28% { transform: scale(1.08, .88); } 68% { transform: scale(.95, 1.08); } 100% { transform: scale(1); } }
 footer { margin-top: var(--s6); color: var(--ink-2); }
 @media (max-width: 900px) { .lab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .button-block { grid-column: 1 / -1; } .button-stage { min-height: 190px; flex-direction: row; } }
 @media (max-width: 600px) { .juice-lab { padding: var(--s5) var(--s3); } h1 { font-size: 48px; } .lab-grid { grid-template-columns: 1fr; } .button-block { grid-column: auto; } .card-stage { min-height: 370px; } .button-stage { min-height: 190px; flex-direction: column; gap: var(--s3); } .btn { width: min(100%, 220px); min-width: 0; padding-inline: var(--s2); font-size: 24px; } }
-@media (hover: none), (pointer: coarse) { .juice-tilt, .juice-tilt:hover { transform: none !important; box-shadow: 7px 7px 0 var(--ink); } }
-@media (prefers-reduced-motion: reduce) { .juice-tilt, .juice-tilt:hover, .btn.juice-bounce { transform: none !important; animation: none !important; transition: none !important; } }

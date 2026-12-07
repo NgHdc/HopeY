@@ -216,3 +216,23 @@ body[data-layout="go"] .pieces-layer .pc.turn::after {
 }
 @media (prefers-reduced-motion: reduce) { .go-pop.fest-reveal, .fest-dice span, .fest-bids img.env-anim { animation: none; } }
 .go-dice .xl-final { width: 100%; height: auto; image-rendering: pixelated; }
+
+/* U16: hiệu ứng thẻ và nút trong bố cục go, chỉ bật khi có thuộc tính dữ liệu. */
+.go [data-juice-tilt] {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+  will-change: transform;
+}
+.go [data-juice-tilt]:hover { box-shadow: 10px 10px 0 var(--ink); }
+.go .btn[data-juice-bounce] { transform-origin: center bottom; }
+.go .btn[data-juice-bounce].juice-bounce { animation: juice-button-bounce 170ms ease-out both; }
+@keyframes juice-button-bounce { 0% { transform: scale(1); } 28% { transform: scale(1.08, .88); } 68% { transform: scale(.95, 1.08); } 100% { transform: scale(1); } }
+@media (hover: none), (pointer: coarse) {
+  .go [data-juice-tilt], .go [data-juice-tilt]:hover { transform: none !important; box-shadow: var(--shadow); transition: none; }
+  .go .btn[data-juice-bounce].juice-bounce { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go [data-juice-tilt], .go [data-juice-tilt]:hover { transform: none !important; transition: none !important; }
+  .go .btn[data-juice-bounce].juice-bounce { animation: none !important; }
+}
