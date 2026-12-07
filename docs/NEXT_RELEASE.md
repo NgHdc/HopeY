@@ -1,172 +1,221 @@
-# Kế hoạch bản 0.10.0 · Lệ làng
+# Kế hoạch bản 0.11.0 · Sa bàn (làm lại art bàn cờ + UI)
 
-> Viết 2026-12-04, ngay sau khi phát hành 0.9.0 · Xóm lạ (tag `v0.9.0`, `main` = `9ec2751`). Người dùng đã chơi thử 0.9 và thấy ổn.
-> Phiên Claude mới đọc file này trước tiên (prompt ở cuối). Thiết kế: `docs/XOM_LA.md` phần C, I.7. Lộ trình: `docs/ROADMAP.md`.
-> Kế hoạch 0.9.0 cũ: xem `git show v0.9.0:docs/NEXT_RELEASE.md`.
+> Viết 2026-12-07, sau khi phát hành 0.10.0 · Lệ làng (`main` = `f12f140`) và xem bản thử A20 (sa bàn three.js của Agy).
+> Phiên Claude mới đọc file này trước tiên. Thiết kế bàn 3D: `docs/ART_3D.md`. Lộ trình: `docs/ROADMAP.md`.
+> Kế hoạch 0.10.0 cũ: `git show v0.10.0:docs/NEXT_RELEASE.md`.
 
 ## Tình trạng
-- 2026-12-04: viết kế hoạch, giao việc Codex (U15) và Agy (A19, G11).
-- 2026-12-04: **X6a + X6b xong** (`src/core/customs.js`, móc lệ trong `rules.js`, action `claim`, `viewFor` giấu, SCHEMA 5 + migrate, PROTOCOL 7, `tests/customs.test.mjs` 11 test, `tools/customs-freq.mjs`). Đặc tả mục 3 đã chỉnh theo số đo. `npm test` 124/124. Bot chưa biết trình làng nên Nash lệch về Địa chủ 100%: **việc tiếp theo X6c**.
-- 2026-12-07: X6c đang làm. Thưởng trình làng hạ còn +2 uy tín và nửa quỹ (thưởng +5 cả quỹ làm Thám tử thắng 46–56%). Bot né lệ xấu đã lộ. Kế hoạch mục 4 viết lại chi tiết; giao U15, U16 (Codex), A19, G12 (Agy).
-- 2026-12-07: **X6c xong.** Bot né lệ xấu đã lộ hoặc tự đoán ra; mọi kiểu cùng mức suy luận và tiền dự phòng khi trình làng; phạt đoán sai 80. Cổng 1 000 ván: Địa chủ 30,9% · Liều 39,9% · Thám tử 36,6% · Ngẫu nhiên 7,0%. Nash (60 ván/tổ hợp): xóm trộn đều 25,4/25,4/24,2%, lệch tối đa 0,8%; cân bằng nghiêng về Liều (người lệch thắng 18–20%). Liều sát ngưỡng 40%: theo dõi khi chơi thật. A19 xong (`e505fbf`), Codex đang làm U15.
-- 2026-12-07: merge `agy/assets` (G11, A19, G12) `2bb9a39` và `codex/art-pipeline` (U15, U16) `890a511`. **K4 + K5 + K6 xong** `2582e6b` (130 test + render 19 xanh). **Chưa kiểm bằng trình duyệt**: cần server dev (hỏi người dùng). Tiếp theo: kiểm hình 1440/390, rồi T2 e2e.
-- 2026-12-07: **Đã phát hành v0.10.0** (main `f12f140`, live đã kiểm). T2 e2e xanh; con dấu dùng dải A19. Việc treo: A18 màu cho người mù màu (0.11), theo dõi Liều ~40% khi chơi thật.
+- 2026-12-07: người dùng xem A20 và khen "đẹp lắm", nhưng **nhân vật nhìn không rõ nét**. Duyệt làm tiếp hướng B (three.js). Viết kế hoạch này. Chưa giao việc.
+- Các file A20 đang được chép tạm (chưa commit) vào thư mục làm việc của Claude để người dùng xem qua server dev. Bản gốc nằm trên nhánh `agy/assets` (`86619df`).
 
 ## 1. Đang ở đâu
 
 | Thứ | Trạng thái |
 |---|---|
-| Bản chính | **0.9.0** (tag `v0.9.0`), PROTOCOL 6, SCHEMA 4 |
-| Xóm lạ có sẵn | bàn xáo + sương, chọn cách đi, 12 vòng uy tín, 3 trò hội làng chọn kín, bot 4 kiểu, `tools/balance.mjs` |
-| Chỗ đã chừa cho lệ | `prestige()` đã có `rules: 5 * S.xl.claims[k]`; `content/xomla.json` có `customs` (8 lệ: id, tên, lời gợi ý) |
-| Chờ người dùng | A18 màu quận cho mù màu (để 0.11 Mọi màn hình), P7 TURN (khóa Metered), P2 chuyển chủ phòng |
-| Đổi số lộ trình | Lệ làng là tính năng mới nên thành **0.10.0** (trước ghi 0.9.x). Mọi màn hình → 0.11, Có hồn → 0.12, Beta → 0.13 |
+| Bản chính | **0.10.0** (tag `v0.10.0`), PROTOCOL 7, SCHEMA 5 |
+| Bàn hiện tại | Bố cục `go`: CSS 3D nghiêng, sprite stack, mặt đất `src/render/ground.js`. Nhà đứng trên ô, nền mỗi ô một kiểu, bản đồ giữa bàn phẳng (`docs/ART_3D.md` mục 0) |
+| Bản thử A20 | `design/lab/board-three.html` + `design/lab/three/*.js` (11 file), three.js 0.187.0 chép trong `design/lab/vendor/three/`. 252–289 lần vẽ mỗi khung, khoảng 144 KB tài nguyên. Hình/giây trên máy thật **chưa đo** |
+| Hoãn | 0.11 Mọi màn hình cũ chuyển thành 0.12. A18 màu cho người mù màu đi cùng mục UI ở bản này (U19) |
 
-## 2. Mục tiêu 0.10.0
+## 2. Mục tiêu 0.11.0
 
-**Ván Xóm lạ có 3 lệ làng ẩn: lệ ứng nghiệm thì cả bàn thấy tên lệ, ai bị, hệ quả, nhưng không thấy vì sao. Người chơi ghi sổ tay, trình làng để đoán, ẵm quỹ đình.** Gài lệ mới (C4) để bản sau.
+**Bàn cờ thành một sa bàn 3D liền mạch có lọc pixel:**
+- ô nằm trên đường;
+- nhà mọc trên lô đất cạnh ô;
+- địa danh lớn đứng ở giữa bàn, đúng địa hình;
+- nhân vật sắc nét.
+
+**Giao diện quanh bàn được làm lại cho gọn và thống nhất.** Luật, online và bot giữ nguyên.
 
 **Xong khi (cổng phát hành):**
-1. Giả lập 1 000 ván: mỗi lệ ứng nghiệm trung bình **4–8 lần/ván**; không kiểu bot nào thắng quá 40%; Thám tử (biết đoán lệ) thắng ≥ 20%.
-2. `viewFor` không lộ điều kiện của lệ chưa trình làng, cũng không lộ nội dung lần đoán sai.
-3. Trình làng chạy online (1 chủ + 2 khách) và trên một máy.
-4. `npm test`, test render, `npm run e2e` xanh, có e2e trình làng.
-5. Người dùng chơi thử `/next/` 2 máy, có mic.
+1. Cả 2 map (Dải đất, Phố Giấy) và chế độ Xóm lạ (sương, hội làng, lệ làng) chạy trên sa bàn, online 3 máy.
+2. **Nhân vật nét:** 1 điểm ảnh sprite = đúng 2 hoặc 3 điểm màn hình (số nguyên), không nhòe, không lẫn viền. Ảnh kiểm phóng to thấy rõ.
+3. **Hiệu năng:**
+   - Laptop GPU tích hợp ≥ 50 hình/giây.
+   - Điện thoại tầm trung ≥ 30 hình/giây.
+   - ≤ 300 lần vẽ mỗi khung.
+   - Tải lần đầu ≤ 2 MB, kể cả three.js.
+4. **Máy không có WebGL**, hoặc người chơi chọn "Đồ họa: Đơn giản": tự dùng bố cục cũ, không lỗi.
+5. **Giao diện:**
+   - Ở 1440 và 390 không chữ nào bị tràn hay xuống dòng vụng.
+   - Chỉ dùng 2 font trong màn chơi.
+   - Mọi nút đều dùng được bằng ngón tay (≥ 44 px).
+6. `npm test`, test render và e2e xanh. Người dùng chơi thử trên `/next/` bằng 2 máy (có 1 điện thoại).
 
-## 3. Đặc tả lệ (để 3 agent dùng chung id)
+## 3. Vấn đề cần sửa
 
-Mỗi lệ = **sự kiện** (KHI) × **điều kiện** (MÀ) × **hệ quả** (THÌ). Một ván rút 3 trong 8 mẫu theo seed (ít nhất 2 lệ gắn với lựa chọn của người chơi, ít nhất 1 lệ tốt, 1 lệ xấu). Mẫu nào có nhiều biến thể thì điều kiện thật rút theo seed. Nguồn sự thật: `src/core/customs.js`.
+### Art (từ A20 và bàn hiện tại)
 
-**Sự kiện** (`ev`, 8): `buy` mua đất · `build` xây nhà · `rent` trả tiền thuê · `land` dừng ở ô · `start` qua Xuất phát · `card` rút thẻ · `bail` ra tù · `fest` mở hội làng.
-
-**Điều kiện** (`cond`, 19, danh sách trình làng = tất cả): `round100` tiền còn lại tròn trăm · `round50` tiền tận cùng 50 · `oddRound` vòng lẻ · `evenRound` vòng chẵn · `doubles` xúc xắc ra đôi · `low3` tổng xúc xắc ≤ 3 · `low4` tổng ≤ 4 · `high10` tổng ≥ 10 · `high11` tổng ≥ 11 · `shared` có người khác cùng ô · `alone` ô không có ai khác · `poorest` nghèo nhất bàn · `belowAvg` tài sản dưới trung bình bàn · `richest` giàu nhất bàn · `lead2` hơn mọi người ≥ 2 nhà · `initial3` giữ 3 ô cùng chữ cái đầu · `own5` giữ ≥ 5 ô · `under500` tiền mặt dưới 500 · `over1500` tiền mặt trên 1 500.
-
-Đã đo bằng `node tools/customs-freq.mjs` (bot 4 kiểu, 150 ván mỗi biến thể): mọi biến thể nằm trong 4–8 lần/ván. Bot chỉ xây ~1 lần/ván và qua Xuất phát ~4 lần/ván, nên không lệ nào gắn với `build`/`start` (hai sự kiện đó chỉ còn làm mồi trong danh sách đoán).
-
-| Mẫu (`id` trong `content/xomla.json`) | Sự kiện | Điều kiện (biến thể) | Lần/ván | Hệ quả | Loại |
-|---|---|---|---|---|---|
-| `si_dien` | buy | under500 | 4,4 | nộp quỹ 50 | xấu, tránh được |
-| `khao_lang` | land | over1500 | 6,4 | trả mỗi người 20 | xấu, tránh được (tiêu bớt tiền) |
-| `toi_lua_tat_den` | land | shared | 4,3 | người dừng và người đứng đó mỗi người +30 | tốt, may rủi |
-| `dat_lanh_chim_dau` | rent | belowAvg | 4,6 | mỗi người biếu 20 | tốt, kéo người thua |
-| `bao_phuong` | rent | evenRound | 4,3 | nộp quỹ 50 | xấu, may rủi |
-| `trau_cham` | land | low3 / high11 | 5,2 / 4,6 | được đổ thêm | tốt, may rủi |
-| `phep_vua` | buy | richest / own5 | 7,1 / 6,5 | mất 10% tiền mặt vào quỹ | xấu, kìm người dẫn |
-| `to_truong` | land | initial3 | 4,9 | mỗi người nộp 10 cho người đó | tốt, chủ động |
-
-- **Quỹ đình** `S.xl.fund`: tiền phạt lệ + tiền đoán sai.
-- **Trình làng** (action `{type:'claim', id, ev, cond}`, trong lượt mình, phase `roll` hoặc `end`, cần ≥ 80 tiền mặt, tối đa 1 lần/lượt): đúng → lệ vào hương ước (cả bàn thấy đủ), ẵm **nửa** quỹ (`XL_TUNE.claimPot`), +2 uy tín (`XL_TUNE.claimPrestige`, `S.xl.claims[k]++`), thành chủ lệ (tiền phạt lệ đó về sau vào túi họ). Sai → nộp 80 vào quỹ, cả bàn chỉ thấy "sai".
-- **Sổ tay**: mỗi lần ứng nghiệm, engine ghi bối cảnh công khai vào `S.xl.notes[id]`: vòng, ai, ô, xúc xắc, tiền trước/sau, ai cùng ô. Giả thuyết người chơi đánh dấu chỉ lưu trên máy họ (localStorage).
-- **Sự kiện** gửi UI: `{type:'custom', id, seat, fx}`; `{type:'claim', seat, ok, id?}`.
-- `viewFor`: lệ chưa trình làng chỉ gửi `{id, owner: null, known: false}` + notes, không gửi `ev/cond`. Lệ trong hương ước gửi đủ.
-
-## 4. Việc (chi tiết)
-
-Ký hiệu: ✅ xong · 🔨 đang làm · ☐ chưa làm. Mỗi việc có **đầu vào** (cần gì trước), **file** (chỉ được sửa những file này), **làm gì**, **xong khi**.
-
-### 4.0 Hợp đồng dữ liệu (cả 3 agent dùng chung, không ai tự đổi)
-
-UI chỉ đọc những thứ sau, không tự tính luật:
-
-```js
-// S.xl (máy khách nhận qua viewFor)
-S.xl.customs = [{ id, owner, known, cond? }]   // cond chỉ có khi known = true
-S.xl.notes   = { [id]: [{ r, seat, i, dice: [a, b], before, after, with: [seat…] }] } // tối đa 24 dòng/lệ
-S.xl.fund    = 0                               // quỹ đình
-S.xl.claimed = false                           // người đang tới lượt đã trình làng lượt này chưa
-S.xl.claims  = [0, 0, 0]                       // số lệ trình làng đúng của từng ghế
-// Trình làng được khi: lượt mình, S.phase ∈ CLAIM_PHASES ('roll' | 'end'), !S.xl.claimed, tiền ≥ XL_TUNE.claimFine (80)
-// Action:  { type: 'claim', id, ev, cond }
-// Sự kiện: { type: 'custom', id, seat, fx }      → banner "Lệ … ứng nghiệm"
-//          { type: 'claim', seat, ok: false }     → dấu SAI (không có id, không có nội dung đã đoán)
-//          { type: 'claim', seat, ok: true, id, pot } → dấu ĐÚNG, quỹ bay về người đoán
-```
-
-Chữ: `content/xomla.json` → `customEvents` (8), `customConds` (19), `customs[].name/hint/fire[3]`, `claim.ok[4]`, `claim.wrong[4]` (G11, đã có trên `agy/assets` `64333d3`).
-Tên lệ và id sự kiện/điều kiện: `src/core/customs.js` (`CUSTOMS`, `CUSTOM_EVENTS`, `CUSTOM_CONDS`).
-
-### 4.1 Claude (engine, ghép)
-
-| Mã | Đầu vào | Làm gì | Xong khi |
+| # | Vấn đề | Hướng sửa | Việc |
 |---|---|---|---|
-| ✅ **X6a** | — | `src/core/customs.js`, móc lệ vào `rules.js`, quỹ, sổ tay, `viewFor` giấu, SCHEMA 5, PROTOCOL 7 | `ea53966`, 11 test |
-| ✅ **X6b** | X6a | action `claim` | `ea53966` |
-| ✅ **X6c** | X6b | Bot trình làng (cùng mức khôn cho mọi kiểu, mô hình xác suất đoán đúng theo số dòng sổ tay); bot né lệ xấu đã lộ khi mua; quét `XL_TUNE.claimPrestige / claimPot / claimFine`; chỉnh hệ quả lệ nếu một lệ làm lệch hẳn một kiểu (đo bằng ép từng lệ) | `SIM=1 node --test tests/xomla.sim.test.mjs` xanh: không kiểu > 40%, Thám tử ≥ 20%; `tools/customs-freq.mjs` mọi biến thể 4–8 |
-| ✅ **M1** | U15, A19, G11 xong, người dùng đồng ý | Merge `codex/art-pipeline`, `agy/assets` vào `dev` | test + render xanh sau merge |
-| ✅ **K5** | U16 merge | Bật juice (thẻ nghiêng, nút nảy) trong game; kiểm tắt khi `prefers-reduced-motion` | e2e cũ xanh |
-| ✅ **K4** | M1 | Ghép: nút "Trình làng" trong khay hành động (mờ khi không được, có lý do); cửa sổ 3 bước dùng `src/render/customs.js` của U15; banner khi có sự kiện `custom`; tab "Sổ tay" trong ngăn kéo; hũ quỹ trên HUD; hương ước trong ngăn kéo; dấu ĐÚNG/SAI; giả thuyết ✓/✗/? lưu `localStorage` theo mã ván; ván một máy: chuyền máy không cần (trình làng là công khai, chỉ nội dung đoán là kín → che cửa sổ khi gửi) | ảnh 1440 + 390; không lộ điều kiện ở máy khách (kiểm bằng `viewFor`) |
-| ✅ **K6** | K4 | Luật chơi: thêm mục "Lệ làng" vào cửa sổ luật (`view.js`), lấy chữ từ G12 | ảnh |
-| ✅ **T2** | K4 | E2E: Xóm lạ online 1 chủ + 2 khách, ép lệ bằng `?dev`, trình làng sai rồi đúng; khách không thấy `cond` trước khi lộ; một máy: trình làng chạy | `npm run e2e` xanh |
-| ☐ **P** | T2, deploy `/next/` | Người dùng chơi thử 2 máy (1 điện thoại), có mic | người dùng báo ổn |
-| ✅ **R10** | P | CHANGELOG, `APP_VERSION` 0.10.0, merge `main`, tag `v0.10.0` | live đúng số |
+| P1 | **Nhân vật mờ.** Sprite 32×32 bị vẽ vào khung 480×300 chỉ còn khoảng 18 điểm, rồi viền tối đè lên | Vẽ nhân vật ở **lớp riêng, độ phân giải thật**, phóng nguyên lần (×2/×3), bám lưới điểm màn hình. Bị nhà che thì hiện bóng mờ xuyên khối như bàn cũ | U18 + A21 |
+| P2 | Lô đất trống là tấm màu be phẳng | Bãi cỏ có rào thấp. Có chủ thì cắm cờ màu người chơi. Xây thì lát nền đá. Cầm cố thì cỏ úa kèm bảng gỗ | A24 |
+| P3 | Biểu tượng trên ô to và rối | Ô chỉ có dải màu quận cộng biểu tượng 16 px. Tên và giá hiện bằng nhãn HTML | A26, U20 |
+| P4 | Góc bàn và mép đường trống trơn | 4 góc thành công trình riêng (cổng Xuất phát, đồn, đình hội làng, chốt) | A22 |
+| P5 | Điện thoại chật, cảnh nhỏ | Camera tự lại gần lượt đang chơi (kiểu Fortune Street), chạm đúp để xem toàn bàn | K7 |
+| P6 | Bản đồ giữa bàn rời rạc | Địa hình thật: núi phía tây, biển phía đông, sông cắt qua đường. Địa danh lớn ở giữa | A22, A23 |
 
-### 4.2 Codex (`src/render/**`, `design/**`, `tests/render/**`; tạm được sửa `src/go.css` cho U16)
+### UI (bàn `go` hiện tại, ảnh chụp 2026-12-07)
 
-**☐ U15 · Bộ dựng giao diện lệ làng + lab** (làm trước)
-- **Đầu vào:** hợp đồng 4.0; chữ G11 (`git rebase dev` sau khi Claude merge, hoặc đọc thẳng từ nhánh `agy/assets`); art A19 nếu chưa có thì dùng khối màu tạm cùng kích thước.
-- **File:** `src/render/customs.js` (mới), `design/lab/customs.html`, `design/themes/customs.css`, `tests/render/customs.test.mjs`, `design/lab/check/u15-*.png`.
-- **Làm:** các hàm thuần trả chuỗi HTML (để Claude gọi trong `main.js`, giống `objects.js`):
-  1. `customBannerHtml(ev, view, text)`: banner trên bàn: icon lệ, tên lệ, tên người dính, hệ quả (lấy từ `fx`, ví dụ "nộp 50 vào quỹ"), câu `fire` ngẫu nhiên. Không bao giờ hiện điều kiện.
-  2. `notebookHtml(view, text, marks)`: Sổ tay. Mỗi lệ một khối: tên, số lần ứng nghiệm, bảng dòng `notes` (vòng · ai · ô · xúc xắc · tiền trước → sau · ai cùng ô), lưới 19 điều kiện có nút ✓/✗/? (`marks[id][cond]`). Lệ đã lộ: khối chuyển sang kiểu hương ước, hiện điều kiện thật và chủ lệ.
-  3. `claimDialogHtml(step, view, text, pick)`: cửa sổ 3 bước: chọn lệ (chỉ lệ chưa lộ) → chọn sự kiện (8) → chọn điều kiện (19, xếp nhóm: tiền / xúc xắc / vị trí / tài sản / vòng). Bước cuối ghi rõ "Sai mất 80 vào quỹ" (số lấy từ `XL_TUNE.claimFine`). Nút quay lại từng bước.
-  4. `claimResultHtml(ev, view, text)`: dấu ĐÚNG (quỹ bay về người đoán, số tiền) hoặc SAI (chỉ chữ "sai", không nói đã đoán gì).
-  5. `fundHtml(amount)`: hũ quỹ trên HUD, 4 bậc ảnh theo mức (0 / < 150 / < 400 / ≥ 400), số tiền đếm lên khi đổi.
-  6. `charterHtml(view, text)`: tờ hương ước liệt kê lệ đã lộ (KHI … MÀ … THÌ …, chủ lệ).
-- Mọi chữ đưa vào HTML phải qua hàm escape. Không đọc `S` đầy đủ, chỉ đọc `view` (kết quả `viewFor`).
-- Lab: dữ liệu giả 3 trạng thái: đầu ván (quỹ 0, sổ trống), giữa ván (6 dòng sổ, quỹ 230, 1 lệ đã lộ), đang trình làng (bước 3). Cỡ 1440 và 390.
-- **Xong khi:** `tests/render/customs.test.mjs` kiểm: không có chuỗi điều kiện của lệ chưa lộ trong mọi HTML; escape đúng; 390 px không tràn ngang. 6 ảnh `u15-{1440,390}-{dau,giua,trinh}.png`. `npm test` + render xanh. BOARD `chờ duyệt`, nhắn Claude.
-
-**☐ U16 · Chuẩn bị ghép juice (U10) vào bố cục go** (sau U15, nhỏ)
-- **File:** `src/go.css` (tạm được phép), `design/themes/juice.css`.
-- **Làm:** đưa CSS thẻ nghiêng / nút nảy vào `src/go.css` dưới selector `.go [data-juice-tilt]`, `.go .btn[data-juice-bounce]`; liệt kê trong `docs/agents/codex.md` chính xác phần tử nào trong `goHtml` cần thêm thuộc tính (Claude thêm vào `view.js` ở K5); hàm JS nghiêng theo chuột để ở `src/render/juice.js` (thuần DOM, gắn/tháo được, tắt khi cảm ứng hoặc reduced motion).
-- **Xong khi:** lab `juice.html` dùng đúng file trong `src/`, render xanh, BOARD `chờ duyệt`.
-
-### 4.3 Agy (`assets/**`, `content/*.json`)
-
-**✅ G11 · Chữ lệ làng**: `64333d3` trên `agy/assets` (Claude commit hộ vì phiên hết giờ).
-
-**☐ A19 · Art lệ làng** (làm trước)
-- **File:** `assets/xomla/customs/*.png`, `assets/xomla/check/a19.png`, `assets/xomla/SOURCES.md`, `docs/agents/agy.md`.
-- **Quy cách chung:** pixel, bảng màu A1, viền 1px `--ink` `#1B263B`, nền trong suốt, mỗi file < 4 KB, không làm mờ (nearest).
-
-| File | Cỡ | Khung | Ghi chú |
+| # | Vấn đề | Hướng sửa | Việc |
 |---|---|---|---|
-| `fund-0.png` … `fund-3.png` | 32×32 | 1 | hũ sành: rỗng / vài đồng / lưng / đầy tràn |
-| `fund-coin.png` | 8×8 | 4 (strip 32×8) | đồng xu xoay, bay từ hũ về người đoán |
-| `notebook.png` | 32×32 | 1 | sổ tay bìa giấy dó, dùng cho tab ngăn kéo |
-| `charter.png` | 96×64 | 1 | tờ hương ước cuộn, có chỗ trống ở giữa cho chữ (vùng an toàn 72×40) |
-| `stamp-ok.png` | 96×40 | 4 (strip 384×40) | dấu đỏ "TRÌNH LÀNG ĐÚNG" đóng xuống: to → đập → nảy → nằm yên |
-| `stamp-wrong.png` | 64×40 | 4 (strip 256×40) | dấu xám "SAI", cùng nhịp |
-| `banner.png` | 192×32 | 1 | dải băng cho banner "Lệ … ứng nghiệm", chừa trái 32×32 cho icon |
-| `si_dien.png`, `khao_lang.png`, `toi_lua_tat_den.png`, `dat_lanh_chim_dau.png`, `bao_phuong.png`, `trau_cham.png`, `phep_vua.png`, `to_truong.png` | 32×32 | 1 | icon từng lệ: ý của tên lệ (mâm cỗ, đèn dầu, chim, cồng, trâu, ấn vua, sổ tổ…), **không** gợi điều kiện |
+| Q1 | 3 kiểu chữ lẫn nhau: pixel VT323, chữ nghiêng có chân (ô xúc xắc), Inter (ngăn kéo) | Màn chơi dùng 2 font: pixel cho số, tiêu đề, nút; một font thường cho câu dài. Bỏ chữ nghiêng có chân trong màn chơi | U19 |
+| Q2 | Ô xúc xắc trắng to ở góc trái, che bàn | Xúc xắc 3D lăn ngay trên sa bàn. Câu sự kiện thành dải chữ ngắn trên khay hành động | U19, K10 |
+| Q3 | Hàng người chơi đè lên mép bàn, hũ quỹ chen vào | Thẻ người chơi gọn (ảnh, tiền, uy tín) xếp dọc bên trái trên máy tính, ngang trên cùng trên điện thoại. Hũ quỹ đứng riêng cạnh đình giữa bàn | U19 |
+| Q4 | Tab ngăn kéo xuống dòng ("Đất của Minh · 0") | Tab chỉ có biểu tượng và chữ ngắn (Đất · Nhật ký · Sổ tay · Hương ước · Chat), số đặt trong huy hiệu | U19 |
+| Q5 | Khay hành động rộng, nút phụ nằm lệch | Một nút chính to, nút phụ nhỏ hơn cạnh bên, khay rộng theo nội dung | U19 |
+| Q6 | Thẻ đất bật lên che bàn ở góc phải | Nhãn nhỏ gắn ngay trên ô qua `tileScreen(i)`. Thẻ đầy đủ là tấm trượt lên từ dưới | U20 |
+| Q7 | Màu quận khó phân biệt với người mù màu (A18) | Áp bộ màu A18 người dùng chọn, kèm hoa văn quận trên dải ô | U19 (chờ người dùng chọn) |
 
-- **Xong khi:** ảnh kiểm `a19.png` phóng ×4 đủ mọi file + strip; ghi nguồn vào `SOURCES.md`; `npm test` xanh; BOARD `chờ duyệt`; nhắn Claude.
+## 4. Quy tắc chung cho mọi việc
 
-**☐ G12 · Hướng dẫn lệ làng** (sau A19, nhỏ)
-- **File:** `content/xomla.json` (khóa mới `customsHelp`).
-- **Làm:** 5 đoạn ≤ 200 ký tự cho cửa sổ luật: lệ là gì; sổ tay dùng thế nào; trình làng (1 lần/lượt, sai mất 80, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ); mẹo (giữ bí mật hay trình làng sớm); "chủ phòng biết hết". Thêm 3 câu `noClaim` khi nút bị mờ (chưa tới lượt / đã trình lượt này / không đủ tiền phạt).
-- **Xong khi:** JSON hợp lệ, test xanh, BOARD `chờ duyệt`.
+1. **Mật độ điểm ảnh:**
+   - Mọi lát voxel, texture và tile thì 1 điểm ảnh = 1 điểm của khung vẽ nhỏ.
+   - Riêng nhân vật, biểu tượng và chữ: vẽ ở lớp độ phân giải thật, phóng nguyên lần.
+   - Không cho phép phóng không nguyên lần (0,72 lần…).
+2. **Bảng màu:** A1 (`design/themes/palettes.md`), viền `#1B263B`, ánh sáng từ trên–trái, toon 3 bậc.
+3. **Thước đo:**
+   - 1 ô = 1 đơn vị.
+   - Người chơi cao 0,5. Nhà cấp 1 cao 0,6. Phố cao 1,2. Địa danh không quá 2,5.
+   - Lô đất 1 × 0,9.
+4. **Lớp vẽ (từ dưới lên):**
+   - (1) Sa bàn ở khung nhỏ;
+   - (2) phóng to;
+   - (3) nhân vật và biểu tượng ở độ phân giải thật;
+   - (4) HTML: nhãn, khay, ngăn kéo, cửa sổ.
+5. **Hợp đồng `createBoard3D`:** `docs/ART_3D.md` mục 3.6. Thêm 3 hàm:
+   - `focus(i | null)`: camera lại gần ô, hoặc về toàn bàn;
+   - `setQuality('high'|'low')`;
+   - `fx(name, i)` cho hiệu ứng: khói xây nhà, mây tan, xu bay.
+6. **Không tự tính luật:** bàn 3D chỉ đọc `viewFor(S, seat)`. Máy khách không được nhận gì nhiều hơn bây giờ.
 
-**Chờ người dùng (không giao):** áp màu A18 cho mù màu (để 0.11 Mọi màn hình).
+## 5. Việc chi tiết
 
-### 4.4 Thứ tự và phụ thuộc
+### 5.1 Agy (art, `agy/assets`)
+
+**A21 · Nhân vật rõ nét** (đợt 1, làm trước)
+- Xuất lại 12 nhân vật thành sheet 32×32 sạch:
+  - viền ngoài 1 px `#1B263B`;
+  - mỗi nhân vật 4 hướng × (đứng 2 khung, nhảy 3 khung);
+  - không khử răng cưa, nền trong suốt.
+- Thêm **bản 48×48** cho 3 nhân vật để so trên điện thoại.
+- Làm thêm vòng màu người chơi dưới chân, cùng mũi tên "bạn" 16 px.
+- File: `assets/avatars/**`, `assets/3d/tokens/**`, ảnh kiểm `assets/3d/check/a21-*.png` (phóng 4 lần, cạnh nhau: cũ, mới 32, mới 48).
+
+**A22 · Sa bàn Dải đất đủ 40 ô** (đợt 1)
+- Địa hình:
+  - heightmap thấp (núi phía tây, đồng bằng, biển phía đông);
+  - 2 con sông cắt qua đường (Hồng, Hàn), có cầu nhỏ đúng tỉ lệ.
+- Đường và ô:
+  - đường liền chạy vòng;
+  - 4 góc là công trình riêng;
+  - 22 lô đất ở mép ngoài.
+- Giữa bàn có 5 địa danh dựng voxel từ `assets/stacks/out`: Hồ Gươm và Tháp Rùa, Cầu Rồng, Chợ Bến Thành, Cầu Cần Thơ, và một địa danh tùy chọn. Mỗi địa danh gắn với một quận, đổi cờ và sáng đèn khi quận có chủ.
+- Ngân sách: ≤ 250 lần vẽ khi chưa có nhà.
+- File: `design/lab/three/maps/vietnam.js` (dữ liệu bố cục, không có logic), `assets/3d/**`.
+
+**A23 · Sa bàn Phố Giấy (classic)** (đợt 2)
+- Thành phố bên sông:
+  - phố cổ phía bắc;
+  - cảng phía đông;
+  - vườn và hồ phía nam.
+- Dùng lại bộ khối của A22, đổi bảng màu.
+- File: `design/lab/three/maps/classic.js`.
+
+**A24 · Lô đất và nhà** (đợt 2)
+- Các trạng thái lô:
+  - trống: cỏ và rào;
+  - có chủ: cờ màu người chơi;
+  - cấp 1–4: thêm nhà;
+  - phố: một khối liền;
+  - cải tạo: giàn giáo;
+  - cầm cố: cỏ úa, bảng gỗ.
+- Mỗi map một bộ nhà: Dải đất là nhà ống mái ngói, Phố Giấy là nhà giấy gấp.
+- Hiệu ứng mọc lên có co giãn (squash & stretch), khói pixel.
+
+**A25 · Xóm lạ trên sa bàn** (đợt 2)
+- Mây sương voxel che ô và lô; mở ô thì mây tan rồi nhà mọc.
+- Ô hội làng có cờ phướn.
+- **Đình làng ở giữa bàn**, trong có hũ quỹ đình 4 bậc theo số quỹ (thay hũ HTML trên thanh người chơi).
+
+**A26 · Biểu tượng ô 16 px** (đợt 1, nhỏ)
+- Một bộ biểu tượng dùng chung: ga, tiện ích, thuế, Vận mệnh, Cơ hội, hội làng, 4 góc.
+- Đặt trên dải màu quận của ô, thay chữ và biểu tượng to hiện nay.
+
+### 5.2 Codex (bộ vẽ + UI lab, `codex/art-pipeline`)
+
+**U17 · Bộ vẽ sa bàn chính thức** (đợt 1)
+- Chuyển code lab A20 thành `src/render/board3d.js` (cùng các module con trong `src/render/three/`), đúng hợp đồng ở mục 4.5.
+- three.js chép vào `vendor/three/` ở gốc repo, có LICENSE và số phiên bản.
+- Test trong `tests/render/board3d.test.mjs`: các hàm thuần (bố cục ô, `tileScreen`, `pick`, chọn khung sprite) chạy không cần WebGL.
+- Ước lượng số lần vẽ cho 2 map.
+- `detectWebGL()` cho Claude dùng để chuyển về bố cục cũ.
+
+**U18 · Lớp nhân vật nét** (đợt 1, sau khi U17 có khung)
+- Lớp thứ hai vẽ ở độ phân giải thật: nhân vật, vòng màu, biểu tượng.
+- Vị trí lấy từ phép chiếu của cảnh, rồi làm tròn tới điểm màn hình nguyên. Phóng nguyên lần (×2 trên máy tính, ×3 trên điện thoại có DPR 3).
+- Bị nhà che thì vẽ bóng mờ: so với bản độ sâu của khung nhỏ.
+- Lab: `design/lab/tokens-crisp.html`, ảnh kiểm 1440, 390 và phóng 4 lần.
+
+**U19 · Bộ giao diện quanh sa bàn** (đợt 2)
+- Lab `design/lab/hud.html` có 6 trạng thái:
+  - tới lượt mình;
+  - lượt người khác;
+  - mua đất;
+  - hội làng;
+  - trình làng;
+  - điện thoại dọc.
+- Sửa các vấn đề Q1–Q5 và Q7. CSS mới viết trong `design/themes/hud.css`. Codex ghi đề xuất đổi `view.js` vào `docs/agents/codex.md`, Claude sửa.
+- Ảnh kiểm `u19-{1440,390}-*.png`.
+
+**U20 · Nhãn và thẻ gắn trên ô** (đợt 2)
+- Nhãn nhỏ (tên, giá, chủ) bám theo `tileScreen(i)`, tự né mép màn hình.
+- Thẻ đất đầy đủ là tấm trượt lên từ dưới, kéo xuống để đóng.
+
+### 5.3 Claude (ghép, engine, `dev`)
+
+**K7 · Ghép sa bàn vào game** (đợt 1 làm khung, đợt 2 làm đủ)
+- Canvas nằm **ngoài** phần `render()` vẽ lại, nên không bị tạo lại mỗi lần đổi trạng thái.
+- `main.js` gọi `board.update(view)`.
+- Hàng đợi hoạt ảnh `show()` dùng `moveToken`. Con dấu, tiền nảy, lệ làng gắn tọa độ qua `tileScreen`.
+- Camera `focus` theo lượt.
+
+**K8 · Xóm lạ trên sa bàn** (đợt 2): sương và mở ô, hội làng, lệ làng (banner, đình, quỹ).
+
+**K9 · Chọn đồ họa** (đợt 1)
+- Nút "Đồ họa: 3D / Đơn giản" trong menu, lưu trên máy.
+- Không có WebGL thì tự dùng bố cục cũ.
+- Hình/giây dưới 25 trong 5 giây thì gợi ý chuyển sang Đơn giản.
+
+**K10 · Ghép giao diện U19 và U20** vào `view.js` / `style.css` (đợt 3).
+
+**T3 · Test** (đợt 3)
+- e2e bật WebGL (SwiftShader) gồm ván thử, online 3 máy, Xóm lạ.
+- Chụp 1440 và 390.
+- Kiểm máy khách không nhận thêm dữ liệu.
+
+**R11 · Phát hành 0.11.0** (sau khi người dùng chơi thử).
+
+## 6. Thứ tự và cổng duyệt
 
 ```
-Claude: X6c ──────────────► (chờ) M1 ─► K5 ─► K4 ─► K6 ─► T2 ─► P ─► R10
-Codex:  U15 ─────► U16 ──────┘  ▲
-Agy:    A19 ─► G12 ─────────────┘
+Đợt 1  Agy A21 → A26 → A22   │ Codex U17 → U18     │ Claude K9, khung K7
+        ── Cổng 1 (người dùng): nhân vật đã nét chưa? (ảnh A21 + U18), Dải đất đủ 40 ô (ảnh A22)
+Đợt 2  Agy A24, A25, A23     │ Codex U19, U20      │ Claude K7 đủ, K8
+        ── Cổng 2 (người dùng): giao diện mới (ảnh U19), chọn màu A18
+Đợt 3                          Codex sửa theo góp ý │ Claude K10, T3
+        ── Cổng 3: chơi thử /next/ (2 máy, có điện thoại), đo hình/giây máy thật → R11
 ```
-- Codex và Agy chạy song song, độc lập. `call_agent` chỉ chạy một agent một lúc: gọi **Agy (A19) trước, Codex (U15) sau**, mỗi lần một việc, timeout 1 200 s; xong thì kiểm `git status` worktree (hay hết giờ trước khi commit).
-- M1 cần người dùng đồng ý merge.
 
-## 5. Rủi ro
-- **Chủ phòng biết hết** lệ (XOM_LA I.9): chấp nhận khi chơi với bạn bè, ghi trong luật.
-- Lệ quá hiếm thì không đoán được, quá dày thì quá dễ: chỉnh bằng giả lập, đừng chỉnh tay theo cảm giác (xem memory `balance-by-game-theory`).
-- Hub: `call_agent` chạy một agent một lúc, thông báo lỗi `.trim is not a function` không có nghĩa agent hỏng — xem `git log` worktree.
-- Máy thiếu RAM: không tự bật server cổng 5173; server tạm cổng 5180 khi test.
+- `call_agent` chạy từng agent một, nên Claude giao xen kẽ: Agy A21 → Codex U17 → Agy A26/A22 → Codex U18.
+- Mỗi agent commit theo mốc nhỏ, vì phiên hay hết giờ.
+- Merge vào `dev` chỉ khi người dùng đồng ý.
 
-## 6. Prompt cho phiên Claude mới
-```
-Đọc CLAUDE.md rồi docs/NEXT_RELEASE.md (kế hoạch 0.10.0 · Lệ làng). Đọc ../agents-hub/inbox/claude.md, BOARD.md và git status/log của ../Monopoly-codex, ../Monopoly-agy.
-Làm tiếp việc Claude theo thứ tự ở mục 4, báo ngắn sau mỗi việc. Hỏi tôi trước khi merge nhánh agent vào dev và trước khi phát hành lên main. Trả lời bằng tiếng Việt.
-```
+## 7. Rủi ro
+
+| Rủi ro | Cách giữ |
+|---|---|
+| Máy yếu hoặc điện thoại không đủ 30 hình/giây | `setQuality('low')`: tắt bóng, khung nhỏ hơn. Vẫn chậm thì về bố cục cũ (K9) |
+| Lớp nhân vật lệch khỏi cảnh khi xoay hoặc phóng | Cùng một ma trận camera, làm tròn sau khi chiếu, test `tileScreen` trong U17 |
+| Bố cục mới làm hỏng online | Bàn 3D chỉ đọc `view`. Không đổi PROTOCOL / SCHEMA. T3 chạy online 3 máy |
+| Việc quá lớn cho một bản | Phố Giấy (A23) có thể giữ bố cục cũ ở 0.11 và lên sa bàn ở 0.11.x |
