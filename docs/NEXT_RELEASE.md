@@ -1,221 +1,202 @@
-# Kế hoạch bản 0.11.0 · Sa bàn (làm lại art bàn cờ + UI)
+# Kế hoạch bản 0.11.0 · Sa bàn (làm lại art bàn cờ + UI, style "nét mực")
 
-> Viết 2026-12-07, sau khi phát hành 0.10.0 · Lệ làng (`main` = `f12f140`) và xem bản thử A20 (sa bàn three.js của Agy).
-> Phiên Claude mới đọc file này trước tiên. Thiết kế bàn 3D: `docs/ART_3D.md`. Lộ trình: `docs/ROADMAP.md`.
+> Viết 2026-12-07, sau khi phát hành 0.10.0 · Lệ làng (`main` = `f12f140`). Phiên Claude mới đọc file này trước tiên.
+> Thiết kế bàn 3D và style: `docs/ART_3D.md` (**mục S là style hiện hành**). Lộ trình: `docs/ROADMAP.md`.
 > Kế hoạch 0.10.0 cũ: `git show v0.10.0:docs/NEXT_RELEASE.md`.
 
 ## Tình trạng
-- 2026-12-07: người dùng xem A20 và khen "đẹp lắm", nhưng **nhân vật nhìn không rõ nét**. Duyệt làm tiếp hướng B (three.js). Viết kế hoạch này. Chưa giao việc.
-- Các file A20 đang được chép tạm (chưa commit) vào thư mục làm việc của Claude để người dùng xem qua server dev. Bản gốc nằm trên nhánh `agy/assets` (`86619df`).
+- 2026-12-07: A20 (sa bàn three.js lọc pixel, Agy `86619df`) được khen "đẹp lắm", nhưng **nhân vật không rõ nét**.
+- 2026-12-07: **người dùng chọn art style kiểu Messenger (Abeto)**: tô phẳng 2 tông, nét mực vẽ tay, màu dịu, nhân vật 3D, giao diện vẽ tay. Bỏ lọc pixel và voxel. Kế hoạch viết lại theo style này. Chưa giao việc.
+- File A20 đang được chép tạm (chưa commit) vào thư mục làm việc của Claude để xem qua server dev.
 
 ## 1. Đang ở đâu
 
 | Thứ | Trạng thái |
 |---|---|
-| Bản chính | **0.10.0** (tag `v0.10.0`), PROTOCOL 7, SCHEMA 5 |
-| Bàn hiện tại | Bố cục `go`: CSS 3D nghiêng, sprite stack, mặt đất `src/render/ground.js`. Nhà đứng trên ô, nền mỗi ô một kiểu, bản đồ giữa bàn phẳng (`docs/ART_3D.md` mục 0) |
-| Bản thử A20 | `design/lab/board-three.html` + `design/lab/three/*.js` (11 file), three.js 0.187.0 chép trong `design/lab/vendor/three/`. 252–289 lần vẽ mỗi khung, khoảng 144 KB tài nguyên. Hình/giây trên máy thật **chưa đo** |
-| Hoãn | 0.11 Mọi màn hình cũ chuyển thành 0.12. A18 màu cho người mù màu đi cùng mục UI ở bản này (U19) |
+| Bản chính | **0.10.0**, PROTOCOL 7, SCHEMA 5 |
+| Bàn hiện tại | Bố cục `go`: CSS 3D, sprite stack pixel. Nhà đè lên ô, nền rời rạc (`docs/ART_3D.md` mục 0) |
+| A20 | Bố cục đúng: đường liền, ô, lô đất, sông, Cầu Rồng ở giữa. three.js 0.187.0 chép sẵn. **Giữ phần bố cục, bỏ phần lọc pixel và voxel** |
+| Có sẵn cho style mới | 12 nhân vật 3D có xương: `assets/avatars/lab/*-rigged.glb` (688 KB tổng), từ đợt Mesh2Motion |
+| Đổi hướng art | Trước: pixel + juice kiểu Balatro. Nay: **nét mực + tô phẳng** cho bàn cờ **và** giao diện màn chơi. Juice (nảy, nghiêng, rung) vẫn giữ, chỉ đổi hình |
 
 ## 2. Mục tiêu 0.11.0
 
-**Bàn cờ thành một sa bàn 3D liền mạch có lọc pixel:**
+**Bàn cờ thành sa bàn 3D liền mạch, vẽ kiểu tô phẳng có nét mực:**
 - ô nằm trên đường;
 - nhà mọc trên lô đất cạnh ô;
-- địa danh lớn đứng ở giữa bàn, đúng địa hình;
-- nhân vật sắc nét.
+- địa danh lớn ở giữa, đúng địa hình;
+- nhân vật 3D rõ nét.
 
-**Giao diện quanh bàn được làm lại cho gọn và thống nhất.** Luật, online và bot giữ nguyên.
+**Giao diện màn chơi đổi sang kiểu giấy vẽ tay cùng style.** Luật, online và bot giữ nguyên.
 
 **Xong khi (cổng phát hành):**
-1. Cả 2 map (Dải đất, Phố Giấy) và chế độ Xóm lạ (sương, hội làng, lệ làng) chạy trên sa bàn, online 3 máy.
-2. **Nhân vật nét:** 1 điểm ảnh sprite = đúng 2 hoặc 3 điểm màn hình (số nguyên), không nhòe, không lẫn viền. Ảnh kiểm phóng to thấy rõ.
+1. Cả 2 map và Xóm lạ (sương, hội làng, lệ làng) chạy trên sa bàn, online 3 máy.
+2. **Style đúng mục S:** 2 tông sáng/bóng, nét mực trên mọi vật kể cả nhân vật, trời và cây vẽ mảng. Người dùng duyệt ở cổng 1.
 3. **Hiệu năng:**
-   - Laptop GPU tích hợp ≥ 50 hình/giây.
-   - Điện thoại tầm trung ≥ 30 hình/giây.
+   - Laptop GPU tích hợp ≥ 50 hình/giây, điện thoại tầm trung ≥ 30.
    - ≤ 300 lần vẽ mỗi khung.
-   - Tải lần đầu ≤ 2 MB, kể cả three.js.
-4. **Máy không có WebGL**, hoặc người chơi chọn "Đồ họa: Đơn giản": tự dùng bố cục cũ, không lỗi.
+   - Tải lần đầu ≤ 3 MB, kể cả three.js và mô hình.
+4. Không có WebGL, hoặc chọn "Đồ họa: Đơn giản": tự dùng bố cục cũ.
 5. **Giao diện:**
-   - Ở 1440 và 390 không chữ nào bị tràn hay xuống dòng vụng.
-   - Chỉ dùng 2 font trong màn chơi.
-   - Mọi nút đều dùng được bằng ngón tay (≥ 44 px).
+   - Ở 1440 và 390 không tràn chữ.
+   - 2 font, cả hai có đủ dấu tiếng Việt.
+   - Nút ≥ 44 px.
 6. `npm test`, test render và e2e xanh. Người dùng chơi thử trên `/next/` bằng 2 máy (có 1 điện thoại).
 
 ## 3. Vấn đề cần sửa
 
-### Art (từ A20 và bàn hiện tại)
+### Art
 
 | # | Vấn đề | Hướng sửa | Việc |
 |---|---|---|---|
-| P1 | **Nhân vật mờ.** Sprite 32×32 bị vẽ vào khung 480×300 chỉ còn khoảng 18 điểm, rồi viền tối đè lên | Vẽ nhân vật ở **lớp riêng, độ phân giải thật**, phóng nguyên lần (×2/×3), bám lưới điểm màn hình. Bị nhà che thì hiện bóng mờ xuyên khối như bàn cũ | U18 + A21 |
-| P2 | Lô đất trống là tấm màu be phẳng | Bãi cỏ có rào thấp. Có chủ thì cắm cờ màu người chơi. Xây thì lát nền đá. Cầm cố thì cỏ úa kèm bảng gỗ | A24 |
-| P3 | Biểu tượng trên ô to và rối | Ô chỉ có dải màu quận cộng biểu tượng 16 px. Tên và giá hiện bằng nhãn HTML | A26, U20 |
-| P4 | Góc bàn và mép đường trống trơn | 4 góc thành công trình riêng (cổng Xuất phát, đồn, đình hội làng, chốt) | A22 |
-| P5 | Điện thoại chật, cảnh nhỏ | Camera tự lại gần lượt đang chơi (kiểu Fortune Street), chạm đúp để xem toàn bàn | K7 |
-| P6 | Bản đồ giữa bàn rời rạc | Địa hình thật: núi phía tây, biển phía đông, sông cắt qua đường. Địa danh lớn ở giữa | A22, A23 |
+| P1 | Nhân vật mờ (sprite 32 px bị vẽ nhỏ rồi phóng) | Dùng mô hình 3D, tô cùng shader, có nét mực. Hết sprite trên sa bàn | A21 |
+| P2 | Lô đất trống là tấm be phẳng | Bãi cỏ, rào tre thấp. Có chủ thì cắm cờ. Xây thì lát gạch. Cầm cố thì cỏ úa kèm bảng gỗ | A24 |
+| P3 | Biểu tượng trên ô to và rối | Ô là phiến đá có vạch màu quận và một biểu tượng vẽ mực nhỏ. Tên và giá là nhãn HTML | A26, U20 |
+| P4 | Góc bàn trống | 4 góc thành công trình: cổng Xuất phát, đồn, đình hội làng, trạm gác | A22 |
+| P5 | Điện thoại chật | Camera lại gần lượt đang chơi, chạm đúp để xem toàn bàn | K7 |
+| P6 | Bản đồ giữa rời rạc | Địa hình thật, sông cắt đường, địa danh lớn ở giữa | A22, A23 |
+| P7 | Voxel và lọc pixel không hợp style mới | Mô hình low-poly cộng shader tô phẳng và nét mực | S1, A22–A24 |
 
-### UI (bàn `go` hiện tại, ảnh chụp 2026-12-07)
+### Giao diện
 
 | # | Vấn đề | Hướng sửa | Việc |
 |---|---|---|---|
-| Q1 | 3 kiểu chữ lẫn nhau: pixel VT323, chữ nghiêng có chân (ô xúc xắc), Inter (ngăn kéo) | Màn chơi dùng 2 font: pixel cho số, tiêu đề, nút; một font thường cho câu dài. Bỏ chữ nghiêng có chân trong màn chơi | U19 |
-| Q2 | Ô xúc xắc trắng to ở góc trái, che bàn | Xúc xắc 3D lăn ngay trên sa bàn. Câu sự kiện thành dải chữ ngắn trên khay hành động | U19, K10 |
-| Q3 | Hàng người chơi đè lên mép bàn, hũ quỹ chen vào | Thẻ người chơi gọn (ảnh, tiền, uy tín) xếp dọc bên trái trên máy tính, ngang trên cùng trên điện thoại. Hũ quỹ đứng riêng cạnh đình giữa bàn | U19 |
-| Q4 | Tab ngăn kéo xuống dòng ("Đất của Minh · 0") | Tab chỉ có biểu tượng và chữ ngắn (Đất · Nhật ký · Sổ tay · Hương ước · Chat), số đặt trong huy hiệu | U19 |
-| Q5 | Khay hành động rộng, nút phụ nằm lệch | Một nút chính to, nút phụ nhỏ hơn cạnh bên, khay rộng theo nội dung | U19 |
-| Q6 | Thẻ đất bật lên che bàn ở góc phải | Nhãn nhỏ gắn ngay trên ô qua `tileScreen(i)`. Thẻ đầy đủ là tấm trượt lên từ dưới | U20 |
-| Q7 | Màu quận khó phân biệt với người mù màu (A18) | Áp bộ màu A18 người dùng chọn, kèm hoa văn quận trên dải ô | U19 (chờ người dùng chọn) |
+| Q1 | 3 kiểu chữ lẫn nhau | 1 font viết tay có dấu cho chữ, 1 font khối cho tiêu đề và số | U19 |
+| Q2 | Ô xúc xắc trắng to che bàn | Xúc xắc 3D lăn trên sa bàn. Câu sự kiện là dải chữ ngắn | U19, K10 |
+| Q3 | Hàng người chơi đè mép bàn | Thẻ người chơi khung giấy: dọc bên trái (máy tính), ngang trên cùng (điện thoại). Hũ quỹ ở đình giữa bàn | U19, A25 |
+| Q4 | Tab ngăn kéo xuống dòng | Tab biểu tượng cộng chữ ngắn, số đặt trong huy hiệu | U19 |
+| Q5 | Khay hành động rộng | Một nút chính to, nút phụ nhỏ cạnh bên | U19 |
+| Q6 | Thẻ đất che bàn | Nhãn nhỏ trên ô (`tileScreen`). Thẻ đầy đủ trượt lên từ dưới | U20 |
+| Q7 | Khung pixel 9 ô, VT323 không hợp style mới | Khung giấy trắng viền mực hơi méo, bóng đổ phẳng. Màu nhấn theo map | U19, A27 |
+| Q8 | Màu quận khó phân biệt với người mù màu (A18) | Áp bộ màu người dùng chọn, kèm hoa văn | U19 (chờ người dùng) |
 
-## 4. Quy tắc chung cho mọi việc
+## 4. Quy tắc chung
 
-1. **Mật độ điểm ảnh:**
-   - Mọi lát voxel, texture và tile thì 1 điểm ảnh = 1 điểm của khung vẽ nhỏ.
-   - Riêng nhân vật, biểu tượng và chữ: vẽ ở lớp độ phân giải thật, phóng nguyên lần.
-   - Không cho phép phóng không nguyên lần (0,72 lần…).
-2. **Bảng màu:** A1 (`design/themes/palettes.md`), viền `#1B263B`, ánh sáng từ trên–trái, toon 3 bậc.
-3. **Thước đo:**
+1. **Style:** `docs/ART_3D.md` mục S. Bóng nhuộm màu, không dùng đen. Nét mực `#1B263B`. Màu theo `assets/3d/palette-<map>.json`.
+2. **Thước đo:**
    - 1 ô = 1 đơn vị.
-   - Người chơi cao 0,5. Nhà cấp 1 cao 0,6. Phố cao 1,2. Địa danh không quá 2,5.
+   - Người chơi cao 0,6. Nhà cấp 1 cao 0,6. Phố cao 1,3. Địa danh không quá 2,5.
    - Lô đất 1 × 0,9.
-4. **Lớp vẽ (từ dưới lên):**
-   - (1) Sa bàn ở khung nhỏ;
-   - (2) phóng to;
-   - (3) nhân vật và biểu tượng ở độ phân giải thật;
-   - (4) HTML: nhãn, khay, ngăn kéo, cửa sổ.
-5. **Hợp đồng `createBoard3D`:** `docs/ART_3D.md` mục 3.6. Thêm 3 hàm:
-   - `focus(i | null)`: camera lại gần ô, hoặc về toàn bàn;
+3. **Mô hình:**
+   - Định dạng glTF/GLB, ≤ 1 500 tam giác cho nhà, ≤ 5 000 cho địa danh, ≤ 3 000 cho nhân vật.
+   - Màu lấy từ texture bảng màu nhỏ dùng chung (một ảnh 16×16), không dùng texture lớn. Như vậy nhiều vật gộp chung một lần vẽ được.
+4. **Hợp đồng `createBoard3D`:** `docs/ART_3D.md` mục 3.6, thêm:
+   - `focus(i | null)`;
    - `setQuality('high'|'low')`;
-   - `fx(name, i)` cho hiệu ứng: khói xây nhà, mây tan, xu bay.
-6. **Không tự tính luật:** bàn 3D chỉ đọc `viewFor(S, seat)`. Máy khách không được nhận gì nhiều hơn bây giờ.
+   - `fx(name, i)` cho khói xây nhà, mây tan, xu bay.
+5. **Không tự tính luật:** chỉ đọc `viewFor(S, seat)`.
+6. **Không chép Messenger:** chỉ học kỹ thuật. Font, nhân vật, giao diện, logo, bảng màu đều là của mình.
 
 ## 5. Việc chi tiết
 
-### 5.1 Agy (art, `agy/assets`)
+### Đợt 0 · Thử style (cổng duyệt trước khi làm thật)
 
-**A21 · Nhân vật rõ nét** (đợt 1, làm trước)
-- Xuất lại 12 nhân vật thành sheet 32×32 sạch:
-  - viền ngoài 1 px `#1B263B`;
-  - mỗi nhân vật 4 hướng × (đứng 2 khung, nhảy 3 khung);
-  - không khử răng cưa, nền trong suốt.
-- Thêm **bản 48×48** cho 3 nhân vật để so trên điện thoại.
-- Làm thêm vòng màu người chơi dưới chân, cùng mũi tên "bạn" 16 px.
-- File: `assets/avatars/**`, `assets/3d/tokens/**`, ảnh kiểm `assets/3d/check/a21-*.png` (phóng 4 lần, cạnh nhau: cũ, mới 32, mới 48).
+**S1 · Bản thử style nét mực** (Agy, dựa trên A20)
+- Thay lọc pixel bằng:
+  - shader tô phẳng 2 tông có bóng nhuộm màu;
+  - hậu kỳ nét mực (độ sâu + pháp tuyến, nét run nhẹ);
+  - trời mảng màu với mây mép cọ.
+- Thay voxel bằng mô hình thật:
+  - 1 nhân vật từ `assets/avatars/lab/*-rigged.glb`, có hoạt ảnh đứng và nhảy;
+  - 3 nhà low-poly (cấp 1, cấp 3, phố);
+  - cây chùm;
+  - Cầu Rồng low-poly (bản thô cũng được).
+- Giữ nguyên bố cục A20: một cạnh 11 ô, sông, lô đất.
+- Nộp:
+  - `design/lab/board-ink.html` (lab A20 giữ nguyên để so);
+  - ảnh `s1-{1440,390}-*.png`;
+  - ảnh so ba cột: bàn cũ, A20 pixel, S1 nét mực;
+  - ghi hình/giây và số lần vẽ.
+- **Cổng 0 (người dùng):** đúng style chưa? Màu và độ dày nét cần chỉnh gì?
 
-**A22 · Sa bàn Dải đất đủ 40 ô** (đợt 1)
-- Địa hình:
-  - heightmap thấp (núi phía tây, đồng bằng, biển phía đông);
-  - 2 con sông cắt qua đường (Hồng, Hàn), có cầu nhỏ đúng tỉ lệ.
-- Đường và ô:
-  - đường liền chạy vòng;
-  - 4 góc là công trình riêng;
-  - 22 lô đất ở mép ngoài.
-- Giữa bàn có 5 địa danh dựng voxel từ `assets/stacks/out`: Hồ Gươm và Tháp Rùa, Cầu Rồng, Chợ Bến Thành, Cầu Cần Thơ, và một địa danh tùy chọn. Mỗi địa danh gắn với một quận, đổi cờ và sáng đèn khi quận có chủ.
-- Ngân sách: ≤ 250 lần vẽ khi chưa có nhà.
-- File: `design/lab/three/maps/vietnam.js` (dữ liệu bố cục, không có logic), `assets/3d/**`.
+### Đợt 1
 
-**A23 · Sa bàn Phố Giấy (classic)** (đợt 2)
-- Thành phố bên sông:
-  - phố cổ phía bắc;
-  - cảng phía đông;
-  - vườn và hồ phía nam.
-- Dùng lại bộ khối của A22, đổi bảng màu.
-- File: `design/lab/three/maps/classic.js`.
+**Agy**
+- **A21 · 12 nhân vật nét mực:**
+  - Tô lại 12 GLB theo bảng màu, mỗi người một màu nhấn.
+  - Mặt vẽ nét đơn giản.
+  - Hoạt ảnh đứng, nhảy, vui, buồn (dùng khi mua đất, phá sản).
+  - Vòng màu người chơi dưới chân.
+  - Ảnh kiểm 12 nhân vật ở 2 cỡ.
+- **A22 · Sa bàn Dải đất đủ 40 ô:**
+  - Địa hình núi tây, biển đông, 2 sông có cầu nhỏ.
+  - 4 góc là công trình, 22 lô đất.
+  - 5 địa danh ở giữa (Hồ Gươm và Tháp Rùa, Cầu Rồng, Chợ Bến Thành, Cầu Cần Thơ, một tùy chọn). Đổi cờ và sáng đèn khi quận có chủ.
+  - Đồ vật đời thường dọc đường (cột điện, quán nước, xe máy đỗ) cho có hồn, giữ ngân sách lần vẽ.
+- **A26 · Biểu tượng ô vẽ mực:** ga, tiện ích, thuế, Vận mệnh, Cơ hội, hội làng, 4 góc. Dạng decal phẳng trên phiến đá.
 
-**A24 · Lô đất và nhà** (đợt 2)
-- Các trạng thái lô:
-  - trống: cỏ và rào;
-  - có chủ: cờ màu người chơi;
-  - cấp 1–4: thêm nhà;
-  - phố: một khối liền;
-  - cải tạo: giàn giáo;
-  - cầm cố: cỏ úa, bảng gỗ.
-- Mỗi map một bộ nhà: Dải đất là nhà ống mái ngói, Phố Giấy là nhà giấy gấp.
-- Hiệu ứng mọc lên có co giãn (squash & stretch), khói pixel.
+**Codex**
+- **U17 · Bộ vẽ sa bàn chính thức:**
+  - `src/render/board3d.js` và `src/render/three/*` theo hợp đồng.
+  - `vendor/three/` ở gốc repo.
+  - Shader tô phẳng và nét mực thành module dùng chung (`src/render/three/ink.js`), có tham số bề dày nét, độ run, màu bóng.
+  - Test các hàm thuần không cần WebGL (`tileScreen`, `pick`, bố cục).
+  - `detectWebGL()`.
+- **U18 · Tải mô hình và gộp lần vẽ:**
+  - Bộ tải GLB có cache.
+  - Gộp nhà cùng loại bằng instancing, chung texture bảng màu.
+  - Hoạt ảnh xương cho nhân vật (AnimationMixer), 4 người chơi.
+  - Đo số lần vẽ cho cả bàn.
 
-**A25 · Xóm lạ trên sa bàn** (đợt 2)
-- Mây sương voxel che ô và lô; mở ô thì mây tan rồi nhà mọc.
-- Ô hội làng có cờ phướn.
-- **Đình làng ở giữa bàn**, trong có hũ quỹ đình 4 bậc theo số quỹ (thay hũ HTML trên thanh người chơi).
+**Claude**
+- **K9 · Chọn đồ họa:**
+  - "3D / Đơn giản" lưu trên máy.
+  - Không có WebGL thì tự dùng bố cục cũ.
+  - Dưới 25 hình/giây trong 5 giây thì gợi ý chuyển sang Đơn giản.
+- **K7 (khung) · Ghép sa bàn vào game:** canvas nằm ngoài phần `render()` vẽ lại; `board.update(view)`; hàng đợi `show()` dùng `moveToken`.
 
-**A26 · Biểu tượng ô 16 px** (đợt 1, nhỏ)
-- Một bộ biểu tượng dùng chung: ga, tiện ích, thuế, Vận mệnh, Cơ hội, hội làng, 4 góc.
-- Đặt trên dải màu quận của ô, thay chữ và biểu tượng to hiện nay.
+**Cổng 1 (người dùng):** 12 nhân vật và Dải đất đủ 40 ô.
 
-### 5.2 Codex (bộ vẽ + UI lab, `codex/art-pipeline`)
+### Đợt 2
 
-**U17 · Bộ vẽ sa bàn chính thức** (đợt 1)
-- Chuyển code lab A20 thành `src/render/board3d.js` (cùng các module con trong `src/render/three/`), đúng hợp đồng ở mục 4.5.
-- three.js chép vào `vendor/three/` ở gốc repo, có LICENSE và số phiên bản.
-- Test trong `tests/render/board3d.test.mjs`: các hàm thuần (bố cục ô, `tileScreen`, `pick`, chọn khung sprite) chạy không cần WebGL.
-- Ước lượng số lần vẽ cho 2 map.
-- `detectWebGL()` cho Claude dùng để chuyển về bố cục cũ.
+**Agy**
+- **A24 · Lô đất và nhà:** đủ các trạng thái lô ở P2. Nhà ống mái ngói (Dải đất), nhà giấy gấp (Phố Giấy). Mọc lên có co giãn, khói vẽ mực.
+- **A25 · Xóm lạ:** mây vẽ mảng che ô; mở ô thì mây tan. Ô hội làng có phướn. **Đình làng ở giữa bàn** với hũ quỹ 4 bậc.
+- **A23 · Sa bàn Phố Giấy:** thành phố bên sông, bảng màu giấy ngà mực xanh đen.
+- **A27 · Bộ khung giao diện vẽ tay:** khung giấy viền mực méo (SVG), nút, tab, huy hiệu, con dấu ĐÚNG/SAI vẽ mực. Chọn 2 font có dấu tiếng Việt (giấy phép OFL), kèm ảnh kiểm mọi dấu.
 
-**U18 · Lớp nhân vật nét** (đợt 1, sau khi U17 có khung)
-- Lớp thứ hai vẽ ở độ phân giải thật: nhân vật, vòng màu, biểu tượng.
-- Vị trí lấy từ phép chiếu của cảnh, rồi làm tròn tới điểm màn hình nguyên. Phóng nguyên lần (×2 trên máy tính, ×3 trên điện thoại có DPR 3).
-- Bị nhà che thì vẽ bóng mờ: so với bản độ sâu của khung nhỏ.
-- Lab: `design/lab/tokens-crisp.html`, ảnh kiểm 1440, 390 và phóng 4 lần.
+**Codex**
+- **U19 · Giao diện quanh sa bàn:**
+  - Lab `design/lab/hud.html` có 6 trạng thái: lượt mình, lượt người khác, mua đất, hội làng, trình làng, điện thoại dọc.
+  - Sửa Q1–Q5, Q7–Q8. CSS mới trong `design/themes/hud.css`. Đề xuất đổi `view.js` ghi vào `docs/agents/codex.md`.
+- **U20 · Nhãn và thẻ gắn trên ô:** nhãn bám `tileScreen(i)`, tự né mép. Thẻ đất trượt lên từ dưới.
 
-**U19 · Bộ giao diện quanh sa bàn** (đợt 2)
-- Lab `design/lab/hud.html` có 6 trạng thái:
-  - tới lượt mình;
-  - lượt người khác;
-  - mua đất;
-  - hội làng;
-  - trình làng;
-  - điện thoại dọc.
-- Sửa các vấn đề Q1–Q5 và Q7. CSS mới viết trong `design/themes/hud.css`. Codex ghi đề xuất đổi `view.js` vào `docs/agents/codex.md`, Claude sửa.
-- Ảnh kiểm `u19-{1440,390}-*.png`.
+**Claude**
+- **K7 (đủ):** camera `focus` theo lượt. Con dấu, tiền, lệ làng gắn theo tọa độ ô.
+- **K8 · Xóm lạ trên sa bàn:** sương, hội làng, lệ làng, đình và quỹ.
 
-**U20 · Nhãn và thẻ gắn trên ô** (đợt 2)
-- Nhãn nhỏ (tên, giá, chủ) bám theo `tileScreen(i)`, tự né mép màn hình.
-- Thẻ đất đầy đủ là tấm trượt lên từ dưới, kéo xuống để đóng.
+**Cổng 2 (người dùng):** giao diện mới và màu A18.
 
-### 5.3 Claude (ghép, engine, `dev`)
+### Đợt 3
 
-**K7 · Ghép sa bàn vào game** (đợt 1 làm khung, đợt 2 làm đủ)
-- Canvas nằm **ngoài** phần `render()` vẽ lại, nên không bị tạo lại mỗi lần đổi trạng thái.
-- `main.js` gọi `board.update(view)`.
-- Hàng đợi hoạt ảnh `show()` dùng `moveToken`. Con dấu, tiền nảy, lệ làng gắn tọa độ qua `tileScreen`.
-- Camera `focus` theo lượt.
+**Claude**
+- **K10:** ghép U19 và U20 vào `view.js` / `style.css`.
+- **T3 · e2e bật WebGL:** ván thử, online 3 máy, Xóm lạ, chụp 1440 và 390. Kiểm máy khách không nhận thêm dữ liệu.
+- **R11:** phát hành 0.11.0 sau khi người dùng chơi thử.
 
-**K8 · Xóm lạ trên sa bàn** (đợt 2): sương và mở ô, hội làng, lệ làng (banner, đình, quỹ).
+**Codex:** sửa theo góp ý.
 
-**K9 · Chọn đồ họa** (đợt 1)
-- Nút "Đồ họa: 3D / Đơn giản" trong menu, lưu trên máy.
-- Không có WebGL thì tự dùng bố cục cũ.
-- Hình/giây dưới 25 trong 5 giây thì gợi ý chuyển sang Đơn giản.
+**Cổng 3:** chơi thử trên `/next/` bằng 2 máy (có 1 điện thoại), đo hình/giây trên máy thật.
 
-**K10 · Ghép giao diện U19 và U20** vào `view.js` / `style.css` (đợt 3).
+## 6. Thứ tự giao (call_agent chạy từng agent một)
 
-**T3 · Test** (đợt 3)
-- e2e bật WebGL (SwiftShader) gồm ván thử, online 3 máy, Xóm lạ.
-- Chụp 1440 và 390.
-- Kiểm máy khách không nhận thêm dữ liệu.
+1. Agy S1 → **Cổng 0**.
+2. Codex U17 và Agy A21 xen kẽ.
+3. Agy A22, A26.
+4. Codex U18.
+5. Claude K9 và K7 khung song song → **Cổng 1**.
+6. Đợt 2, rồi đợt 3.
 
-**R11 · Phát hành 0.11.0** (sau khi người dùng chơi thử).
-
-## 6. Thứ tự và cổng duyệt
-
-```
-Đợt 1  Agy A21 → A26 → A22   │ Codex U17 → U18     │ Claude K9, khung K7
-        ── Cổng 1 (người dùng): nhân vật đã nét chưa? (ảnh A21 + U18), Dải đất đủ 40 ô (ảnh A22)
-Đợt 2  Agy A24, A25, A23     │ Codex U19, U20      │ Claude K7 đủ, K8
-        ── Cổng 2 (người dùng): giao diện mới (ảnh U19), chọn màu A18
-Đợt 3                          Codex sửa theo góp ý │ Claude K10, T3
-        ── Cổng 3: chơi thử /next/ (2 máy, có điện thoại), đo hình/giây máy thật → R11
-```
-
-- `call_agent` chạy từng agent một, nên Claude giao xen kẽ: Agy A21 → Codex U17 → Agy A26/A22 → Codex U18.
-- Mỗi agent commit theo mốc nhỏ, vì phiên hay hết giờ.
+- Mỗi agent commit theo mốc nhỏ.
 - Merge vào `dev` chỉ khi người dùng đồng ý.
 
 ## 7. Rủi ro
 
 | Rủi ro | Cách giữ |
 |---|---|
-| Máy yếu hoặc điện thoại không đủ 30 hình/giây | `setQuality('low')`: tắt bóng, khung nhỏ hơn. Vẫn chậm thì về bố cục cũ (K9) |
-| Lớp nhân vật lệch khỏi cảnh khi xoay hoặc phóng | Cùng một ma trận camera, làm tròn sau khi chiếu, test `tileScreen` trong U17 |
-| Bố cục mới làm hỏng online | Bàn 3D chỉ đọc `view`. Không đổi PROTOCOL / SCHEMA. T3 chạy online 3 máy |
-| Việc quá lớn cho một bản | Phố Giấy (A23) có thể giữ bố cục cũ ở 0.11 và lên sa bàn ở 0.11.x |
+| Nét mực trông "máy móc", không ra vẽ tay | Nét run bằng nhiễu, dày mỏng theo khoảng cách, thêm nét tay cho vật lớn (vẽ vào texture). Duyệt ở cổng 0 trước khi làm thật |
+| Mô hình địa danh khó làm | Bản thô low-poly trước, chi tiết sau. Style nhờ shader nên mô hình đơn giản vẫn đẹp |
+| Điện thoại chậm vì hậu kỳ | `setQuality('low')`: tắt bóng, độ phân giải 0,75, nét mực chỉ theo độ sâu |
+| Font viết tay thiếu dấu tiếng Việt | A27 kiểm đủ dấu trước khi chọn. Dự phòng: font có dấu đầy đủ, chỉnh nét bằng CSS |
+| Việc quá lớn | Phố Giấy (A23) và giao diện ngoài màn chơi (trang đầu, sảnh) có thể để 0.11.x |
+| Trông giống Messenger quá | Chủ đề Việt Nam, bảng màu riêng, font và giao diện riêng. Không dùng tài nguyên hay ảnh chụp của họ trong game |

@@ -1,6 +1,44 @@
-# Bàn cờ 3D bằng three.js: sa bàn pixel (đề xuất B, 2026-12-07)
+# Bàn cờ 3D bằng three.js: sa bàn "nét mực" (cập nhật 2026-12-07)
 
-Người dùng duyệt hướng **B** ngày 2026-12-07. Bước đầu là **bản thử A20** do Agy làm. Chưa đụng vào game. Bản 0.11 (Mọi màn hình) tạm hoãn.
+> **Đổi style 2026-12-07 (người dùng):** sau khi xem A20, người dùng chọn art style kiểu **Messenger** (Abeto, 2025, cũng làm bằng three.js) thay cho lọc pixel. Mục **S** dưới đây thay cho mọi chỗ nói "lọc pixel", "voxel", "pixel" ở các mục 2–4. Bố cục (tách đường, ô, lô đất; địa danh ở giữa) giữ nguyên.
+> Chỉ học **kỹ thuật** (tô phẳng, nét mực, màu dịu). Không chép nhân vật, font, giao diện, logo hay bảng màu của Messenger. Chủ đề và đồ vật là của Phố Giấy và Việt Nam.
+
+## S. Style "nét mực" (thay cho lọc pixel)
+
+Quan sát Messenger (chụp trong game 2026-12-07):
+- **Tô phẳng 2 tông:** sáng và bóng, ranh giới cứng, không chuyển màu mượt. Bóng nghiêng về màu lạnh (xanh xám), không phải màu đen.
+- **Nét mực:** đường viền tối, mảnh, hơi run như vẽ tay. Có ở viền ngoài và các nếp chính. Vật ở xa có nét mảnh hơn.
+- **Màu dịu:** trời ngọc lam, xanh xô thơm, xám ấm. Chỉ một hai màu nhấn đậm (áo cam, nút vàng).
+- **Trời và mây:** mảng màu phẳng, mép mây răng cưa như vệt cọ. Tán cây là từng chùm có vân lá vẽ tay.
+- **Nhân vật 3D,** tỉ lệ khoảng 5 đầu, mặt vẽ nét đơn giản.
+- **Đồ vật đời thường nhiều chi tiết:** cột điện, rào chắn, biển báo.
+- **Giao diện vẽ tay:** khung trắng viền đậm hơi méo, chữ in hoa viết tay, 1–2 màu nhấn.
+
+Kỹ thuật cho Phố Giấy:
+1. **Tô phẳng:**
+   - `MeshToonMaterial` hoặc shader riêng: 2 bậc sáng (thêm bậc 3 cho vùng rất tối), bóng nhuộm màu theo bảng màu map.
+   - Dùng bóng đổ thật (shadow map), mép bóng cứng.
+2. **Nét mực (hậu kỳ):**
+   - So độ sâu + pháp tuyến (Sobel) ở **độ phân giải thật**.
+   - Nhiễu dịch nhẹ tọa độ để nét run như vẽ tay. Nét dày hơn ở viền ngoài, mảnh hơn ở nếp bên trong.
+   - Màu nét: `#1B263B` (đúng màu ink hiện có).
+   - Tham khảo kỹ thuật kiểu "Moebius post-processing" phổ biến trong cộng đồng three.js.
+3. **Không còn lọc pixel.** Nhân vật là **mô hình 3D thật** (đã có 12 file `assets/avatars/lab/*-rigged.glb` từ đợt Mesh2Motion), tô cùng shader. Nhờ vậy hết vấn đề nhân vật mờ.
+4. **Mô hình:**
+   - Low-poly gọn (nhà ống, mái ngói, cột điện, cây chùm). Style chủ yếu đến từ shader, bảng màu và nét, nên mô hình CC0 (Kenney, KayKit, Quaternius) dùng được sau khi tô lại.
+   - Địa danh làm riêng theo đường làm nhân vật trước đây (ảnh → mesh → chỉnh).
+   - Voxel A20 chỉ để tham khảo, không dùng tiếp.
+5. **Bảng màu theo map:**
+   - Dải đất: trời ngọc lam nhạt, ruộng xanh, ngói đỏ gạch, đất son; nhấn vàng.
+   - Phố Giấy: giấy ngà, mực xanh đen, đỏ son; như một mô hình giấy.
+   - Mỗi map có một file bảng: `assets/3d/palette-<map>.json` (sáng, bóng, nét, trời).
+6. **Giao diện cùng style:** bỏ khung pixel 9 ô và VT323 trong màn chơi.
+   - Khung giấy trắng viền mực hơi méo (SVG hoặc `border-image`).
+   - 1 font viết tay **có dấu tiếng Việt** cho chữ, 1 font khối cho tiêu đề và số.
+   - Font phải hỗ trợ đầy đủ tiếng Việt, kiểm từng dấu.
+7. **Hiệu năng:**
+   - Nét mực là 1 lần vẽ toàn màn hình. Shadow map 2048 trên máy tính, 1024 trên điện thoại.
+   - Chất lượng thấp: tắt bóng, giảm độ phân giải còn 0,75.
 
 ## 0. Vì sao làm lại
 
