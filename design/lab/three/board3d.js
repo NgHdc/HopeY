@@ -13,6 +13,8 @@ import { EDGE_TILES, tilePos } from './layout.js';
 import { buildTerrain } from './terrain.js';
 import { buildRoadAndTiles } from './tiles.js';
 import { buildLotsLayer } from './lots.js';
+import { buildRiverAndBridges } from './river.js';
+import { buildScenery } from './scenery.js';
 
 const CAMERA_ANGLES = [
   Math.PI * 0.16,  // Hướng 0: nhìn chéo chính diện đông-nam (thấy rõ 11 ô, lô đất, sông & Cầu Rồng)
@@ -95,6 +97,13 @@ export function createBoard3D(canvas, options = {}) {
   const lotsLayer = buildLotsLayer(gradientMap);
   scene.add(lotsLayer.group);
 
+  // Mốc 3: dòng sông, cầu nhỏ trên đường, Cầu Rồng voxel và cảnh quan cây/đá
+  const riverLayer = buildRiverAndBridges(gradientMap);
+  scene.add(riverLayer.group);
+
+  const sceneryLayer = buildScenery(gradientMap);
+  scene.add(sceneryLayer.group);
+
   const allPickTargets = [...roadLayer.pickTargets, ...lotsLayer.pickTargets];
 
   // Raycaster dùng cho pick(x, y)
@@ -157,6 +166,7 @@ export function createBoard3D(canvas, options = {}) {
     }
 
     lotsLayer.tick(dt);
+    riverLayer.tick(dt);
     renderer.render(scene, camera);
 
     fpsCount++;
@@ -189,6 +199,12 @@ export function createBoard3D(canvas, options = {}) {
         roadLayer.setTileOwner(i, color);
       }
       lotsLayer.applyOwners(view.owner, view.players);
+      // Nếu ô Cầu Hàm Rồng (ô 6) hay bất kỳ ô sông nào có chủ → đổi màu cờ đầu Cầu Rồng
+      const riverOwnerSeat = view.owner[6];
+      const riverOwnerColor = riverOwnerSeat != null && view.players[riverOwnerSeat]
+        ? view.players[riverOwnerSeat].color
+        : null;
+      riverLayer.setOwnerHighlight(riverOwnerColor);
     }
     if (Array.isArray(view.houses)) {
       lotsLayer.applyHouses(view.houses);
@@ -267,6 +283,7 @@ export function createBoard3D(canvas, options = {}) {
     cancelAnimationFrame(rafId);
     roadLayer.dispose();
     lotsLayer.dispose();
+    riverLayer.dispose();
     gradientMap.dispose();
     scene.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
@@ -291,7 +308,7 @@ export function createBoard3D(canvas, options = {}) {
     setCameraDirection,
     setZoom,
     setShadows,
-    ready: lotsLayer.ready,
+    ready: Promise.all([lotsLayer.ready, riverLayer.ready]),
     getStats: () => lastStats,
   };
 }
