@@ -148,46 +148,151 @@
       "text": "Nói cười hiền khô nhưng từng nước đi đều giăng sẵn thế, khiến cả xóm phải dè chừng."
     }
   ],
+  "customEvents": {
+    "buy": "Mua mảnh đất",
+    "build": "Dựng thêm nhà",
+    "rent": "Trả tiền thuê đất",
+    "land": "Dừng chân ở ô",
+    "start": "Đi qua Xuất phát",
+    "card": "Rút lá thẻ",
+    "bail": "Ra khỏi tù",
+    "fest": "Mở sới hội làng"
+  },
+  "customConds": {
+    "round100": "Tiền mặt còn lại tròn trăm",
+    "round50": "Tiền mặt còn lại tận cùng 50",
+    "oddRound": "Đang ở vòng lẻ",
+    "evenRound": "Đang ở vòng chẵn",
+    "doubles": "Hai hột xúc xắc ra đôi",
+    "low3": "Tổng xúc xắc ≤ 3",
+    "low4": "Tổng xúc xắc ≤ 4",
+    "high10": "Tổng xúc xắc ≥ 10",
+    "high11": "Tổng xúc xắc ≥ 11",
+    "shared": "Có hàng xóm đứng cùng ô",
+    "alone": "Đứng một mình trên ô",
+    "poorest": "Tài sản ít nhất xóm",
+    "belowAvg": "Tài sản dưới trung bình bàn",
+    "richest": "Tài sản nhiều nhất xóm",
+    "lead2": "Hơn mọi người ≥ 2 nhà",
+    "initial3": "Giữ 3 ô cùng chữ cái đầu",
+    "own5": "Giữ ≥ 5 ô đất",
+    "under500": "Tiền mặt còn dưới 500",
+    "over1500": "Tiền mặt còn trên 1.500"
+  },
+  "claim": {
+    "ok": [
+      "Trình làng trúng phóc! Lệ vào hương ước, ẵm gọn quỹ!",
+      "Cả xóm vỗ tay rần rần — đọc vị lệ làng chuẩn quá!",
+      "Lý trưởng gật gù đóng dấu: đúng lệ, mở hũ trao quỹ!",
+      "Tinh mắt thật! Lệ đã lộ mặt, từ giờ thành chủ lệ rồi!"
+    ],
+    "wrong": [
+      "Lý trưởng lắc đầu cái rụp! Nộp {fine} vào hũ quỹ đình nhé.",
+      "Đoán trật mất rồi — góp thêm {fine} làm quỹ đình dày hơn!",
+      "Chưa trúng lệ làng! Hũ quỹ lại nặng thêm {fine} nữa rồi.",
+      "Cả xóm cười tủm tỉm: sai rồi, mời nộp {fine} vào quỹ đình!"
+    ]
+  },
+  "customsHelp": [
+    "Mỗi ván Xóm lạ có 3 lệ làng ẩn, gắn với 1 sự kiện và 1 trong 19 điều kiện. Khi lệ ứng nghiệm, cả bàn thấy tên lệ và kết quả, nhưng điều kiện được giữ kín tới lúc có người đoán đúng.",
+    "Mỗi lần lệ ứng nghiệm, Sổ tay tự ghi lại vòng, ai dính, ô đứng, xúc xắc, tiền trước–sau và người cùng ô. Mở Sổ tay để đối chiếu, đánh dấu ✓/✗/? lên 19 điều kiện mà khoanh vùng lệ.",
+    "Tới lượt mình (trước hoặc sau khi đi), bạn được trình làng tối đa 1 lần: đoán sai nộp {fine} vào quỹ đình; đoán đúng ẵm nửa quỹ, nhận +2 uy tín và thành chủ lệ để hưởng tiền phạt về sau.",
+    "Biết lệ sớm chưa chắc cần vội trình làng: giữ kín để né lệ xấu hoặc tận dụng lệ tốt trước khi cả xóm hay, nhưng chần chừ quá thì hàng xóm có thể trình trước để ẵm quỹ và uy tín.",
+    "Chơi trực tuyến, máy chủ phòng chạy luật nên kỹ thuật cho phép chủ phòng xem được lệ ẩn và ô trong sương. Hãy chơi cùng bạn bè tin cậy — coi như chủ phòng làm lý trưởng giữ bí mật cho xóm."
+  ],
+  "noClaim": {
+    "turn": "Chỉ được trình làng khi tới lượt mình (trước hoặc sau khi đi).",
+    "claimed": "Lượt này bạn đã trình làng rồi, hẹn sang lượt sau nhé.",
+    "money": "Cần tối thiểu {fine} tiền mặt để đóng phạt nếu đoán sai."
+  },
   "customs": [
     {
       "id": "si_dien",
       "name": "Lệ Sĩ diện",
-      "hint": "Người xóm hay để ý lúc cầm tiền đi tậu đất, nhất là khi túi tiền còn lại gọn ghẽ quá mức."
+      "teaser": "Ở xóm này, giữ thể diện trước mặt bà con lắm khi cũng tốn kém lắm.",
+      "hint": "Hầu bao đã mỏng mà vẫn cố đi tậu đất cho bằng chị bằng em, cả xóm thấy thế liền nhắc đóng chút tiền lệ.",
+      "fire": [
+        "Lệ Sĩ diện ứng nghiệm! {name} giữ thể diện giữa xóm, đành rút 50 nộp phạt.",
+        "Trống đình gõ nhẹ nhắc lệ Sĩ diện — {name} cố cười trừ rồi trích 50 đóng lệ.",
+        "Dính lệ Sĩ diện rồi! {name} ngậm ngùi móc 50 ra cho đẹp mặt làng xóm."
+      ]
     },
     {
       "id": "khao_lang",
       "name": "Lệ Khao làng",
-      "hint": "Dựng mái mới giữa xóm, chọn nhầm dịp thì hàng xóm kéo sang ăn mừng đông lắm."
+      "teaser": "Chốn đình làng hễ có cỗ là rộn tiếng cười, cả xóm cùng chung vui.",
+      "hint": "Đi tới đâu mà túi tiền rủng rỉnh quá tay, dừng chân một thoáng là hàng xóm kéo tới đòi khao ngay.",
+      "fire": [
+        "Lệ Khao làng ứng nghiệm! {name} mở hầu bao mời mỗi nhà trong xóm 20.",
+        "Trống hội giục lệ Khao làng — {name} cười xòa chia lộc, biếu mỗi người 20.",
+        "Cả xóm ùa tới chúc tụng! Dính lệ Khao làng, {name} đãi mỗi hàng xóm 20."
+      ]
     },
     {
       "id": "toi_lua_tat_den",
       "name": "Lệ Tối lửa tắt đèn",
-      "hint": "Gặp hàng xóm cùng một chỗ dừng chân, chuyện trò vài câu lại hóa ra có lộc."
+      "teaser": "Tối lửa tắt đèn có nhau — tình làng nghĩa xóm ấm từ ngọn đèn dầu.",
+      "hint": "Đi đường làng mà hữu duyên ghé cùng mái hiên với người quen, chuyện trò đôi câu lại hóa ra có lộc chung.",
+      "fire": [
+        "Lệ Tối lửa tắt đèn ứng nghiệm! {name} cùng người hữu duyên mỗi bên nhận thêm 30.",
+        "Tình làng nghĩa xóm ấm áp — lệ Tối lửa tắt đèn mang 30 lộc cho {name} và bạn đồng hành.",
+        "Đèn xóm sáng trưng! Lệ Tối lửa tắt đèn thưởng 30 cho {name} cùng người chung lối."
+      ]
     },
     {
       "id": "dat_lanh_chim_dau",
       "name": "Lệ Đất lành chim đậu",
-      "hint": "Lúc túi mỏng nhất mà chịu khó đi hết một vòng, xóm giềng chẳng để ai thiệt."
+      "teaser": "Đất lành ắt có chim về đậu, người xóm này vẫn quý cái tình nâng đỡ.",
+      "hint": "Cơ ngơi còn kém mặt bằng chung mà phải móc ví nộp tiền trọ đất, bà con quanh xóm thấy thương liền xúm lại đỡ đần.",
+      "fire": [
+        "Lệ Đất lành chim đậu ứng nghiệm! Mỗi người trong xóm biếu {name} 20 lấy thảo.",
+        "Xóm giềng chẳng để ai thiệt — lệ Đất lành chim đậu khiến mỗi nhà góp 20 tặng {name}.",
+        "Chim quý đậu đất lành! {name} được cả xóm chung tay biếu mỗi người 20."
+      ]
     },
     {
       "id": "bao_phuong",
       "name": "Lệ Báo phường",
-      "hint": "Nhà ai mọc vượt hẳn xóm giềng cùng khu phố, lý trưởng thế nào cũng ghé hỏi thăm."
+      "teaser": "Tiếng cồng phường đầu ngõ vang lên là biết sổ làng vừa nhắc tên ai.",
+      "hint": "Phí thuê đất ở xóm này lắm chuyện lạ: cứ cách một nhịp vòng, ai rút ví nộp tiền cho hàng xóm dễ bị lý trưởng gõ thêm lệ.",
+      "fire": [
+        "Lệ Báo phường ứng nghiệm! Lý trưởng ghé nhắc, {name} đành trích 50 đóng lệ.",
+        "Cồng phường gõ ba tiếng: {name} dính lệ Báo phường, phải nộp 50.",
+        "Không thoát nổi sổ phường! {name} vừa chạm lệ Báo phường, mất ngay 50."
+      ]
     },
     {
       "id": "trau_cham",
       "name": "Lệ Trâu chậm",
-      "hint": "Bước chân còn chậm chạp đầu lượt, đôi khi trời lại thương cho đi thêm một quãng."
+      "teaser": "Dưới bóng tre đầu làng, tiếng trâu gõ mõ chiều nghe thong thả lạ thường.",
+      "hint": "Hột xúc xắc khi dừng chân hễ rơi vào cực đoan — bước chậm rì hay băng băng quá đà — đôi lúc trời lại ưu ái cho thêm lượt.",
+      "fire": [
+        "Lệ Trâu chậm ứng nghiệm! Trời thương ban lộc, {name} được đổ xúc xắc thêm một lượt.",
+        "Đường làng mở rộng trước mặt — dính lệ Trâu chậm, {name} có thêm một lượt đi nữa.",
+        "Cả xóm ồ lên! Lệ Trâu chậm vừa ứng, {name} ung dung cầm xúc xắc đổ tiếp."
+      ]
     },
     {
       "id": "phep_vua",
       "name": "Lệ Phép vua",
-      "hint": "Người đứng đầu sổ tài sản mà chạm tay vào lá Vận mệnh, khó tránh phần đóng góp cho đình."
+      "teaser": "Phép vua thua lệ làng — bước qua cổng đình là nhớ xem hương ước.",
+      "hint": "Người đã bề thế, lắm cơ ngơi trong xóm mà còn mở rộng sổ điền, phép làng khó bỏ qua phần thuế mười phân.",
+      "fire": [
+        "Lệ Phép vua ứng nghiệm! {name} đành trích một phần mười tiền mặt đóng lệ làng.",
+        "Phép vua thua lệ làng — {name} vừa chạm lệ Phép vua, mất 10% tiền mặt.",
+        "Sổ đình mở ra ghi nhận: dính lệ Phép vua, {name} nộp đúng 10% tiền mặt."
+      ]
     },
     {
       "id": "to_truong",
       "name": "Lệ Tổ trưởng",
-      "hint": "Sổ địa chính xóm này chuộng vần điệu: ai gom được những chốn chung một mối tên sẽ có tiếng nói riêng."
+      "teaser": "Việc lớn việc nhỏ trong xóm, hễ có tổ trưởng đứng ra là đâu vào đấy.",
+      "hint": "Sổ địa chính xóm này chuộng vần điệu: ai gom được những chốn chung một mối tên, mỗi bận ghé bước trên đường làng đều được xóm góp lễ.",
+      "fire": [
+        "Lệ Tổ trưởng ứng nghiệm! Cả xóm nể mặt, mỗi người nộp 10 cho {name}.",
+        "Tiếng nói có trọng lượng — nhờ lệ Tổ trưởng, {name} thu của mỗi hàng xóm 10.",
+        "Gặp mặt tổ trưởng giữa xóm, mỗi nhà vui vẻ gửi {name} 10 tiền lễ."
+      ]
     }
   ]
 }

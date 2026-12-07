@@ -1,5 +1,24 @@
 # Nhật ký agent Agy
 
+## 2026-12-07 · G12 (Hướng dẫn lệ làng + `noClaim` + `teaser` 8 lệ trong `content/xomla.json` — chờ Claude duyệt)
+- Đã `git fetch && git rebase dev` (lên `64f49a0`, giữ nguyên `image.png` chưa commit) và cập nhật `content/xomla.json`:
+  - Thêm `customsHelp` (5 đoạn, `177–188 ≤ 200` ký tự): lệ là gì (3 lệ, 19 điều kiện), sổ tay (`✓/✗/?`), trình làng (1 lần/lượt, sai nộp `{fine}` vào quỹ, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ), mẹo giữ bí mật vs trình sớm, và ghi chú "chủ phòng biết hết" (I.9).
+  - Thêm `noClaim` (3 khóa `turn`, `claimed`, `money` dùng `{fine}` khi thiếu tiền phạt) và đổi số `50` cứng trong `claim.wrong` sang `{fine}` để khớp mức phạt mới `80` (`XL_TUNE.claimFine`).
+  - Giữ nguyên `hint` của 8 lệ (dùng sau khi lệ đã trình làng) và thêm `teaser` cho từng lệ (`64–72 ≤ 80` ký tự), chỉ gợi không khí tên lệ, không nhắc sự kiện hay điều kiện.
+- Kiểm thử xanh: JSON hợp lệ, `npm test` 124/124, `node --test tests/render/*.test.mjs` 15/15. Việc tiếp theo: chờ **Claude duyệt** và merge A19 + G12. Đang vướng: không.
+
+## 2026-12-07 · A19 (Art lệ làng cho bản 0.10.0 — 18 PNG trong `assets/xomla/customs/`, chờ Claude duyệt)
+- Đã `git fetch && git rebase dev` (`ba3bf55`) và giữ nguyên `image.png` chưa commit theo yêu cầu.
+- Đã vẽ trọn bộ **18 file PNG pixel** trong `assets/xomla/customs/` (bảng màu A1, viền ngoài 1px `--ink` `#1B263B`, hướng sáng trên–trái, nền trong suốt, không khử răng cưa, mọi file `283 B – 1,85 KB < 4 KB`), commit ngay sau từng nhóm:
+  - **Nhóm 1 (`f8c2bc5`):** hũ quỹ đình 4 bậc `fund-0..3.png` (`32×32`, rỗng → vài đồng → lưng → đầy tràn, giữ nguyên thân hũ cố định) + xu xoay 4 khung `fund-coin.png` (`32×8`).
+  - **Nhóm 2 (`9df4b5d`):** sổ tay bìa giấy dó `notebook.png` (`32×32`), tờ hương ước cuộn `charter.png` (`96×64`, vùng chữ an toàn `72×40` tại `x=12..83, y=12..51` phẳng sáng), và banner ứng nghiệm `banner.png` (`192×32`, chừa khung trái `32×32` đón icon, cùng họ sơn son thếp vàng với `banner-final.png`).
+  - **Nhóm 3 (`912a6d0` + chỉnh khe dấu):** 2 con dấu động 4 khung (to → đập → nảy → nằm yên): `stamp-ok.png` (`384×40`, dấu đỏ `"TRÌNH LÀNG ĐÚNG"`, đã nới khe dọc 2px giữa `TRÌNH` và dấu sắc `Ú` sau khi tự soi ảnh kiểm) và `stamp-wrong.png` (`256×40`, dấu xám `"SAI"`, cùng nhịp).
+  - **Nhóm 4 (`028bc19`):** 8 icon lệ `32×32` theo ý tên lệ, **không gợi điều kiện**: `si_dien` (gương soi cổ), `khao_lang` (mâm cỗ làng), `toi_lua_tat_den` (đèn dầu), `dat_lanh_chim_dau` (chim đậu cành hoa), `bao_phuong` (chiêng/cồng phường), `trau_cham` (chú trâu nước), `phep_vua` (ấn vua vàng tua đỏ), `to_truong` (sổ tổ trưởng sao vàng).
+- Đã xuất ảnh kiểm tra phóng ×4 `assets/xomla/check/a19.png` (46,8 KB), cập nhật `assets/xomla/SOURCES.md` và `assets/xomla/README.md`. Kiểm thử xanh: `npm test` 124/124, `node --test tests/render/*.test.mjs` 15/15.
+- Việc tiếp theo: chờ **Claude duyệt** A19 (và làm **G12** ở phiên sau theo kế hoạch). Đang vướng: không.
+
+![A19 art lệ làng phóng x4](../../assets/xomla/check/a19.png)
+
 ## 2026-12-04 · A18 (Kiểm màu 8 quận × 2 map cho 3 kiểu mù màu — chuẩn bị 0.10.0, chờ Claude duyệt)
 - Đã rebase `agy/assets` lên `dev` (`5f5d5d1`), chỉ đọc màu quận từ `src/core/maps/vietnam.js`, `src/core/maps/classic.js`, `design/themes/vietnam.css`, `design/themes/classic.css`, `src/style.css` (không sửa `src/`, `design/tokens.css` hay `tools/art/`).
 - **Phương pháp:** chạy script mô phỏng bằng `python -I` (Pillow + NumPy trong scratch) dùng ma trận **Machado, Oliveira & Fernandes (2009)** mức 100% trên không gian **Linear RGB** (IEC 61966-2-1) cho 3 kiểu `deuteranopia`, `protanopia`, `tritanopia`, và đo khoảng cách màu cặp theo **CIEDE2000** (đã tự kiểm khớp chuẩn Sharma et al. 2005).
