@@ -14,6 +14,7 @@ import {
 } from './terrainInk.js';
 import { buildInkSky } from './sky.js';
 import { buildInkTrees } from './trees.js';
+import { buildInkCharacters } from './characters.js';
 
 const CAMERA_ANGLES = [
   Math.PI * 0.14,  // 1/4: đông-nam (chính diện sa bàn)
@@ -107,6 +108,10 @@ export function createBoard3D(canvas, options = {}) {
 
   const treesLayer = buildInkTrees();
   scene.add(treesLayer.group);
+
+  // Mốc 3: nhân vật 3D GLB có xương (Cô Hai, đứng + nhảy)
+  const charsLayer = buildInkCharacters();
+  scene.add(charsLayer.group);
 
   // Hậu kỳ nét mực ở độ phân giải thật
   const inkPipeline = createInkPipeline(renderer);
@@ -203,6 +208,7 @@ export function createBoard3D(canvas, options = {}) {
 
     skyLayer.tick(dt, curAzimuth);
     riverLayer.tick(dt);
+    charsLayer.tick(dt);
     renderFrame();
 
     fpsCount++;
@@ -237,6 +243,9 @@ export function createBoard3D(canvas, options = {}) {
         roadLayer.setTileOwner(i, color);
       }
     }
+    if (Array.isArray(view.players)) {
+      charsLayer.applyPlayers(view.players);
+    }
   }
 
   function tileScreen(i) {
@@ -264,8 +273,8 @@ export function createBoard3D(canvas, options = {}) {
     return Number.isInteger(idx) ? idx : -1;
   }
 
-  function moveToken(_seat, _path, onDone) {
-    if (typeof onDone === 'function') onDone();
+  function moveToken(seat, path, onDone) {
+    charsLayer.moveToken(seat, path, onDone);
   }
 
   function focus(tileIdx, instant = false) {
@@ -361,6 +370,7 @@ export function createBoard3D(canvas, options = {}) {
     lotPads.dispose();
     skyLayer.dispose();
     treesLayer.dispose();
+    charsLayer.dispose();
     inkPipeline.dispose();
     scene.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
@@ -390,7 +400,7 @@ export function createBoard3D(canvas, options = {}) {
     setInkEnabled,
     setWobble,
     setShadows,
-    ready: Promise.resolve(),
+    ready: Promise.all([charsLayer.ready]),
     getStats: () => lastStats,
   };
 }
