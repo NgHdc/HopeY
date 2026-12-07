@@ -5,7 +5,7 @@
 import { START_MONEY, SALARY, JAIL, GO_JAIL, BAIL, CUR, buyable, groupOf, unmortCost } from './board.js';
 import { MAPS, mapOf } from './maps/index.js';
 import { SCHEMA_VERSION } from './version.js';
-import { CUSTOM_EVENTS, CUSTOM_CONDS, CLAIM_FINE, CLAIM_PRESTIGE, NOTES_MAX, customOf, pickCustoms, condHolds } from './customs.js';
+import { CUSTOM_EVENTS, CUSTOM_CONDS, CLAIM_FINE, CLAIM_PRESTIGE, CLAIM_POT, NOTES_MAX, customOf, pickCustoms, condHolds } from './customs.js';
 
 const LOG_MAX = 80;
 /** Cải tạo nhà: trả bằng giá một nhà, tiền thuê ô đó ×RENO_MULT; mỗi ô một lần, mất khi ô hết nhà. */
@@ -21,7 +21,7 @@ export const XL_ROUNDS = 12, XL_EXPLORE = 10;
  * Các con số cân bằng của Xóm lạ, gom một chỗ để công cụ cân bằng (tools/balance.mjs) quét thử.
  * Trong game không ai đổi chúng; chỉ giả lập mới gán giá trị khác.
  */
-export const XL_TUNE = { houseMult: 1.2, exploreEvery: 3, marketPrize: 100, bcPrestige: 1, bcCapPct: 10, betMax: BET_MAX };
+export const XL_TUNE = { houseMult: 1.2, exploreEvery: 3, marketPrize: 100, bcPrestige: 1, bcCapPct: 10, betMax: BET_MAX, claimPrestige: CLAIM_PRESTIGE, claimPot: CLAIM_POT, claimFine: CLAIM_FINE };
 const CORNERS = [0, 10, 20, 30];
 // Hội làng (X3): 3 trò, mỗi trò một ô (thay 3 ô thẻ của map). Chủ phòng chờ tối đa FEST_TIMEOUT giây.
 export const FEST_KINDS = ['auction', 'baucua', 'market'];
@@ -122,7 +122,7 @@ export function prestige(S, k) {
   const r = {
     worth: Math.floor(worth / 100),
     explore: Math.floor((S.xl.explored[k] || 0) / XL_TUNE.exploreEvery),
-    rules: CLAIM_PRESTIGE * ((S.xl.claims && S.xl.claims[k]) || 0),
+    rules: XL_TUNE.claimPrestige * ((S.xl.claims && S.xl.claims[k]) || 0),
     games: (S.xl.wins && S.xl.wins[k]) || 0,
   };
   r.total = r.worth + r.explore + r.rules + r.games;
@@ -737,20 +737,20 @@ function applyCustom(G, c, C, k) {
 /** Trình làng (XOM_LA C3): đoán sự kiện + điều kiện của một lệ chưa lộ. Mỗi lượt một lần; sai thì nộp quỹ, không công bố đã đoán gì. */
 function claim(G, a) {
   const S = G.S, k = S.turn, p = S.players[k];
-  if (!S.xl || !S.xl.customs || S.xl.claimed || !CLAIM_PHASES.includes(S.phase) || p.money < CLAIM_FINE) return false;
+  if (!S.xl || !S.xl.customs || S.xl.claimed || !CLAIM_PHASES.includes(S.phase) || p.money < XL_TUNE.claimFine) return false;
   const c = S.xl.customs.find(x => x.id === a.id && !x.known);
   if (!c || !CUSTOM_EVENTS.includes(a.ev) || !CUSTOM_CONDS.includes(a.cond)) return false;
   S.xl.claimed = true;
   const C = customOf(c.id);
   if (C.ev === a.ev && c.cond === a.cond) {
-    const pot = S.xl.fund;
-    c.known = true; c.owner = k; S.xl.claims[k]++; S.xl.fund = 0;
+    const pot = Math.floor(S.xl.fund * XL_TUNE.claimPot / 10) * 10;
+    c.known = true; c.owner = k; S.xl.claims[k]++; S.xl.fund -= pot;
     if (pot) { p.money += pot; G.ev.push({ type: 'money', from: null, to: k, amt: pot }); }
     G.ev.push({ type: 'claim', seat: k, ok: true, id: c.id, pot });
     say(G, `${p.name} trình làng đúng ${C.name}${pot ? `, ẵm quỹ đình ${pot} ${CUR}` : ''}. Lệ được ghi vào hương ước.`);
   } else {
-    pay(G, p, null, CLAIM_FINE, 'trình làng sai, nộp quỹ đình');
-    S.xl.fund += CLAIM_FINE;
+    pay(G, p, null, XL_TUNE.claimFine, 'trình làng sai, nộp quỹ đình');
+    S.xl.fund += XL_TUNE.claimFine;
     G.ev.push({ type: 'claim', seat: k, ok: false });
     say(G, `${p.name} trình làng nhưng sai. Quỹ đình lên ${S.xl.fund} ${CUR}.`);
   }

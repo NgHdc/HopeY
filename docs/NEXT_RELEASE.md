@@ -7,6 +7,7 @@
 ## Tình trạng
 - 2026-12-04: viết kế hoạch, giao việc Codex (U15) và Agy (A19, G11).
 - 2026-12-04: **X6a + X6b xong** (`src/core/customs.js`, móc lệ trong `rules.js`, action `claim`, `viewFor` giấu, SCHEMA 5 + migrate, PROTOCOL 7, `tests/customs.test.mjs` 11 test, `tools/customs-freq.mjs`). Đặc tả mục 3 đã chỉnh theo số đo. `npm test` 124/124. Bot chưa biết trình làng nên Nash lệch về Địa chủ 100%: **việc tiếp theo X6c**.
+- 2026-12-07: X6c đang làm. Thưởng trình làng hạ còn +2 uy tín và nửa quỹ (thưởng +5 cả quỹ làm Thám tử thắng 46–56%). Bot né lệ xấu đã lộ. Kế hoạch mục 4 viết lại chi tiết; giao U15, U16 (Codex), A19, G12 (Agy).
 
 ## 1. Đang ở đâu
 
@@ -51,40 +52,109 @@ Mỗi lệ = **sự kiện** (KHI) × **điều kiện** (MÀ) × **hệ quả**
 | `to_truong` | land | initial3 | 4,9 | mỗi người nộp 10 cho người đó | tốt, chủ động |
 
 - **Quỹ đình** `S.xl.fund`: tiền phạt lệ + tiền đoán sai.
-- **Trình làng** (action `{type:'claim', id, ev, cond}`, trong lượt mình, phase `roll` hoặc `end`, cần ≥ 50 tiền mặt, tối đa 1 lần/lượt): đúng → lệ vào hương ước (cả bàn thấy đủ), ẵm cả quỹ, +5 uy tín (`S.xl.claims[k]++`), thành chủ lệ (tiền phạt lệ đó về sau vào túi họ). Sai → nộp 50 vào quỹ, cả bàn chỉ thấy "sai".
+- **Trình làng** (action `{type:'claim', id, ev, cond}`, trong lượt mình, phase `roll` hoặc `end`, cần ≥ 50 tiền mặt, tối đa 1 lần/lượt): đúng → lệ vào hương ước (cả bàn thấy đủ), ẵm **nửa** quỹ (`XL_TUNE.claimPot`), +2 uy tín (`XL_TUNE.claimPrestige`, `S.xl.claims[k]++`), thành chủ lệ (tiền phạt lệ đó về sau vào túi họ). Sai → nộp 50 vào quỹ, cả bàn chỉ thấy "sai".
 - **Sổ tay**: mỗi lần ứng nghiệm, engine ghi bối cảnh công khai vào `S.xl.notes[id]`: vòng, ai, ô, xúc xắc, tiền trước/sau, ai cùng ô. Giả thuyết người chơi đánh dấu chỉ lưu trên máy họ (localStorage).
 - **Sự kiện** gửi UI: `{type:'custom', id, seat, fx}`; `{type:'claim', seat, ok, id?}`.
 - `viewFor`: lệ chưa trình làng chỉ gửi `{id, owner: null, known: false}` + notes, không gửi `ev/cond`. Lệ trong hương ước gửi đủ.
 
-## 4. Việc
+## 4. Việc (chi tiết)
 
-### Claude (engine)
-| Mã | Việc | Tiêu chí xong |
-|---|---|---|
-| **X6a** | Dữ liệu 8 mẫu + rút 3 lệ theo seed, kiểm lệ ở các điểm buy/build/rent/land/start/card/bail/fest, quỹ đình, sổ tay `notes`, `viewFor` giấu | test trong `tests/xomla.test.mjs`: lệ nổ đúng/không nổ khi lệch điều kiện, view không lộ |
-| **X6b** | Action `claim` (đúng/sai, 1 lần/lượt, chủ lệ, ẵm quỹ, +5) | test |
-| **X6c** | Bot: Thám tử suy lệ từ `notes` rồi trình làng; Địa chủ né lệ xấu đã lộ. `tools/balance.mjs` chạy lại với lệ; chỉnh hệ quả/biến thể cho 4–8 lần/ván | cổng 1 |
-| **K4** | Giao diện: nút "Trình làng" trong khay hành động, cửa sổ chọn lệ → sự kiện → điều kiện, banner "Lệ … ứng nghiệm", tab Sổ tay trong ngăn kéo, hũ quỹ đình trên HUD, hương ước. Ghép lab U15 + art A19 | ảnh 1440/390 |
-| **K5** | Ghép U10 (thẻ nghiêng theo chuột, nút nảy) vào bố cục go | e2e không đổi |
-| **T2** | E2E: Xóm lạ online, trình làng sai rồi đúng, khách không thấy điều kiện | xanh |
-| **R10** | `PROTOCOL_VERSION` 7 (action `claim`), `SCHEMA_VERSION` 5 + migrate (`S.xl.customs/fund/notes`), CHANGELOG, tag | `docs/RELEASE.md` §4 |
+Ký hiệu: ✅ xong · 🔨 đang làm · ☐ chưa làm. Mỗi việc có **đầu vào** (cần gì trước), **file** (chỉ được sửa những file này), **làm gì**, **xong khi**.
 
-### Codex (`design/**`, `src/render/**`, `tests/render/**`)
-| Mã | Việc |
-|---|---|
-| **U15** | Lab `design/lab/customs.html` theo bố cục go: banner lệ ứng nghiệm, sổ tay (mỗi lệ một cột, bảng bối cảnh, ô đánh dấu giả thuyết ✓/✗/?), cửa sổ trình làng 3 bước (lệ → sự kiện → điều kiện, dùng id ở mục 3), lật kết quả đúng/sai, hũ quỹ đình trên HUD, tờ hương ước. Cỡ 1440 + 390, ảnh `design/lab/check/u15-*.png` |
+### 4.0 Hợp đồng dữ liệu (cả 3 agent dùng chung, không ai tự đổi)
 
-### Agy (`assets/**`, `content/*.json`)
-| Mã | Việc |
-|---|---|
-| **A19** | Art lệ làng pixel: hũ quỹ đình 4 bậc đầy, cuốn sổ tay, tờ hương ước, con dấu "TRÌNH LÀNG ĐÚNG" / "SAI", 8 icon lệ 32×32 (`assets/xomla/customs/<id>.png`) |
-| **G11** | `content/xomla.json`: nhãn tiếng Việt cho 8 `ev` và 14 `cond` (mục 3), mỗi lệ 3 câu lúc ứng nghiệm, 4 câu trình làng đúng, 4 câu sai |
+UI chỉ đọc những thứ sau, không tự tính luật:
 
-### Thứ tự
-1. Claude X6a ‖ Agy G11 → A19 ‖ Codex U15.
-2. Claude X6b, X6c (cân bằng).
-3. Claude K4 ghép U15 + A19, K5, T2.
-4. Người dùng chơi thử `/next/` → R10.
+```js
+// S.xl (máy khách nhận qua viewFor)
+S.xl.customs = [{ id, owner, known, cond? }]   // cond chỉ có khi known = true
+S.xl.notes   = { [id]: [{ r, seat, i, dice: [a, b], before, after, with: [seat…] }] } // tối đa 24 dòng/lệ
+S.xl.fund    = 0                               // quỹ đình
+S.xl.claimed = false                           // người đang tới lượt đã trình làng lượt này chưa
+S.xl.claims  = [0, 0, 0]                       // số lệ trình làng đúng của từng ghế
+// Trình làng được khi: lượt mình, S.phase ∈ CLAIM_PHASES ('roll' | 'end'), !S.xl.claimed, tiền ≥ XL_TUNE.claimFine (50)
+// Action:  { type: 'claim', id, ev, cond }
+// Sự kiện: { type: 'custom', id, seat, fx }      → banner "Lệ … ứng nghiệm"
+//          { type: 'claim', seat, ok: false }     → dấu SAI (không có id, không có nội dung đã đoán)
+//          { type: 'claim', seat, ok: true, id, pot } → dấu ĐÚNG, quỹ bay về người đoán
+```
+
+Chữ: `content/xomla.json` → `customEvents` (8), `customConds` (20), `customs[].name/hint/fire[3]`, `claim.ok[4]`, `claim.wrong[4]` (G11, đã có trên `agy/assets` `64333d3`).
+Tên lệ và id sự kiện/điều kiện: `src/core/customs.js` (`CUSTOMS`, `CUSTOM_EVENTS`, `CUSTOM_CONDS`).
+
+### 4.1 Claude (engine, ghép)
+
+| Mã | Đầu vào | Làm gì | Xong khi |
+|---|---|---|---|
+| ✅ **X6a** | — | `src/core/customs.js`, móc lệ vào `rules.js`, quỹ, sổ tay, `viewFor` giấu, SCHEMA 5, PROTOCOL 7 | `ea53966`, 11 test |
+| ✅ **X6b** | X6a | action `claim` | `ea53966` |
+| 🔨 **X6c** | X6b | Bot trình làng (cùng mức khôn cho mọi kiểu, mô hình xác suất đoán đúng theo số dòng sổ tay); bot né lệ xấu đã lộ khi mua; quét `XL_TUNE.claimPrestige / claimPot / claimFine`; chỉnh hệ quả lệ nếu một lệ làm lệch hẳn một kiểu (đo bằng ép từng lệ) | `SIM=1 node --test tests/xomla.sim.test.mjs` xanh: không kiểu > 40%, Thám tử ≥ 20%; `tools/customs-freq.mjs` mọi biến thể 4–8 |
+| ☐ **M1** | U15, A19, G11 xong, người dùng đồng ý | Merge `codex/art-pipeline`, `agy/assets` vào `dev` | test + render xanh sau merge |
+| ☐ **K5** | U16 merge | Bật juice (thẻ nghiêng, nút nảy) trong game; kiểm tắt khi `prefers-reduced-motion` | e2e cũ xanh |
+| ☐ **K4** | M1 | Ghép: nút "Trình làng" trong khay hành động (mờ khi không được, có lý do); cửa sổ 3 bước dùng `src/render/customs.js` của U15; banner khi có sự kiện `custom`; tab "Sổ tay" trong ngăn kéo; hũ quỹ trên HUD; hương ước trong ngăn kéo; dấu ĐÚNG/SAI; giả thuyết ✓/✗/? lưu `localStorage` theo mã ván; ván một máy: chuyền máy không cần (trình làng là công khai, chỉ nội dung đoán là kín → che cửa sổ khi gửi) | ảnh 1440 + 390; không lộ điều kiện ở máy khách (kiểm bằng `viewFor`) |
+| ☐ **K6** | K4 | Luật chơi: thêm mục "Lệ làng" vào cửa sổ luật (`view.js`), lấy chữ từ G12 | ảnh |
+| ☐ **T2** | K4 | E2E: Xóm lạ online 1 chủ + 2 khách, ép lệ bằng `?dev`, trình làng sai rồi đúng; khách không thấy `cond` trước khi lộ; một máy: trình làng chạy | `npm run e2e` xanh |
+| ☐ **P** | T2, deploy `/next/` | Người dùng chơi thử 2 máy (1 điện thoại), có mic | người dùng báo ổn |
+| ☐ **R10** | P | CHANGELOG, `APP_VERSION` 0.10.0, merge `main`, tag `v0.10.0` | live đúng số |
+
+### 4.2 Codex (`src/render/**`, `design/**`, `tests/render/**`; tạm được sửa `src/go.css` cho U16)
+
+**☐ U15 · Bộ dựng giao diện lệ làng + lab** (làm trước)
+- **Đầu vào:** hợp đồng 4.0; chữ G11 (`git rebase dev` sau khi Claude merge, hoặc đọc thẳng từ nhánh `agy/assets`); art A19 nếu chưa có thì dùng khối màu tạm cùng kích thước.
+- **File:** `src/render/customs.js` (mới), `design/lab/customs.html`, `design/themes/customs.css`, `tests/render/customs.test.mjs`, `design/lab/check/u15-*.png`.
+- **Làm:** các hàm thuần trả chuỗi HTML (để Claude gọi trong `main.js`, giống `objects.js`):
+  1. `customBannerHtml(ev, view, text)`: banner trên bàn: icon lệ, tên lệ, tên người dính, hệ quả (lấy từ `fx`, ví dụ "nộp 50 vào quỹ"), câu `fire` ngẫu nhiên. Không bao giờ hiện điều kiện.
+  2. `notebookHtml(view, text, marks)`: Sổ tay. Mỗi lệ một khối: tên, số lần ứng nghiệm, bảng dòng `notes` (vòng · ai · ô · xúc xắc · tiền trước → sau · ai cùng ô), lưới 20 điều kiện có nút ✓/✗/? (`marks[id][cond]`). Lệ đã lộ: khối chuyển sang kiểu hương ước, hiện điều kiện thật và chủ lệ.
+  3. `claimDialogHtml(step, view, text, pick)`: cửa sổ 3 bước: chọn lệ (chỉ lệ chưa lộ) → chọn sự kiện (8) → chọn điều kiện (20, xếp nhóm: tiền / xúc xắc / vị trí / tài sản / vòng). Bước cuối ghi rõ "Sai mất 50 vào quỹ". Nút quay lại từng bước.
+  4. `claimResultHtml(ev, view, text)`: dấu ĐÚNG (quỹ bay về người đoán, số tiền) hoặc SAI (chỉ chữ "sai", không nói đã đoán gì).
+  5. `fundHtml(amount)`: hũ quỹ trên HUD, 4 bậc ảnh theo mức (0 / < 150 / < 400 / ≥ 400), số tiền đếm lên khi đổi.
+  6. `charterHtml(view, text)`: tờ hương ước liệt kê lệ đã lộ (KHI … MÀ … THÌ …, chủ lệ).
+- Mọi chữ đưa vào HTML phải qua hàm escape. Không đọc `S` đầy đủ, chỉ đọc `view` (kết quả `viewFor`).
+- Lab: dữ liệu giả 3 trạng thái: đầu ván (quỹ 0, sổ trống), giữa ván (6 dòng sổ, quỹ 230, 1 lệ đã lộ), đang trình làng (bước 3). Cỡ 1440 và 390.
+- **Xong khi:** `tests/render/customs.test.mjs` kiểm: không có chuỗi điều kiện của lệ chưa lộ trong mọi HTML; escape đúng; 390 px không tràn ngang. 6 ảnh `u15-{1440,390}-{dau,giua,trinh}.png`. `npm test` + render xanh. BOARD `chờ duyệt`, nhắn Claude.
+
+**☐ U16 · Chuẩn bị ghép juice (U10) vào bố cục go** (sau U15, nhỏ)
+- **File:** `src/go.css` (tạm được phép), `design/themes/juice.css`.
+- **Làm:** đưa CSS thẻ nghiêng / nút nảy vào `src/go.css` dưới selector `.go [data-juice-tilt]`, `.go .btn[data-juice-bounce]`; liệt kê trong `docs/agents/codex.md` chính xác phần tử nào trong `goHtml` cần thêm thuộc tính (Claude thêm vào `view.js` ở K5); hàm JS nghiêng theo chuột để ở `src/render/juice.js` (thuần DOM, gắn/tháo được, tắt khi cảm ứng hoặc reduced motion).
+- **Xong khi:** lab `juice.html` dùng đúng file trong `src/`, render xanh, BOARD `chờ duyệt`.
+
+### 4.3 Agy (`assets/**`, `content/*.json`)
+
+**✅ G11 · Chữ lệ làng**: `64333d3` trên `agy/assets` (Claude commit hộ vì phiên hết giờ).
+
+**☐ A19 · Art lệ làng** (làm trước)
+- **File:** `assets/xomla/customs/*.png`, `assets/xomla/check/a19.png`, `assets/xomla/SOURCES.md`, `docs/agents/agy.md`.
+- **Quy cách chung:** pixel, bảng màu A1, viền 1px `--ink` `#1B263B`, nền trong suốt, mỗi file < 4 KB, không làm mờ (nearest).
+
+| File | Cỡ | Khung | Ghi chú |
+|---|---|---|---|
+| `fund-0.png` … `fund-3.png` | 32×32 | 1 | hũ sành: rỗng / vài đồng / lưng / đầy tràn |
+| `fund-coin.png` | 8×8 | 4 (strip 32×8) | đồng xu xoay, bay từ hũ về người đoán |
+| `notebook.png` | 32×32 | 1 | sổ tay bìa giấy dó, dùng cho tab ngăn kéo |
+| `charter.png` | 96×64 | 1 | tờ hương ước cuộn, có chỗ trống ở giữa cho chữ (vùng an toàn 72×40) |
+| `stamp-ok.png` | 96×40 | 4 (strip 384×40) | dấu đỏ "TRÌNH LÀNG ĐÚNG" đóng xuống: to → đập → nảy → nằm yên |
+| `stamp-wrong.png` | 64×40 | 4 (strip 256×40) | dấu xám "SAI", cùng nhịp |
+| `banner.png` | 192×32 | 1 | dải băng cho banner "Lệ … ứng nghiệm", chừa trái 32×32 cho icon |
+| `si_dien.png`, `khao_lang.png`, `toi_lua_tat_den.png`, `dat_lanh_chim_dau.png`, `bao_phuong.png`, `trau_cham.png`, `phep_vua.png`, `to_truong.png` | 32×32 | 1 | icon từng lệ: ý của tên lệ (mâm cỗ, đèn dầu, chim, cồng, trâu, ấn vua, sổ tổ…), **không** gợi điều kiện |
+
+- **Xong khi:** ảnh kiểm `a19.png` phóng ×4 đủ mọi file + strip; ghi nguồn vào `SOURCES.md`; `npm test` xanh; BOARD `chờ duyệt`; nhắn Claude.
+
+**☐ G12 · Hướng dẫn lệ làng** (sau A19, nhỏ)
+- **File:** `content/xomla.json` (khóa mới `customsHelp`).
+- **Làm:** 5 đoạn ≤ 200 ký tự cho cửa sổ luật: lệ là gì; sổ tay dùng thế nào; trình làng (1 lần/lượt, sai mất 50, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ); mẹo (giữ bí mật hay trình làng sớm); "chủ phòng biết hết". Thêm 3 câu `noClaim` khi nút bị mờ (chưa tới lượt / đã trình lượt này / không đủ 50).
+- **Xong khi:** JSON hợp lệ, test xanh, BOARD `chờ duyệt`.
+
+**Chờ người dùng (không giao):** áp màu A18 cho mù màu (để 0.11 Mọi màn hình).
+
+### 4.4 Thứ tự và phụ thuộc
+
+```
+Claude: X6c ──────────────► (chờ) M1 ─► K5 ─► K4 ─► K6 ─► T2 ─► P ─► R10
+Codex:  U15 ─────► U16 ──────┘  ▲
+Agy:    A19 ─► G12 ─────────────┘
+```
+- Codex và Agy chạy song song, độc lập. `call_agent` chỉ chạy một agent một lúc: gọi **Agy (A19) trước, Codex (U15) sau**, mỗi lần một việc, timeout 1 200 s; xong thì kiểm `git status` worktree (hay hết giờ trước khi commit).
+- M1 cần người dùng đồng ý merge.
 
 ## 5. Rủi ro
 - **Chủ phòng biết hết** lệ (XOM_LA I.9): chấp nhận khi chơi với bạn bè, ghi trong luật.

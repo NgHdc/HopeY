@@ -6,7 +6,7 @@
 export const CUSTOM_EVENTS = ['buy', 'build', 'rent', 'land', 'start', 'card', 'bail', 'fest'];
 /** Điều kiện (danh sách trình làng: nhiều hơn hẳn số điều kiện thật). */
 export const CUSTOM_CONDS = ['round100', 'round50', 'oddRound', 'evenRound', 'doubles', 'low3', 'low4', 'high10', 'high11', 'shared', 'alone', 'poorest', 'belowAvg', 'richest', 'lead2', 'initial3', 'own5', 'under500', 'over1500'];
-export const CUSTOMS_PER_GAME = 3, CLAIM_FINE = 50, CLAIM_PRESTIGE = 5, NOTES_MAX = 24;
+export const CUSTOMS_PER_GAME = 3, CLAIM_FINE = 50, CLAIM_PRESTIGE = 2, CLAIM_POT = 0.5, NOTES_MAX = 24;
 
 /**
  * 8 mẫu lệ. conds: biến thể điều kiện, mỗi ván rút một theo seed.

@@ -109,25 +109,25 @@ test('trình làng sai: nộp 50 vào quỹ, sự kiện không lộ đã đoán
   assert.equal(applyAction(r.state, 1, { type: 'claim', id: 'si_dien', ev: 'buy', cond: 'round100' }).ok, false, 'không phải lượt mình');
 });
 
-test('trình làng đúng: ẵm quỹ, +5 uy tín, lệ vào hương ước, tiền phạt về sau vào túi chủ lệ', () => {
+test('trình làng đúng: ẵm nửa quỹ, +2 uy tín, lệ vào hương ước, tiền phạt về sau vào túi chủ lệ', () => {
   const S = withCustoms(xl(6), [['si_dien', 'round100']]);
   S.xl.fund = 120;
   const before = prestige(S, 0).total;
   let r = act(S, { type: 'claim', id: 'si_dien', ev: 'buy', cond: 'round100' });
   const s = r.state;
-  assert.equal(s.xl.fund, 0);
-  assert.equal(s.players[0].money, 1620);
+  assert.equal(s.xl.fund, 60, 'nửa quỹ ở lại cho lần trình làng sau');
+  assert.equal(s.players[0].money, 1560);
   assert.deepEqual(s.xl.customs[0], { id: 'si_dien', cond: 'round100', owner: 0, known: true });
-  assert.equal(prestige(s, 0).rules, 5);
-  assert.ok(prestige(s, 0).total >= before + 5);
+  assert.equal(prestige(s, 0).rules, 2);
+  assert.ok(prestige(s, 0).total >= before + 2);
   assert.equal(applyAction(s, 0, { type: 'claim', id: 'si_dien', ev: 'buy', cond: 'round100' }).ok, false, 'lệ đã lộ không trình làng lại');
   // người khác dính lệ: 50 vào túi chủ lệ (ghế 0), quỹ không đổi
   s.turn = 1; s.phase = 'buy';
   const i = propPos(s), price = mapOf(s).tiles[i].price;
   Object.assign(s.players[1], { pos: i, money: price + 700 });
   r = act(s, { type: 'buy' }, 1);
-  assert.equal(r.state.players[0].money, 1670);
-  assert.equal(r.state.xl.fund, 0);
+  assert.equal(r.state.players[0].money, 1610);
+  assert.equal(r.state.xl.fund, 60);
 });
 
 test('trình làng: từ chối id/sự kiện/điều kiện lạ, giữa lựa chọn, hoặc khi không đủ 50', () => {
