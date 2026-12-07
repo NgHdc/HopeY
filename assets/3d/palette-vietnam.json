@@ -1,0 +1,53 @@
+{
+  "map": "vietnam",
+  "name": "Dải đất",
+  "source": "design/themes/palettes.md (bảng màu A1)",
+  "ink": "#1B263B",
+  "bg": "#FFF6DC",
+  "sky": "#CBE8F6",
+  "surface": "#FFFFFF",
+  "surface2": "#FFE8B0",
+  "accent": "#C93420",
+  "accent2": "#F5B71A",
+  "terrain": {
+    "grassLight": "#78B856",
+    "grassMid": "#5B9E44",
+    "grassDark": "#3F7A38",
+    "hill": "#4C8C42",
+    "mountain": "#5B7468",
+    "sand": "#EAD196",
+    "bank": "#C8A96E",
+    "riverBed": "#26627E",
+    "water": "#3394BA",
+    "waterFoam": "#D8F2F8",
+    "road": "#D9C39A",
+    "roadEdge": "#A88B5D",
+    "stone": "#ECE5D4",
+    "stoneDark": "#B8AE9A",
+    "lotBase": "#EFE3C2",
+    "lotBorder": "#9A7D52"
+  },
+  "districts": {
+    "1": "#945228",
+    "2": "#1D73B2",
+    "3": "#B84C10",
+    "4": "#7F38AD",
+    "5": "#C72E3E",
+    "6": "#F0B016",
+    "7": "#157B52",
+    "8": "#22509E"
+  },
+  "special": {
+    "corner": "#C93420",
+    "jail": "#504664",
+    "card": "#B05206",
+    "tax": "#B83B64",
+    "station": "#344678",
+    "util": "#177D8C"
+  },
+  "players": [
+    { "id": "non-la", "name": "Cô Hai", "color": "#C93420", "sheet": "assets/avatars/vietnam/non-la.png" },
+    { "id": "xich-lo", "name": "Bác Ba", "color": "#F0A814", "sheet": "assets/avatars/vietnam/xich-lo.png" },
+    { "id": "ao-dai", "name": "Minh Thư", "color": "#D43F84", "sheet": "assets/avatars/vietnam/ao-dai.png" }
+  ]
+}

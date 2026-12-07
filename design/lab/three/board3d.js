@@ -1,0 +1,283 @@
+// Hợp đồng sa bàn 3D theo docs/ART_3D.md mục 3.6:
+//   const board = createBoard3D(canvas, { map: 'vietnam' });
+//   board.update(view);
+//   board.tileScreen(i);
+//   board.pick(x, y);
+//   board.moveToken(seat, path, onDone);
+//   board.dispose();
+// Không đọc DOM ngoài canvas, không tự tính luật.
+
+import * as THREE from '../vendor/three/three.module.js';
+import { PALETTE_VN, createToonGradient } from './palette.js';
+import { EDGE_TILES, tilePos } from './layout.js';
+import { buildTerrain } from './terrain.js';
+import { buildRoadAndTiles } from './tiles.js';
+
+const CAMERA_ANGLES = [
+  Math.PI * 0.16,  // Hướng 0: nhìn chéo chính diện đông-nam (thấy rõ 11 ô, lô đất, sông & Cầu Rồng)
+  Math.PI * 0.66,  // Hướng 1: xoay +90° (nhìn từ đông-bắc qua Cầu Rồng ra mặt đường)
+  Math.PI * 1.16,  // Hướng 2: xoay +180° (nhìn từ tây-bắc xuống sông và cầu)
+  Math.PI * 1.66,  // Hướng 3: xoay +270° (nhìn từ tây-nam dọc dãy lô đất và sông)
+];
+
+const CAMERA_PITCH = (46 * Math.PI) / 180; // góc cố định ~45°
+const CAMERA_DIST = 18;
+const CAMERA_TARGET = new THREE.Vector3(0.0, 0.25, 1.35);
+
+export function createBoard3D(canvas, options = {}) {
+  const mapId = options.map || 'vietnam';
+  const onStats = typeof options.onStats === 'function' ? options.onStats : null;
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true,
+  });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(new THREE.Color(PALETTE_VN.sky), 1);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(PALETTE_VN.sky);
+
+  // Camera trực giao góc cố định ~45° (khớp phong cách sa bàn pixel t3ssel8r)
+  const frustumSize = 10.6;
+  const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.5, 60);
+  let camStep = 0;
+  let curAzimuth = CAMERA_ANGLES[0];
+  let targetAzimuth = CAMERA_ANGLES[0];
+  let zoomLevel = 1.0;
+
+  function applyCameraTransform() {
+    const cosP = Math.cos(CAMERA_PITCH);
+    const sinP = Math.sin(CAMERA_PITCH);
+    camera.position.set(
+      CAMERA_TARGET.x + Math.sin(curAzimuth) * cosP * CAMERA_DIST,
+      CAMERA_TARGET.y + sinP * CAMERA_DIST,
+      CAMERA_TARGET.z + Math.cos(curAzimuth) * cosP * CAMERA_DIST,
+    );
+    camera.lookAt(CAMERA_TARGET);
+    camera.zoom = zoomLevel;
+    camera.updateProjectionMatrix();
+  }
+  applyCameraTransform();
+
+  // Ánh sáng: 1 đèn hướng có bóng đổ (1024 PCF) + 1 đèn môi trường
+  const hemi = new THREE.HemisphereLight('#FFFBF0', '#6E8EA8', 1.15);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight('#FFF6E0', 1.65);
+  sun.position.set(-7.5, 13.5, 8.0);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.near = 2;
+  sun.shadow.camera.far = 36;
+  sun.shadow.camera.left = -9.5;
+  sun.shadow.camera.right = 9.5;
+  sun.shadow.camera.top = 9.5;
+  sun.shadow.camera.bottom = -9.5;
+  sun.shadow.bias = -0.0008;
+  scene.add(sun);
+
+  const gradientMap = createToonGradient();
+
+  // Mốc 1: mặt đất liên tục + đường + 11 ô
+  const terrain = buildTerrain(gradientMap);
+  scene.add(terrain);
+
+  const roadLayer = buildRoadAndTiles(gradientMap);
+  scene.add(roadLayer.group);
+
+  // Raycaster dùng cho pick(x, y)
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const projVec = new THREE.Vector3();
+
+  // Trạng thái điều khiển & hiệu năng
+  let width = 1;
+  let height = 1;
+  let disposed = false;
+  let rafId = 0;
+  let lastFrameTime = performance.now();
+  let fpsTimer = lastFrameTime;
+  let fpsCount = 0;
+  let lastStats = { fps: 0, calls: 0, triangles: 0, width: 0, height: 0, pixelated: false, shadows: true };
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width || canvas.clientWidth || 800));
+    const h = Math.max(1, Math.round(rect.height || canvas.clientHeight || 600));
+    if (w === width && h === height) return;
+    width = w;
+    height = h;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height, false);
+    const aspect = width / height;
+    const baseFrustum = width < 700 ? frustumSize * 1.12 : frustumSize;
+    camera.left = (-baseFrustum * aspect) / 2;
+    camera.right = (baseFrustum * aspect) / 2;
+    camera.top = baseFrustum / 2;
+    camera.bottom = -baseFrustum / 2;
+    camera.updateProjectionMatrix();
+  }
+
+  resize();
+
+  function shortestAngleDiff(from, to) {
+    let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  }
+
+  function animate(now) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    resize();
+
+    // Xoay camera mượt về góc mục tiêu
+    const diff = shortestAngleDiff(curAzimuth, targetAzimuth);
+    if (Math.abs(diff) > 0.001) {
+      curAzimuth += diff * Math.min(1, dt * 8.5);
+      applyCameraTransform();
+    } else if (curAzimuth !== targetAzimuth) {
+      curAzimuth = targetAzimuth;
+      applyCameraTransform();
+    }
+
+    renderer.render(scene, camera);
+
+    fpsCount++;
+    if (now - fpsTimer >= 500) {
+      const fps = Math.round((fpsCount * 1000) / (now - fpsTimer));
+      fpsCount = 0;
+      fpsTimer = now;
+      lastStats = {
+        fps,
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        width,
+        height,
+        pixelated: false,
+        shadows: renderer.shadowMap.enabled,
+      };
+      if (onStats) onStats(lastStats);
+    }
+  }
+
+  rafId = requestAnimationFrame(animate);
+
+  // Hợp đồng 3.6
+  function update(view) {
+    if (!view) return;
+    if (Array.isArray(view.owner) && Array.isArray(view.players)) {
+      for (let i = 0; i < EDGE_TILES.length; i++) {
+        const seat = view.owner[i];
+        const color = seat != null && view.players[seat] ? view.players[seat].color : null;
+        roadLayer.setTileOwner(i, color);
+      }
+    }
+  }
+
+  function tileScreen(i) {
+    if (i < 0 || i >= EDGE_TILES.length) return { x: -9999, y: -9999 };
+    const p = tilePos(i);
+    projVec.set(p.x, p.y + 0.12, p.z);
+    projVec.project(camera);
+    return {
+      x: (projVec.x * 0.5 + 0.5) * width,
+      y: (-projVec.y * 0.5 + 0.5) * height,
+    };
+  }
+
+  function pick(x, y) {
+    if (width <= 0 || height <= 0) return -1;
+    ndc.set((x / width) * 2 - 1, -(y / height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(roadLayer.pickTargets, false);
+    if (hits.length === 0) return -1;
+    const idx = hits[0].object.userData.tileIndex;
+    return Number.isInteger(idx) ? idx : -1;
+  }
+
+  function moveToken(_seat, _path, onDone) {
+    // Hoàn thiện ở Mốc 4
+    if (typeof onDone === 'function') onDone();
+  }
+
+  function setHighlight(index) {
+    roadLayer.setHighlight(index);
+  }
+
+  function rotateCamera(stepDelta = 1, instant = false) {
+    camStep = (camStep + stepDelta + 400) % 4;
+    targetAzimuth = CAMERA_ANGLES[camStep];
+    if (instant) {
+      curAzimuth = targetAzimuth;
+      applyCameraTransform();
+    }
+    return camStep;
+  }
+
+  function setCameraDirection(step, instant = false) {
+    camStep = ((step % 4) + 4) % 4;
+    targetAzimuth = CAMERA_ANGLES[camStep];
+    if (instant) {
+      curAzimuth = targetAzimuth;
+      applyCameraTransform();
+    }
+    return camStep;
+  }
+
+  function setZoom(nextZoom) {
+    zoomLevel = Math.max(0.65, Math.min(2.2, nextZoom));
+    applyCameraTransform();
+    return zoomLevel;
+  }
+
+  function setShadows(enabled) {
+    renderer.shadowMap.enabled = Boolean(enabled);
+    sun.castShadow = Boolean(enabled);
+    scene.traverse(obj => {
+      if (obj.isMesh && obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) m.needsUpdate = true;
+      }
+    });
+  }
+
+  function dispose() {
+    disposed = true;
+    cancelAnimationFrame(rafId);
+    roadLayer.dispose();
+    gradientMap.dispose();
+    scene.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) m.dispose();
+      }
+    });
+    renderer.dispose();
+  }
+
+  return {
+    map: mapId,
+    tiles: EDGE_TILES,
+    update,
+    tileScreen,
+    pick,
+    moveToken,
+    dispose,
+    setHighlight,
+    rotateCamera,
+    setCameraDirection,
+    setZoom,
+    setShadows,
+    getStats: () => lastStats,
+  };
+}
