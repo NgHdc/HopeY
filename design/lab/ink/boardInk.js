@@ -12,6 +12,8 @@ import {
   buildInkRiverAndRoadBridge,
   buildInkLotPads,
 } from './terrainInk.js';
+import { buildInkSky } from './sky.js';
+import { buildInkTrees } from './trees.js';
 
 const CAMERA_ANGLES = [
   Math.PI * 0.14,  // 1/4: đông-nam (chính diện sa bàn)
@@ -99,13 +101,20 @@ export function createBoard3D(canvas, options = {}) {
   const lotPads = buildInkLotPads();
   scene.add(lotPads.group);
 
+  // Mốc 2: trời mảng màu mây mép cọ và cây chùm
+  const skyLayer = buildInkSky();
+  scene.add(skyLayer.mesh);
+
+  const treesLayer = buildInkTrees();
+  scene.add(treesLayer.group);
+
   // Hậu kỳ nét mực ở độ phân giải thật
   const inkPipeline = createInkPipeline(renderer);
   let inkEnabled = options.ink !== false;
   let quality = options.quality === 'low' ? 'low' : 'high';
   inkPipeline.setInkEnabled(inkEnabled);
 
-  const skipNormalMeshes = [];
+  const skipNormalMeshes = [skyLayer.mesh];
   const allPickTargets = [...roadLayer.pickTargets, ...lotPads.pickTargets];
 
   const raycaster = new THREE.Raycaster();
@@ -192,6 +201,7 @@ export function createBoard3D(canvas, options = {}) {
     }
     if (camDirty) applyCameraTransform();
 
+    skyLayer.tick(dt, curAzimuth);
     riverLayer.tick(dt);
     renderFrame();
 
@@ -349,6 +359,8 @@ export function createBoard3D(canvas, options = {}) {
     roadLayer.dispose();
     riverLayer.dispose();
     lotPads.dispose();
+    skyLayer.dispose();
+    treesLayer.dispose();
     inkPipeline.dispose();
     scene.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
