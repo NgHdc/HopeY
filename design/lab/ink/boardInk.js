@@ -366,6 +366,10 @@ export function createBoard3D(canvas, options = {}) {
     inkPipeline.setInkEnabled(inkEnabled);
   }
 
+  function setThickness(px) {
+    inkPipeline.setThickness(px);
+  }
+
   function setWobble(amount) {
     inkPipeline.setWobble(amount);
   }
@@ -419,6 +423,7 @@ export function createBoard3D(canvas, options = {}) {
     setCameraDirection,
     setZoom,
     setInkEnabled,
+    setThickness,
     setWobble,
     setShadows,
     ready: Promise.all([charsLayer.ready]),

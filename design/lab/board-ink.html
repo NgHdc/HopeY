@@ -101,6 +101,29 @@
       user-select: none;
     }
     label.toggle input { accent-color: var(--accent); margin: 0; }
+    label.slider {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font: 700 12px/1.1 inherit;
+      padding: 4px 8px;
+      background: #FAF3E3;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      user-select: none;
+    }
+    label.slider input[type="range"] {
+      width: 68px;
+      accent-color: var(--accent);
+      margin: 0;
+      cursor: pointer;
+    }
+    label.slider .val {
+      min-width: 28px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+    }
 
     .stats-pill {
       margin-left: auto;
@@ -175,7 +198,8 @@
       .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; }
       .panel { padding: 5px 6px; gap: 4px; border-width: 2px; box-shadow: 2px 3px 0 var(--ink); }
       .title-badge { font-size: 12px; }
-      button.btn, label.toggle { font-size: 11px; padding: 5px 7px; }
+      button.btn, label.toggle, label.slider { font-size: 11px; padding: 5px 7px; }
+      label.slider input[type="range"] { width: 46px; }
       .stats-pill { font-size: 10px; padding: 4px 7px; margin-left: 0; }
       .hud-bottom { display: none; }
     }
@@ -195,6 +219,8 @@
       <button id="btn-cam" class="btn" type="button">Xoay (1/4)</button>
       <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
       <label class="toggle"><input id="chk-shadow" type="checkbox" checked> Bóng đổ</label>
+      <label class="slider" title="Bề dày nét viền ngoài (px)">Dày <input id="rng-thick" type="range" min="0.8" max="3.2" step="0.1" value="2.0"><span class="val" id="val-thick">2.0</span></label>
+      <label class="slider" title="Độ run nét vẽ tay (px)">Run <input id="rng-wobble" type="range" min="0" max="2.0" step="0.1" value="1.0"><span class="val" id="val-wobble">1.0</span></label>
     </div>
     <div id="stats" class="stats-pill">FPS — · Calls —</div>
   </header>
@@ -228,6 +254,10 @@
     const btnCam = document.getElementById('btn-cam');
     const chkInk = document.getElementById('chk-ink');
     const chkShadow = document.getElementById('chk-shadow');
+    const rngThick = document.getElementById('rng-thick');
+    const valThick = document.getElementById('val-thick');
+    const rngWobble = document.getElementById('rng-wobble');
+    const valWobble = document.getElementById('val-wobble');
 
     const viewState = {
       owner: Array(11).fill(null),
@@ -339,6 +369,29 @@
 
     chkInk.addEventListener('change', () => board.setInkEnabled(chkInk.checked));
     chkShadow.addEventListener('change', () => board.setShadows(chkShadow.checked));
+    rngThick.addEventListener('input', () => {
+      const v = Number(rngThick.value);
+      valThick.textContent = v.toFixed(1);
+      board.setThickness(v);
+    });
+    rngWobble.addEventListener('input', () => {
+      const v = Number(rngWobble.value);
+      valWobble.textContent = v.toFixed(1);
+      board.setWobble(v);
+    });
+    const thickParam = Number(params.get('thick'));
+    if (Number.isFinite(thickParam) && thickParam > 0) {
+      rngThick.value = String(thickParam);
+      valThick.textContent = thickParam.toFixed(1);
+      board.setThickness(thickParam);
+    }
+    const wobbleParam = params.get('wobble');
+    if (wobbleParam !== null && Number.isFinite(Number(wobbleParam))) {
+      const wv = Number(wobbleParam);
+      rngWobble.value = String(wv);
+      valWobble.textContent = wv.toFixed(1);
+      board.setWobble(wv);
+    }
 
     // Tham số URL phục vụ chụp ảnh kiểm (cam, zoom, houses, pos0, focus, hover, quality)
     const camParam = Number(params.get('cam'));

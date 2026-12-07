@@ -55,9 +55,10 @@ export function createInkPipeline(renderer) {
       uInkColor: { value: new THREE.Color(PALETTE_INK.ink) },
       uInkEnabled: { value: 1.0 },
       uUseNormal: { value: 1.0 },
-      uThickness: { value: 1.25 },
-      uWobble: { value: 0.58 },
-      uCreaseStrength: { value: 0.56 },
+      uThickness: { value: 2.0 },
+      uWobble: { value: 1.0 },
+      uCreaseStrength: { value: 0.52 },
+      uPixelRatio: { value: 1.0 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -79,6 +80,7 @@ export function createInkPipeline(renderer) {
       uniform float uThickness;
       uniform float uWobble;
       uniform float uCreaseStrength;
+      uniform float uPixelRatio;
       varying vec2 vUv;
 
       // Nhiễu mượt 2D nhẹ cho nét run vẽ tay
@@ -117,21 +119,24 @@ export function createInkPipeline(renderer) {
         }
 
         vec2 texel = 1.0 / uResolution;
+        float pr = max(0.75, uPixelRatio);
 
-        // Tọa độ rung nhẹ bằng nhiễu 2 tần số (giống nét bút mực kéo tay trên giấy)
-        vec2 pxCoord = vUv * uResolution;
-        float n1 = valueNoise(pxCoord * 0.085) - 0.5;
-        float n2 = valueNoise(pxCoord * 0.19 + vec2(13.7, 7.3)) - 0.5;
-        vec2 wobbleOff = vec2(n1 * 1.15 + n2 * 0.55, (valueNoise(pxCoord * 0.085 + 31.4) - 0.5) * 1.15 + n2 * 0.55) * uWobble * texel;
-        vec2 sUv = clamp(vUv + wobbleOff, texel, 1.0 - texel);
+        // Nét run bằng nhiễu tĩnh theo tọa độ màn hình (CSS px), biên độ ~1 px, không nhấp nháy
+        vec2 cssPx = (vUv * uResolution) / pr;
+        float n1 = valueNoise(cssPx * 0.065) - 0.5;
+        float n2 = valueNoise(cssPx * 0.16 + vec2(13.7, 7.3)) - 0.5;
+        float n3 = valueNoise(cssPx * 0.065 + vec2(31.4, 19.2)) - 0.5;
+        vec2 wobblePx = vec2(n1 * 1.45 + n2 * 0.55, n3 * 1.45 - n2 * 0.55) * uWobble;
+        vec2 sUv = clamp(vUv + wobblePx * pr * texel, texel, 1.0 - texel);
 
         float rawDC = texture2D(tDepth, sUv).r;
         float zC = linearDepth(sUv);
 
-        // Vật ở xa có nét mảnh hơn một chút (camera trực giao nhìn chéo nên zC tăng theo chiều sâu)
-        float distFactor = clamp(1.18 - (zC - 12.0) * 0.022, 0.65, 1.15);
-        vec2 stepSil = texel * uThickness * distFactor;
-        vec2 stepCrease = texel * (uThickness * 0.72) * distFactor;
+        // Vật ở xa nét mảnh hơn (zC nhỏ ở tiền cảnh ~13, xa ~26)
+        float distFactor = clamp(1.18 - (zC - 13.0) * 0.032, 0.52, 1.12);
+        // Viền ngoài dày ~2 px (uThickness mặc định 2.0 -> bán kính lấy mẫu ~1.0 px mỗi bên), nếp trong ~1 px
+        vec2 stepSil = texel * (uThickness * 0.52) * pr * distFactor;
+        vec2 stepCrease = texel * max(0.55, uThickness * 0.28) * pr * distFactor;
 
         // Sobel 3x3 trên độ sâu cho viền ngoài (silhouette)
         float dTL = linearDepth(sUv + vec2(-stepSil.x,  stepSil.y));
@@ -160,10 +165,10 @@ export function createInkPipeline(renderer) {
           return;
         }
 
-        // Bóng nét viền ngoài rõ nét
-        float depthEdge = smoothstep(0.68, 1.45, depthGrad);
+        // Bóng nét viền ngoài rõ nét (~2 px), sắc gọn không nhòe
+        float depthEdge = smoothstep(0.58, 1.28, depthGrad);
 
-        // Sobel trên pháp tuyến cho nếp gấp chính (mái nhà, góc tường, thân cầu, nếp áo nhân vật)
+        // Sobel trên pháp tuyến cho nếp gấp bên trong (~1 px, mảnh hơn viền ngoài)
         float normalEdge = 0.0;
         if (uUseNormal > 0.5 && rawDC < 0.9985) {
           vec3 nTL = decodeNormal(sUv + vec2(-stepCrease.x,  stepCrease.y));
@@ -178,15 +183,15 @@ export function createInkPipeline(renderer) {
           vec3 gxN = -nTL - 2.0 * nL - nBL + nTR + 2.0 * nR + nBR;
           vec3 gyN = -nTL - 2.0 * nT - nTR + nBL + 2.0 * nB + nBR;
           float normGrad = sqrt(dot(gxN, gxN) + dot(gyN, gyN));
-          normalEdge = smoothstep(1.35, 2.35, normGrad);
+          normalEdge = smoothstep(1.45, 2.40, normGrad);
         }
 
-        // Biến thiên độ đậm nét nhẹ theo nhiễu giống lực tì ngòi bút
-        float penPressure = 0.86 + 0.14 * valueNoise(pxCoord * 0.045 + vec2(5.1, 9.2));
+        // Biến thiên lực tì ngòi bút theo không gian màn hình (tĩnh, không nhấp nháy)
+        float penPressure = 0.85 + 0.15 * valueNoise(cssPx * 0.042 + vec2(5.1, 9.2));
 
-        float silAlpha = depthEdge * 0.90 * penPressure;
-        float creaseAlpha = normalEdge * uCreaseStrength * penPressure * (1.0 - depthEdge * 0.7);
-        float inkAlpha = clamp(max(silAlpha, creaseAlpha), 0.0, 0.94);
+        float silAlpha = depthEdge * 0.94 * penPressure;
+        float creaseAlpha = normalEdge * uCreaseStrength * penPressure * (1.0 - depthEdge * 0.75) * clamp(distFactor, 0.55, 1.0);
+        float inkAlpha = clamp(max(silAlpha, creaseAlpha), 0.0, 0.95);
 
         vec3 col = mix(base.rgb, uInkColor, inkAlpha);
         gl_FragColor = vec4(col, 1.0);
@@ -209,6 +214,8 @@ export function createInkPipeline(renderer) {
   }
 
   function resize(screenW, screenH) {
+    const scale = quality === 'low' ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5);
+    postMat.uniforms.uPixelRatio.value = scale;
     const { w, h } = computeTargetSize(screenW, screenH);
     if (w === rtW && h === rtH) return { rtW, rtH };
 
@@ -238,8 +245,12 @@ export function createInkPipeline(renderer) {
     postMat.uniforms.uInkEnabled.value = enabled ? 1.0 : 0.0;
   }
 
+  function setThickness(px) {
+    postMat.uniforms.uThickness.value = Math.max(0.5, Math.min(3.5, Number(px) || 0));
+  }
+
   function setWobble(amount) {
-    postMat.uniforms.uWobble.value = Math.max(0, Math.min(1.5, Number(amount) || 0));
+    postMat.uniforms.uWobble.value = Math.max(0, Math.min(2.5, Number(amount) || 0));
   }
 
   function render(scene, camera, skipNormalMeshes = []) {
@@ -289,6 +300,7 @@ export function createInkPipeline(renderer) {
     render,
     setQuality,
     setInkEnabled,
+    setThickness,
     setWobble,
     dispose,
     getInfo: () => ({ rtW, rtH, quality }),
