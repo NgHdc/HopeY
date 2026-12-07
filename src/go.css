@@ -258,3 +258,13 @@ body[data-layout="go"] .pieces-layer .pc.turn::after {
   .game.go .go-custom { top: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { .game.go .go-custom { animation: none; } }
+
+/* Con dấu trình làng: dải A19 4 khung (ĐÚNG 96×40, SAI 64×40) chạy một lần rồi nằm yên ở khung cuối, phóng ×2 */
+.game.go .custom-stamp { background: #f8eed5 none; border: 3px solid var(--ink, #1b263b); padding: 8px 14px 10px; box-shadow: 5px 5px 0 #1b263b40; }
+.game.go .custom-stamp > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.game.go .custom-stamp::before { content: ""; display: block; image-rendering: pixelated; background-repeat: no-repeat; animation: stamp-frames .36s steps(3, end) forwards; }
+.game.go .custom-stamp.ok::before { width: 192px; height: 80px; background-image: url('../assets/xomla/customs/stamp-ok.png'); background-size: 768px 80px; --stamp-end: -576px; }
+.game.go .custom-stamp.wrong { font-size: 0; }
+.game.go .custom-stamp.wrong::before { width: 128px; height: 80px; background-image: url('../assets/xomla/customs/stamp-wrong.png'); background-size: 512px 80px; --stamp-end: -384px; }
+@keyframes stamp-frames { from { background-position: 0 0; } to { background-position: var(--stamp-end) 0; } }
+@media (prefers-reduced-motion: reduce) { .game.go .custom-stamp::before { animation: none; background-position: var(--stamp-end) 0; } }

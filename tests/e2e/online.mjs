@@ -275,6 +275,9 @@ try {
   await H.ev('__phogiay.startOnlineGame()');
   check(await until(() => G1.ev(`__phogiay.app.screen === 'game' && !!__phogiay.app.truth.xl`) && G2.ev(`__phogiay.app.screen === 'game' && !!__phogiay.app.truth.xl`)), 'Xóm lạ online: hai khách nhận bàn Xóm lạ');
   check(await G1.ev(`(() => { const S = __phogiay.app.truth; return S.layout.every((o, i) => S.xl.seen[i] || o < 0); })()`), 'Xóm lạ online: khách không biết thứ tự ô dưới sương');
+  // T2 (0.10): khách chỉ nhận tên lệ, không nhận điều kiện lệ chưa lộ
+  check(await G1.ev(`(() => { const c = __phogiay.app.truth.xl.customs; return c.length === 3 && c.every(x => x.known || !('cond' in x)); })()`), 'Lệ làng online: khách không nhận điều kiện lệ chưa lộ');
+  check(await H.ev(`__phogiay.app.truth.xl.customs.every(x => !!x.cond)`), 'Lệ làng online: chủ phòng giữ điều kiện thật');
   await H.ev(`__phogiay.app.truth.opts.dev = true; true`); // chỉ để test: cho chủ phòng dùng lệnh 'goto'
   await H.ev(toFest('market'));
   check(await until(() => G1.ev(`__phogiay.app.truth.phase === 'secret'`) && G2.ev(`__phogiay.app.truth.phase === 'secret'`)), 'Xóm lạ online: cả bàn vào hội làng');
@@ -289,6 +292,34 @@ try {
   const fr = 'JSON.stringify(__phogiay.app.truth.fest.result)';
   const r0 = await H.ev(fr), r1 = await G1.ev(fr), r2 = await G2.ev(fr);
   check(r0 === r1 && r1 === r2 && /"winners":\[1\]/.test(r0), `Xóm lạ online: ba máy cùng kết quả, Minh (30) gần 2/3 trung bình nhất ${r0}`);
+
+  // ---------- T2: lệ làng trên một máy, bấm như người thật ----------
+  for (const [w, h, tag] of [[1440, 900, '1440'], [390, 844, '390']]) {
+    const C = await openPage(BASE + '?local=3&dev&xomla', w, h);
+    await until(() => C.ev(`__phogiay.app.screen === 'game'`), 8000);
+    // ép lệ biết trước để kiểm đúng/sai; cho quỹ có tiền
+    await C.ev(`(() => { const S = __phogiay.app.truth; S.xl.customs = [{ id: 'si_dien', cond: 'under500', owner: null, known: false }, { id: 'phep_vua', cond: 'richest', owner: null, known: false }]; S.xl.notes = { si_dien: [], phep_vua: [] }; S.xl.fund = 200; __phogiay.app.S = S; return true; })()`);
+    await C.ev(`(() => { __phogiay.act({ type: 'end' }); return true; })()`).catch(() => {});
+    const click = sel => C.ev(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b || b.disabled) return false; b.click(); return true; })()`);
+    check(await until(() => click('[data-act="claim-open"]'), 5000), `Lệ làng ${tag}: bấm Trình làng mở cửa sổ`);
+    check(await until(() => C.ev(`!!document.querySelector('.go-claim .custom-dialog')`), 3000), `Lệ làng ${tag}: cửa sổ 3 bước hiện`);
+    await click('[data-claim-id="si_dien"]'); await click('[data-claim-ev="buy"]'); await click('[data-claim-cond="round100"]');
+    await C.shot(`customs-claim-${tag}.png`);
+    await click('[data-claim-submit]');
+    check(await until(() => C.ev(`__phogiay.app.truth.xl.fund === 280 && __phogiay.app.truth.xl.claimed`), 5000), `Lệ làng ${tag}: đoán sai, quỹ lên 280`);
+    check(await until(() => C.ev(`!!document.querySelector('.custom-stamp.wrong')`), 3000), `Lệ làng ${tag}: hiện dấu SAI`);
+    check(await C.ev(`document.querySelector('[data-act="claim-open"]')?.disabled !== false`), `Lệ làng ${tag}: lượt này không trình làng lần nữa`);
+    await C.shot(`customs-wrong-${tag}.png`);
+    // sang lượt sau, trình làng đúng
+    await C.ev(`(() => { const S = __phogiay.app.truth; if (S.phase !== 'end') { S.phase = 'end'; } __phogiay.act({ type: 'end' }); return true; })()`);
+    await until(() => click('[data-act="claim-open"]'), 5000);
+    await click('[data-claim-id="si_dien"]'); await click('[data-claim-ev="buy"]'); await click('[data-claim-cond="under500"]'); await click('[data-claim-submit]');
+    check(await until(() => C.ev(`__phogiay.app.truth.xl.customs[0].known && __phogiay.app.truth.xl.fund === 140`), 5000), `Lệ làng ${tag}: đoán đúng, ẵm nửa quỹ, lệ vào hương ước`);
+    await sleep(400); await C.shot(`customs-ok-${tag}.png`);
+    await C.ev(`(() => { __phogiay.app.drawer = true; __phogiay.app.tab = 'notes'; return true; })()`); await click('[data-act="tab"][data-arg="notes"]');
+    await sleep(300); await C.shot(`customs-notes-${tag}.png`);
+    check(await C.ev(`document.documentElement.scrollWidth <= innerWidth + 1`), `Lệ làng ${tag}: không tràn ngang`);
+  }
 } catch (e) {
   if (e.message !== 'bỏ qua phần online') { console.log('✗ lỗi:', e.message); failed++; }
 }

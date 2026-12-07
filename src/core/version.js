@@ -1,5 +1,5 @@
 // Số phiên bản. Quy tắc tăng số: docs/RELEASE.md mục 1.
-export const APP_VERSION = '0.9.0';
+export const APP_VERSION = '0.10.0';
 // Tăng khi đổi định dạng tin nhắn giữa các máy → khác số thì không vào chung phòng.
 export const PROTOCOL_VERSION = 7; // 0.10: lệ làng (action claim, S.xl.customs chỉ gửi tên)
 // Tăng khi đổi cấu trúc trạng thái ván đã lưu → viết thêm bước trong migrate().
