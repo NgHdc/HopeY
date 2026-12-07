@@ -52,7 +52,7 @@ export function buildInkTerrain() {
   const cSand = new THREE.Color(PALETTE_INK.terrain.sand);
   const cBank = new THREE.Color(PALETTE_INK.terrain.bank);
   const cBed = new THREE.Color(PALETTE_INK.terrain.riverBed);
-  const cRoadMargin = new THREE.Color('#A2C289');
+  const cRoadMargin = new THREE.Color('#9AAEA0');
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
