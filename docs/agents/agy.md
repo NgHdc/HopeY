@@ -1,5 +1,12 @@
 # Nhật ký agent Agy
 
+## 2026-12-07 · G12 (Hướng dẫn lệ làng + `noClaim` + `teaser` 8 lệ trong `content/xomla.json` — chờ Claude duyệt)
+- Đã `git fetch && git rebase dev` (lên `64f49a0`, giữ nguyên `image.png` chưa commit) và cập nhật `content/xomla.json`:
+  - Thêm `customsHelp` (5 đoạn, `177–188 ≤ 200` ký tự): lệ là gì (3 lệ, 19 điều kiện), sổ tay (`✓/✗/?`), trình làng (1 lần/lượt, sai nộp `{fine}` vào quỹ, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ), mẹo giữ bí mật vs trình sớm, và ghi chú "chủ phòng biết hết" (I.9).
+  - Thêm `noClaim` (3 khóa `turn`, `claimed`, `money` dùng `{fine}` khi thiếu tiền phạt) và đổi số `50` cứng trong `claim.wrong` sang `{fine}` để khớp mức phạt mới `80` (`XL_TUNE.claimFine`).
+  - Giữ nguyên `hint` của 8 lệ (dùng sau khi lệ đã trình làng) và thêm `teaser` cho từng lệ (`64–72 ≤ 80` ký tự), chỉ gợi không khí tên lệ, không nhắc sự kiện hay điều kiện.
+- Kiểm thử xanh: JSON hợp lệ, `npm test` 124/124, `node --test tests/render/*.test.mjs` 15/15. Việc tiếp theo: chờ **Claude duyệt** và merge A19 + G12. Đang vướng: không.
+
 ## 2026-12-07 · A19 (Art lệ làng cho bản 0.10.0 — 18 PNG trong `assets/xomla/customs/`, chờ Claude duyệt)
 - Đã `git fetch && git rebase dev` (`ba3bf55`) và giữ nguyên `image.png` chưa commit theo yêu cầu.
 - Đã vẽ trọn bộ **18 file PNG pixel** trong `assets/xomla/customs/` (bảng màu A1, viền ngoài 1px `--ink` `#1B263B`, hướng sáng trên–trái, nền trong suốt, không khử răng cưa, mọi file `283 B – 1,85 KB < 4 KB`), commit ngay sau từng nhóm:
