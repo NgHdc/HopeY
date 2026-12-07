@@ -27,7 +27,7 @@ Kỹ thuật cho Phố Giấy:
 4. **Mô hình:**
    - Low-poly gọn (nhà ống, mái ngói, cột điện, cây chùm). Style chủ yếu đến từ shader, bảng màu và nét, nên mô hình CC0 (Kenney, KayKit, Quaternius) dùng được sau khi tô lại.
    - Địa danh làm riêng theo đường làm nhân vật trước đây (ảnh → mesh → chỉnh).
-   - Voxel A20 chỉ để tham khảo, không dùng tiếp.
+   - Voxel lập phương A20 không dùng tiếp. **Mô hình sprite stack cũ (38 mẫu) được dùng lại làm cảnh vật** dưới dạng giấy cắt lớp: mỗi lát thành tấm đùn có viền trơn, màu ánh xạ về bảng màu dịu, tô cùng shader và nét mực (người dùng yêu cầu 2026-12-07, việc S3).
 5. **Bảng màu theo map:**
    - Dải đất: trời ngọc lam nhạt, ruộng xanh, ngói đỏ gạch, đất son; nhấn vàng.
    - Phố Giấy: giấy ngà, mực xanh đen, đỏ son; như một mô hình giấy.
