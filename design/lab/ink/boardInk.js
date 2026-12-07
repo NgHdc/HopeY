@@ -17,6 +17,7 @@ import { buildInkTrees } from './trees.js';
 import { buildInkCharacters } from './characters.js';
 import { buildInkHousesLayer } from './houses.js';
 import { buildInkDragonBridge } from './dragonBridge.js';
+import { buildInkStreetProps } from './props.js';
 
 const CAMERA_ANGLES = [
   Math.PI * 0.14,  // 1/4: đông-nam (chính diện sa bàn)
@@ -121,6 +122,10 @@ export function createBoard3D(canvas, options = {}) {
 
   const dragonBridge = buildInkDragonBridge();
   scene.add(dragonBridge.group);
+
+  // Mục 6 (S2): vật đời thường dọc đường (cột điện + dây, quán nước, xe máy) & bụi cỏ mép lô
+  const propsLayer = buildInkStreetProps();
+  scene.add(propsLayer.group);
 
   // Hậu kỳ nét mực ở độ phân giải thật
   const inkPipeline = createInkPipeline(renderer);
@@ -396,6 +401,7 @@ export function createBoard3D(canvas, options = {}) {
     charsLayer.dispose();
     housesLayer.dispose();
     dragonBridge.dispose();
+    propsLayer.dispose();
     inkPipeline.dispose();
     scene.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
