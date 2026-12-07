@@ -1,6 +1,6 @@
 // X4: giả lập cân bằng Xóm lạ với 4 kiểu bot. Mặc định 60 ván (chỉ kiểm không kẹt).
-// Cổng phát hành 0.9.0 (docs/NEXT_RELEASE.md mục 2): SIM=1 npm test → 1 000 ván, kiểm
-//   - không kiểu bot nào thắng quá 40% số ván nó chơi;
+// Cổng phát hành (docs/NEXT_RELEASE.md mục 2): SIM=1 npm test → 1 000 ván, kiểm
+//   - không kiểu bot nào thắng quá 40% số ván nó chơi; Thám tử (đường thắng bằng lệ làng) ≥ 20%;
 //   - trung bình mỗi ván mở ≥ 60% số ô.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ const STYLES = Object.keys(BOT_STYLES);
 // ước lượng thời gian ván thật: mỗi lượt ~20 s, mỗi hội làng ~30 s
 const TURN_S = 20, FEST_S = 30;
 
-test(`Xóm lạ · ${GAMES} ván 4 kiểu bot: ${FULL ? 'cổng cân bằng 0.9.0' : 'không kẹt'}`, () => {
+test(`Xóm lạ · ${GAMES} ván 4 kiểu bot: ${FULL ? 'cổng cân bằng' : 'không kẹt'}`, () => {
   const wins = Object.fromEntries(STYLES.map(s => [s, 0])), played = { ...wins };
   let turns = 0, fests = 0, opened = 0, minutes = 0, maxMin = 0;
   for (let g = 0; g < GAMES; g++) {
@@ -34,5 +34,6 @@ test(`Xóm lạ · ${GAMES} ván 4 kiểu bot: ${FULL ? 'cổng cân bằng 0.9.
   for (const s of STYLES) console.log(`  ${BOT_STYLES[s].padEnd(14)} thắng ${wins[s]}/${played[s]} = ${(rate(s) * 100).toFixed(1)}%`);
   if (!FULL) return;
   for (const s of STYLES) assert.ok(rate(s) <= 0.4, `${BOT_STYLES[s]} thắng quá 40% (${(rate(s) * 100).toFixed(1)}%)`);
+  assert.ok(rate('detective') >= 0.2, `Thám tử phải có đường thắng (được ${(rate('detective') * 100).toFixed(1)}%)`);
   assert.ok(opened / GAMES >= 24, `mỗi ván phải mở ≥ 60% số ô (được ${(opened / GAMES / 40 * 100).toFixed(0)}%)`);
 });

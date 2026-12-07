@@ -21,9 +21,10 @@
 | 0.7.0 | Phòng bền | Kết nối ổn định, chat + mic, mỗi máy chỉ thấy phần của mình, khán giả | ✅ phát hành 2026-12-01 (TURN chờ khóa, chuyển chủ phòng hoãn) |
 | 0.8.0 | Bàn cờ 3D | Bàn cờ toàn màn nghiêng 3D, khối 3D pixel, HUD nổi, hiệu ứng sprite | ✅ phát hành 2026-12-02 |
 | 0.9.0 | Xóm lạ | Chế độ mới: bàn cờ ẩn (sương mù), trò chơi hội làng, lệ làng, thắng bằng uy tín sau 12 vòng (lệ làng để 0.9.x) | ✅ phát hành 2026-12-04 |
-| 0.10.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
-| 0.11.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
-| 0.12.0 | Beta | Cân bằng, chơi thử với người thật, sửa lỗi | |
+| 0.10.0 | Lệ làng | Xóm lạ bước 2: 3 lệ ẩn, quỹ đình, trình làng, sổ tay (`docs/NEXT_RELEASE.md`) | 🔨 đang làm |
+| 0.11.0 | Mọi màn hình | Điện thoại, máy tính bảng, bàn phím, trợ năng | |
+| 0.12.0 | Có hồn | Chuyển động, âm thanh, cảm giác khi chơi | |
+| 0.13.0 | Beta | Cân bằng, chơi thử với người thật, sửa lỗi | |
 | 1.0.0 | Phát hành | Trang giới thiệu, hướng dẫn, bản in giấy (print & play) | |
 
 Thứ tự này có chủ đích: **làm nền móng (0.3) trước khi thiết kế lại (0.4)**. Có test, có bản lưu từng phiên bản và có rollback thì việc đập đi làm lại UI mới an toàn.
@@ -208,20 +209,26 @@ Chế độ mới bên cạnh cờ tỷ phú cổ điển. **Phần luật làm 
 
 ---
 
-## 0.10.0 — Mọi màn hình
+## 0.10.0 — Lệ làng
+
+Kế hoạch chi tiết: `docs/NEXT_RELEASE.md`. Thiết kế: `docs/XOM_LA.md` phần C.
+
+---
+
+## 0.11.0 — Mọi màn hình
 
 - [ ] Bố cục điện thoại dọc: bàn cờ phóng to / thu nhỏ, khay hành động dưới cùng.
 - [ ] Cử chỉ chạm: chụm để phóng to, chạm giữ để xem thẻ đất.
 - [ ] Bàn phím: chơi trọn ván không cần chuột; thứ tự Tab hợp lý.
 - [ ] Trình đọc màn hình: thông báo lượt, xúc xắc, tiền (aria-live).
-- [ ] Kiểm tra mù màu (deuteranopia / protanopia / tritanopia) cho 8 quận.
+- [ ] Kiểm tra mù màu (deuteranopia / protanopia / tritanopia) cho 8 quận. Đã đo (A18, `assets/check/a18-*.png`), chờ chốt màu.
 - [ ] (tùy chọn) Tiếng Anh.
 
 **Xong khi:** chơi trọn ván trên iPhone SE và Android tầm trung; chấm Lighthouse Accessibility ≥ 95.
 
 ---
 
-## 0.11.0 — Có hồn
+## 0.12.0 — Có hồn
 
 - [ ] Xúc xắc lăn (lật mặt 2D, ≤ 600 ms), quân cờ nhảy từng ô.
 - [ ] Hiệu ứng tiền bay giữa người chơi khi trả tiền thuê.
@@ -233,7 +240,7 @@ Chế độ mới bên cạnh cờ tỷ phú cổ điển. **Phần luật làm 
 
 ---
 
-## 0.12.0 — Beta
+## 0.13.0 — Beta
 
 - [ ] Cân bằng giá và tiền thuê bằng giả lập 10 000 ván bot (độ dài ván, tỉ lệ thắng theo thứ tự đi).
 - [ ] 5 buổi chơi thử với người thật, ghi lại vấn đề.

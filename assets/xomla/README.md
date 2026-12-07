@@ -1,4 +1,4 @@
-# Art pixel chế độ "Xóm lạ" (`assets/xomla/`) — A9, A12 & A13
+# Art pixel chế độ "Xóm lạ" (`assets/xomla/`) — A9, A12, A13 & A19
 
 Toàn bộ ảnh vẽ ở kích thước gốc, không khử răng cưa, nền trong suốt, dùng bảng màu `design/themes/palettes.md` (A1) và viền ngoài 1px màu `--ink` (`#1F1A2E` cho Dải đất, `#1B263B` cho Phố Giấy). Khi hiển thị dùng `image-rendering: pixelated` và phóng nguyên bội. Mọi file PNG đều `< 8 KB`.
 
@@ -73,10 +73,26 @@ Khớp 1:1 với `market.items` trong `content/xomla.json` (`assets/xomla/market
 | 4 danh hiệu cuối ván | `titles/landlord.png`, `titles/detective.png`, `titles/gambler.png`, `titles/trapper.png` | `32×32` | Khớp `id` trong `titles` của `content/xomla.json` (Địa chủ, Thám tử, Liều ăn nhiều, Kẻ gài bẫy) |
 | Banner vòng cuối | `banner-final.png` | `192×32` | Dải băng rôn sơn son thếp vàng **"VÒNG 12 — VÒNG CUỐI"** (rộng `192px ≤ 200px` ở `×1`) |
 
-## 7. Ảnh kiểm tra (phóng ×4 nearest-neighbor)
+## 7. Art lệ làng (`assets/xomla/customs/`) — A19
+
+Toàn bộ 18 PNG đều `< 2 KB` (`< 4 KB`), bảng màu A1, viền 1px `#1B263B`, nền trong suốt, không khử răng cưa:
+
+| Nhóm | File | Kích thước | Số khung / Ghi chú |
+|---|---|---|---|
+| Hũ quỹ đình 4 bậc | `fund-0.png` … `fund-3.png` | `32×32` | 1 khung (`0` rỗng / `<150` vài đồng / `<400` lưng / `≥400` đầy tràn), chung dáng hũ cố định |
+| Đồng xu bay | `fund-coin.png` | `32×8` | **4 khung `8×8`** (`steps(4)`, 10–12 fps) bay từ hũ về người đoán |
+| Sổ tay | `notebook.png` | `32×32` | 1 khung — bìa giấy dó khâu chỉ đỏ + bút lông, dùng cho tab ngăn kéo |
+| Tờ hương ước | `charter.png` | `96×64` | 1 khung — cuộn giấy dó, **vùng chữ an toàn `72×40`** tại `x = 12..83, y = 12..51` |
+| Banner ứng nghiệm | `banner.png` | `192×32` | 1 khung — sơn son thếp vàng cùng họ `banner-final.png`, **chừa trái `32×32`** (`x = 0..31`) làm khung đón icon lệ |
+| Con dấu ĐÚNG | `stamp-ok.png` | `384×40` | **4 khung `96×40`** (`steps(4) forwards`, ~320 ms): to → đập → nảy → nằm yên (`"TRÌNH LÀNG ĐÚNG"`) |
+| Con dấu SAI | `stamp-wrong.png` | `256×40` | **4 khung `64×40`** (`steps(4) forwards`, cùng nhịp): dấu xám `"SAI"` |
+| 8 icon lệ làng | `si_dien.png`, `khao_lang.png`, `toi_lua_tat_den.png`, `dat_lanh_chim_dau.png`, `bao_phuong.png`, `trau_cham.png`, `phep_vua.png`, `to_truong.png` | `32×32` | 1 khung — vẽ theo ý tên lệ (gương soi, mâm cỗ, đèn dầu, chim đậu cành, cồng phường, trâu, ấn vua, sổ tổ), không gợi điều kiện |
+
+## 8. Ảnh kiểm tra (phóng ×4 nearest-neighbor)
 
 - A9 tổng hợp: `check/xomla-all.png`
 - A12 Bầu cua 3D + bát + hột lăn: `check/a12-baucua.png`
 - A12 Hoạt ảnh phong bì mở + cân nghiêng: `check/a12-anims.png`
 - A12 12 món hàng chợ: `check/a12-market.png`
 - A13 Huy hiệu uy tín + danh hiệu + banner vòng cuối: `check/a13-badges-titles.png`
+- A19 Art lệ làng: `check/a19.png`

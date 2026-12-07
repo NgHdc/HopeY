@@ -3,7 +3,8 @@
 // `r` là hàm số ngẫu nhiên [0, 1) của bên gọi (bot không dùng rng của ván để không làm lệch xúc xắc).
 import { BAIL, buyable } from './board.js';
 import { mapOf } from './maps/index.js';
-import { createGame, applyAction, canManage, choiceTiles, betRange, festBounds, BC_FACES, prestige } from './rules.js';
+import { createGame, applyAction, canManage, choiceTiles, betRange, festBounds, BC_FACES, prestige, netWorth, XL_TUNE } from './rules.js';
+import { CUSTOM_CONDS, customOf, condHolds } from './customs.js';
 
 export const BOT_STYLES = {
   landlord: 'Địa chủ', // mua hết, xây nhiều, trả giá cao
@@ -30,14 +31,17 @@ export function botAct(S, seat, style, r) {
   const mine = Object.keys(S.owner).map(Number).filter(i => S.owner[i] === seat);
   const tryEach = (type, list) => { const i = list.find(j => canManage(S, type, j)); return i == null ? null : { type, i }; };
   switch (S.phase) {
-    case 'roll':
+    case 'roll': {
+      const c = claimPick(S, seat, style, r);
+      if (c) return c;
+    }
       if (p.jail && p.money >= BAIL && (style === 'landlord' ? p.money > 400 : r() < 0.3)) return { type: 'bail' };
       return { type: 'roll' };
     case 'move': return { type: 'move', n: chooseMove(S, seat, style, r) };
     case 'buy': {
       const t = T[p.pos], left = p.money - t.price;
       const want = { landlord: left >= 0, detective: left >= 250 && r() < 0.7, gambler: r() < 0.6, random: r() < 0.75 }[style];
-      return { type: want ? 'buy' : 'skip' };
+      return { type: want && (style === 'random' || !dodgeBuy(S, seat, t.price, r)) ? 'buy' : 'skip' };
     }
     case 'downgrade': case 'fly': return { type: S.phase, i: pickOf(choiceTiles(S), r) };
     case 'gamble': {
@@ -60,6 +64,51 @@ export function botAct(S, seat, style, r) {
   }
   if (r() < 0.1) { const u = tryEach('unmort', mine); if (u) return u; }
   return { type: 'end' };
+}
+
+/**
+ * Trình làng (X6c). Bot không có trí nhớ giữa các lượt, nên khả năng suy luận được mô hình hóa:
+ * lệ ứng nghiệm càng nhiều lần (sổ tay càng dày) thì xác suất đoán đúng càng cao; Thám tử suy giỏi nhất.
+ * Đoán đúng thì gửi đáp án thật (bot đọc S đầy đủ, chỉ dùng trong giả lập), đoán trượt thì gửi một điều kiện sai.
+ * Chỉ trình làng khi kỳ vọng dương: p × (phần quỹ ẵm được + giá trị uy tín thưởng) > (1 − p) × 50 (XOM_LA I.7c).
+ */
+// Cùng một mức suy luận và cùng độ hăng cho mọi kiểu (trừ Ngẫu nhiên), như đoán giá chợ: giả lập so CHIẾN LƯỢC, không so trí khôn.
+// Trình làng khi kỳ vọng dương là nước đi tốt cho bất kỳ ai, nên không phải nét riêng của Thám tử.
+// Tiền dự phòng khi trình làng cũng chung (chỉ cần đủ tiền phạt + 50); kiểu chơi khác nhau ở cách tiêu tiền, không ở cách đoán lệ.
+export const CLAIM_SKILL = { from: 3, step: 0.1, max: 0.6 };
+export const CLAIM_STYLE = { detective: { eager: 1, reserve: 50 }, landlord: { eager: 1, reserve: 50 }, gambler: { eager: 1, reserve: 50 }, random: { eager: 0.1, reserve: 50 } };
+function claimPick(S, seat, style, r) {
+  const x = S.xl, p = S.players[seat];
+  const st = CLAIM_STYLE[style];
+  if (!x || !x.customs || x.claimed || p.money < XL_TUNE.claimFine + st.reserve) return null;
+  let best = null;
+  for (const c of x.customs) {
+    if (c.known) continue;
+    const pr = guessP((x.notes[c.id] || []).length);
+    if (pr <= 0 || pr * (x.fund * XL_TUNE.claimPot + XL_TUNE.claimPrestige * 100) <= (1 - pr) * XL_TUNE.claimFine) continue; // 1 uy tín ≈ 100 tài sản
+    if (!best || pr > best.pr) best = { c, pr };
+  }
+  if (!best || r() > st.eager) return null; // không phải lượt nào cũng đứng ra trình làng
+  const { c, pr } = best, ev = customOf(c.id).ev;
+  if (r() < pr) return { type: 'claim', id: c.id, ev, cond: c.cond };
+  const wrong = CUSTOM_CONDS.filter(k => k !== c.cond);
+  return { type: 'claim', id: c.id, ev, cond: pickOf(wrong, r) };
+}
+
+/** Xác suất đã đoán ra một lệ chưa lộ, theo số dòng sổ tay (cùng mô hình cho mọi kiểu bot). */
+const guessP = n => Math.max(0, Math.min(CLAIM_SKILL.max, (n - CLAIM_SKILL.from + 1) * CLAIM_SKILL.step));
+
+/** Lệ xấu gắn với việc mua mà mua xong sẽ dính: người biết lệ (đã lộ, hoặc tự đoán ra) thì né. */
+function dodgeBuy(S, seat, price, r) {
+  const x = S.xl;
+  if (!x || !x.customs) return false;
+  const bad = x.customs.filter(c => customOf(c.id).ev === 'buy' && !customOf(c.id).good && c.owner !== seat
+    && (c.known || r() < guessP((x.notes[c.id] || []).length)));
+  if (!bad.length) return false;
+  const T = structuredClone(S);
+  T.players[seat].money -= price; T.owner[T.players[seat].pos] = seat;
+  const worth = T.players.map((_, j) => netWorth(T, j));
+  return bad.some(c => condHolds(T, c.cond, { k: seat, worth, tiles: mapOf(T).tiles }));
 }
 
 /** Chọn bước đi (tổng / một con). Thám tử: vào sương. Địa chủ: tới đất chưa chủ. Liều: tới hội làng, rồi sương. */

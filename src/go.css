@@ -216,3 +216,55 @@ body[data-layout="go"] .pieces-layer .pc.turn::after {
 }
 @media (prefers-reduced-motion: reduce) { .go-pop.fest-reveal, .fest-dice span, .fest-bids img.env-anim { animation: none; } }
 .go-dice .xl-final { width: 100%; height: auto; image-rendering: pixelated; }
+
+/* U16: hiệu ứng thẻ và nút trong bố cục go, chỉ bật khi có thuộc tính dữ liệu. */
+.go [data-juice-tilt] {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+  will-change: transform;
+}
+.go [data-juice-tilt]:hover { box-shadow: 10px 10px 0 var(--ink); }
+.go .btn[data-juice-bounce] { transform-origin: center bottom; }
+.go .btn[data-juice-bounce].juice-bounce { animation: juice-button-bounce 170ms ease-out both; }
+@keyframes juice-button-bounce { 0% { transform: scale(1); } 28% { transform: scale(1.08, .88); } 68% { transform: scale(.95, 1.08); } 100% { transform: scale(1); } }
+@media (hover: none), (pointer: coarse) {
+  .go [data-juice-tilt], .go [data-juice-tilt]:hover { transform: none !important; box-shadow: var(--shadow); transition: none; }
+  .go .btn[data-juice-bounce].juice-bounce { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go [data-juice-tilt], .go [data-juice-tilt]:hover { transform: none !important; transition: none !important; }
+  .go .btn[data-juice-bounce].juice-bounce { animation: none !important; }
+}
+
+/* ---------- 0.10 · Lệ làng (K4): hũ quỹ trên HUD, banner + con dấu trên bàn, cửa sổ trình làng ---------- */
+.game.go .go-fund { display: inline-flex; align-self: center; margin-left: 8px; }
+.game.go .go-fund .custom-fund { padding: 4px 10px; font-size: 10px; }
+.game.go .go-custom {
+  position: absolute; z-index: 36; top: 72px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(600px, 94vw); pointer-events: none;
+  animation: go-custom-in .28s ease-out both;
+}
+@keyframes go-custom-in { from { opacity: 0; transform: translate(-50%, -12px); } }
+.game.go .go-claim {
+  position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 12px;
+  background: color-mix(in srgb, var(--ink, #1b263b) 45%, transparent);
+}
+.game.go .go-claim .custom-dialog { max-height: calc(100vh - 24px); }
+.claim-btn { white-space: nowrap; }
+@media (max-width: 700px) {
+  .game.go .go-fund .custom-fund { padding: 2px 6px; gap: 4px; letter-spacing: 0; }
+  .game.go .go-fund .custom-fund-icon { width: 20px; height: 20px; background-size: 100% 100%; }
+  .game.go .go-custom { top: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { .game.go .go-custom { animation: none; } }
+
+/* Con dấu trình làng: dải A19 4 khung (ĐÚNG 96×40, SAI 64×40) chạy một lần rồi nằm yên ở khung cuối, phóng ×2 */
+.game.go .custom-stamp { background: #f8eed5 none; border: 3px solid var(--ink, #1b263b); padding: 8px 14px 10px; box-shadow: 5px 5px 0 #1b263b40; }
+.game.go .custom-stamp > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.game.go .custom-stamp::before { content: ""; display: block; image-rendering: pixelated; background-repeat: no-repeat; animation: stamp-frames .36s steps(3, end) forwards; }
+.game.go .custom-stamp.ok::before { width: 192px; height: 80px; background-image: url('../assets/xomla/customs/stamp-ok.png'); background-size: 768px 80px; --stamp-end: -576px; }
+.game.go .custom-stamp.wrong { font-size: 0; }
+.game.go .custom-stamp.wrong::before { width: 128px; height: 80px; background-image: url('../assets/xomla/customs/stamp-wrong.png'); background-size: 512px 80px; --stamp-end: -384px; }
+@keyframes stamp-frames { from { background-position: 0 0; } to { background-position: var(--stamp-end) 0; } }
+@media (prefers-reduced-motion: reduce) { .game.go .custom-stamp::before { animation: none; background-position: var(--stamp-end) 0; } }

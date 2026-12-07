@@ -3,9 +3,29 @@
 import { CUR, BAIL, SALARY, START_MONEY, GO_JAIL, buyable, groupOf, unmortCost } from '../core/board.js';
 import { MAPS, mapOf } from '../core/maps/index.js';
 import { ownsGroup, ownedOfType, canManage, rentFor, netWorth, choiceTiles, betRange, prestige, festBounds, BC_FACES } from '../core/rules.js';
-import { festPanelHtml, festRevealHtml, setFestContent, xlTitlesHtml } from './festival.js';
+import { festPanelHtml, festRevealHtml, setFestContent as setFest, xlTitlesHtml } from './festival.js';
 import { xlTitles } from '../core/bots.js';
-export { setFestContent };
+import { XL_TUNE, CLAIM_PHASES } from '../core/rules.js';
+import { customBannerHtml, notebookHtml, claimDialogHtml, claimResultHtml, fundHtml, charterHtml } from '../render/customs.js';
+// Chữ Xóm lạ (content/xomla.json): hội làng (festival.js) và lệ làng (render/customs.js) dùng chung
+let XT = null;
+export function setFestContent(json) { XT = json; setFest(json); }
+const hasCustoms = S => !!(S.xl && S.xl.customs && S.xl.customs.length);
+/** Lý do chưa trình làng được (câu noClaim của G12), hoặc '' nếu được. UI chỉ đọc state, luật thật ở rules.js. */
+export function claimBlock(S, ctx) {
+  if (!hasCustoms(S) || S.winner != null) return 'none';
+  const t = XT?.noClaim || {}, fine = XL_TUNE.claimFine, f = s => (s || '').replaceAll('{fine}', fine);
+  if (!ctx.mine || !CLAIM_PHASES.includes(S.phase)) return f(t.turn) || 'Chỉ trình làng được khi tới lượt mình.';
+  if (S.xl.claimed) return f(t.claimed) || 'Lượt này bạn đã trình làng rồi.';
+  if (S.players[S.turn].money < fine) return f(t.money) || `Cần ${fine} tiền mặt để trình làng.`;
+  if (!S.xl.customs.some(c => !c.known)) return 'Mọi lệ đã vào hương ước.';
+  return '';
+}
+const claimBtn = (S, ctx) => {
+  const why = claimBlock(S, ctx);
+  if (why === 'none') return '';
+  return `<button type="button" class="btn claim-btn" data-act="claim-open" ${why || ctx.busy ? `disabled title="${esc(why)}"` : ''}>Trình làng</button>`;
+};
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const pad = n => String(n + 1).padStart(2, '0');
@@ -377,7 +397,7 @@ function dockHtml(S, ctx) {
   }
   if (S.phase === 'roll') {
     return `<div class="dock">
-      <div class="row">${btn('roll', p.jail ? 'Lăn tìm đôi' : 'Lăn xúc xắc', 'primary', d)}${p.jail ? btn('bail', `Trả ${BAIL} ${CUR}`, '', { disabled: busy || p.money < BAIL }) + (p.cards ? btn('ticket', 'Dùng vé', '', d) : '') : ''}</div>
+      <div class="row">${btn('roll', p.jail ? 'Lăn tìm đôi' : 'Lăn xúc xắc', 'primary', d)}${claimBtn(S, ctx)}${p.jail ? btn('bail', `Trả ${BAIL} ${CUR}`, '', { disabled: busy || p.money < BAIL }) + (p.cards ? btn('ticket', 'Dùng vé', '', d) : '') : ''}</div>
       <span class="label">${p.jail ? `đang ở ${esc(mapOf(S).terms.jail)} · lần thử ${p.jail}/3` : 'phím Space để lăn'}</span>
     </div>`;
   }
@@ -419,7 +439,7 @@ function dockHtml(S, ctx) {
     </div>`;
   }
   return `<div class="dock">
-    <div class="row">${btn('end', 'Kết thúc lượt', 'primary', d)}</div>
+    <div class="row">${btn('end', 'Kết thúc lượt', 'primary', d)}${claimBtn(S, ctx)}</div>
     <span class="label">xây nhà hoặc thế chấp trước khi kết thúc lượt · phím E</span>
   </div>`;
 }
@@ -499,8 +519,12 @@ function sideHtml(S, ctx) {
       <div class="tabs" role="tablist" aria-label="Thông tin">
         <button type="button" class="tab" role="tab" aria-selected="${ctx.tab === 'land'}" data-act="tab" data-arg="land">${local ? 'Đất của ' + esc(p.name) : 'Đất của tôi'} · ${local ? Object.values(S.owner).filter(o => o === S.turn).length : myCount}</button>
         <button type="button" class="tab" role="tab" aria-selected="${ctx.tab === 'log'}" data-act="tab" data-arg="log">Nhật ký</button>
+        ${hasCustoms(S) ? `<button type="button" class="tab" role="tab" aria-selected="${ctx.tab === 'notes'}" data-act="tab" data-arg="notes">Sổ tay</button><button type="button" class="tab" role="tab" aria-selected="${ctx.tab === 'charter'}" data-act="tab" data-arg="charter">Hương ước · ${S.xl.customs.filter(c => c.known).length}/${S.xl.customs.length}</button>` : ''}
       </div>
-      <div role="tabpanel">${ctx.tab === 'log' ? `<ul class="log">${S.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : landsHtml(S, ctx)}</div>
+      <div role="tabpanel">${ctx.tab === 'log' ? `<ul class="log">${S.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
+        : ctx.tab === 'notes' && hasCustoms(S) ? notebookHtml(S, XT, ctx.marks || {})
+        : ctx.tab === 'charter' && hasCustoms(S) ? charterHtml(S, XT)
+        : landsHtml(S, ctx)}</div>
     </div>
     ${ctx.dev && S.opts.dev ? devHtml(S, ctx) : ''}
     <div class="side-foot"><span>Phố Giấy v${ctx.version}</span><span>${S.players.filter(x => !x.out).length} người còn chơi</span></div>
@@ -541,9 +565,19 @@ function goHtml(S, ctx, v, sel, picks, picking) {
       <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span>${S.xl ? `<span class="rep" title="uy tín"><img src="../assets/xomla/icons/prestige.png" alt="uy tín">${prestige(S, k).total}</span>` : ''}</div>`).join('');
   const pop = ctx.popup && v ? (v.kind === 'card' ? eventCardHtml(S, v) : isFog(S, v.i) ? fogCardHtml() : deedHtml(S, v.i)) : '';
   const reveal = ctx.festReveal ? festRevealHtml(S, { pieceSvg }) : '';
+  const fund = hasCustoms(S) ? `<div class="go-fund">${fundHtml(ctx.fundShown ?? S.xl.fund)}</div>` : '';
+  // lệ ứng nghiệm / kết quả trình làng: hiện vài giây rồi tự tắt (main.js giữ danh sách)
+  const flash = (ctx.customFx || []).map(ev => (ev.type === 'custom' ? customBannerHtml(ev, S, XT) : claimResultHtml(ev, S, XT))).join('');
+  const claim = ctx.claim && hasCustoms(S)
+    ? `<div class="go-claim" data-act="claim-close">${claimDialogHtml(ctx.claim.step, S, XT, ctx.claim.pick, XL_TUNE.claimFine).replace('<section class="custom-dialog"', '<section data-stop="1" class="custom-dialog"')}</div>` : '';
+  // K5 (U16): thẻ bật lên nghiêng theo chuột, nút hành động nảy khi bấm
+  const tilt = h => h.replace(/^(\s*<\w+)/, '$1 data-juice-tilt');
+  const bounce = h => h.replaceAll('class="btn ', 'data-juice-bounce class="btn ');
   return `
     <main class="game go" data-map="${M.id}">
-      <div class="players go-players" aria-label="Người chơi">${chips}</div>
+      <div class="players go-players" aria-label="Người chơi">${chips}${fund}</div>
+      ${flash ? `<div class="go-custom" aria-live="polite">${flash}</div>` : ''}
+      ${claim}
       <section class="board-sec go-stage" aria-label="Bàn cờ">
         <div class="cam"><div class="board-3d">
           <div class="board${picking ? ' picking' : ''}">${M.tiles.map((t, i) => tileHtml(S, ctx, t, i, sel, picks)).join('')}<div class="center go-center" aria-hidden="true"></div></div>
@@ -556,8 +590,8 @@ function goHtml(S, ctx, v, sel, picks, picking) {
         ${S.xl && S.round >= S.xl.rounds && S.winner == null ? '<img class="xl-final" src="../assets/xomla/banner-final.png" alt="Vòng 12, vòng cuối">' : ''}
         ${gambleResultHtml(S)}
       </div>
-      ${reveal || (pop ? `<div class="go-pop" role="dialog" aria-label="Thông tin ô">${pop}${btn('go-close', 'Đóng', 'xs ghost')}</div>` : '')}
-      <div class="go-dock">${dockHtml(S, ctx)}</div>
+      ${reveal || (pop ? `<div class="go-pop" role="dialog" aria-label="Thông tin ô">${tilt(pop)}${btn('go-close', 'Đóng', 'xs ghost')}</div>` : '')}
+      <div class="go-dock">${bounce(dockHtml(S, ctx))}</div>
       ${btn('drawer', ctx.drawer ? 'Đóng bảng' : 'Đất · nhật ký · chat', 'sm go-menu')}
       <div class="go-drawer${ctx.drawer ? ' open' : ''}">
         <div class="go-drawer-acts">${btn('layout', 'Bố cục cũ', 'xs ghost')}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}${btn('drawer', 'Đóng', 'xs ghost')}</div>
@@ -652,7 +686,7 @@ export function modalHtml(m) {
   </section></div>`;
 }
 
-export const rulesHtml = (M = MAPS.vietnam) => `<ol class="human" style="font-style:normal;font-family:var(--font-sans);font-size:14px;color:var(--ink)">
+export const rulesHtml = (M = MAPS.vietnam, xl = false) => `${xl && XT?.customsHelp ? `<h3 class="h3">Lệ làng (Xóm lạ)</h3><ul class="human" style="font-style:normal;font-family:var(--font-sans);font-size:14px;color:var(--ink)">${XT.customsHelp.map(l => `<li>${esc(l.replaceAll('{fine}', XL_TUNE.claimFine))}</li>`).join('')}</ul><h3 class="h3">Luật chung</h3>` : ''}<ol class="human" style="font-style:normal;font-family:var(--font-sans);font-size:14px;color:var(--ink)">
   <li>Mỗi người bắt đầu với ${money(START_MONEY)} ${CUR}. Đi qua <b>${M.terms.start}</b> nhận ${SALARY} ${CUR}.</li>
   <li>Dừng ở đất chưa có chủ: mua hoặc bỏ qua. Đất có chủ: trả tiền thuê, gấp đôi nếu chủ có cả quận.</li>
   <li>Có cả quận thì xây nhà, xây đều từng ô; 4 nhà rồi lên <b>phố</b>.</li>

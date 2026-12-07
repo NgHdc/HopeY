@@ -3,6 +3,25 @@
 Mọi thay đổi đáng kể được ghi ở đây. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 Quy trình phát hành và rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
 
+## [0.10.0] — 2026-12-07 · Lệ làng
+
+Engine, bot, cân bằng và ghép: Claude (X6a–c, K4–K6, T2). Giao diện lệ làng và hiệu ứng juice: Codex (U15, U16). Chữ, hướng dẫn và art lệ làng: Agy (G11, G12, A19).
+
+### Thêm
+- **Lệ làng trong Xóm lạ.** Mỗi ván có 3 lệ ẩn rút từ 8 lệ, mỗi lệ là "khi [sự kiện] mà [điều kiện] thì [hệ quả]". Có lệ có lợi, có lệ phạt.
+  - Lệ ứng nghiệm thì hiện banner trên bàn. Tiền phạt vào **quỹ đình**, hũ quỹ nằm cạnh hàng người chơi.
+  - **Sổ tay:** ghi lại mỗi lần lệ ứng nghiệm (vòng, ai, ô, xúc xắc, tiền trước và sau). Bạn đánh dấu ✓/✗/? cho từng điều kiện, phần đánh dấu chỉ lưu trên máy bạn.
+  - **Trình làng:** mỗi lượt được đoán một lần, chọn lệ → sự kiện → điều kiện. Đoán đúng thì ẵm nửa quỹ, được +2 uy tín và thành chủ lệ (từ đó tiền phạt của lệ vào túi mình). Đoán sai thì mất 80 vào quỹ. Có con dấu ĐÚNG/SAI.
+  - **Hương ước:** liệt kê các lệ đã lộ cùng chủ lệ.
+  - Online: máy khách chỉ nhận tên lệ, không nhận điều kiện thật trước khi lệ lộ.
+- Bot biết trình làng khi đủ chắc, và né các lệ xấu đã lộ hoặc đang nghi.
+- Cửa sổ **Luật chơi** có mục Lệ làng khi đang chơi Xóm lạ.
+- **Hiệu ứng:** thẻ bật lên nghiêng theo chuột, nút hành động nảy khi bấm (tắt khi dùng cảm ứng hoặc khi máy đặt giảm chuyển động).
+
+### Đổi
+- Cân bằng qua cổng 1 000 ván: không lối chơi nào thắng quá 40% (Địa chủ 30,9%, Liều 39,9%, Thám tử 36,6%).
+- `PROTOCOL_VERSION` lên 7, `SCHEMA_VERSION` lên 5: máy bản cũ không vào chung phòng; ván đã lưu từ bản cũ vẫn mở được (không có lệ).
+
 ## [0.9.0] — 2026-12-04 · Xóm lạ
 
 Engine và ghép: Claude (X3–X5, K3, T1). Lab hội làng, sương, mặt đất liền khối: Codex (U12–U14b). Art hội làng, huy hiệu, danh hiệu, công trường, mặt đất, nhân vật 3D: Agy (A12–A17, G10).

@@ -119,3 +119,20 @@
 - Cảm ứng không nghiêng; `prefers-reduced-motion` tắt cả nghiêng và nảy. Không sửa file `src/`.
 - Ảnh kiểm `design/lab/check/u10-1440.png`, `u10-390.png`; thử tương tác Chrome, `npm test` 113/113 và render 15/15 xanh.
 - Tiếp theo: Claude duyệt lab và ghép khi phù hợp; không vướng.
+## 2026-12-07 · U15
+- Dựng `src/render/customs.js` từ `viewFor`: banner, sổ tay, trình làng ba bước, dấu kết quả, hũ quỹ và hương ước; test escape và điều kiện kín ở `tests/render/customs.test.mjs`.
+- Lab `design/lab/customs.html` và `design/themes/customs.css` dùng chữ G11 của `agy/assets`; CSS đã trỏ tới art A19 để tự hiện sau merge, ảnh kiểm ở `design/lab/check/u15-{1440,390}-{dau,giua,trinh}.png`.
+- Trình duyệt đo trang 390 px: `scrollWidth = clientWidth = 390` ở cả ba trạng thái; `npm test` 124/124 và render 18/18 xanh.
+- Tiếp theo: Claude ghép sáu hàm vào `main.js`; khi HUD đổi quỹ, gọi `updateFund(el, amount)` sau render để đếm số. Chưa vướng; U16 chưa làm.
+
+## 2026-12-07 · U15 cập nhật G12
+- `src/render/customs.js` lấy mức phạt từ `XL_TUNE.claimFine` hoặc tham số; lời nhắc lấy từ `customsHelp`/`noClaim` và thay `{fine}`.
+- Sổ tay lệ chưa lộ chỉ hiện `teaser`; `hint` của lệ đã lộ nằm trong Hương ước. Lab dùng bản chữ G12 từ nhánh Agy.
+- `tests/render/customs.test.mjs` kiểm tra hint kín không xuất hiện và tiền phạt mặc định/ghi đè. Tiếp theo: U16; không vướng.
+
+## 2026-12-07 · U16
+- Chuyển hiệu ứng nghiêng/nảy vào `src/go.css` và bộ gắn/tháo `mountJuice(root)` trong `src/render/juice.js`; lab U10 nay nạp chính hai file này.
+- K5: trong `goHtml`, gắn `data-juice-tilt` lên `.go-pop .card` do `deedHtml`/`eventCardHtml` tạo; gắn `data-juice-bounce` lên các `.go-dock .btn` hành động.
+- K5 gọi `mountJuice(document.querySelector('.game.go'))` sau render và gọi hàm tháo trả về trước khi thay màn. Test render kiểm tra chuột, cảm ứng, giảm chuyển động và tháo listener.
+- Lab và hai tài nguyên `src/` trả HTTP 200; `npm test` 124/124, render 19/19. Trình duyệt headless lỗi GPU nên chưa chụp lại ảnh U16.
+- Tiếp theo: Claude ghép thuộc tính và vòng đời vào `goHtml`/`main.js`, kiểm tra hình trong trình duyệt.

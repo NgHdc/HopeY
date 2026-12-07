@@ -11,6 +11,8 @@ import { createPieces, fpsMeter, toBase, goSide } from './ui/pieces.js';
 import { createFx } from './ui/fx.js';
 import { loadAvatars, spriteHtml, setAnim } from './render/sprite.js';
 import { loadObjects, objectHtml, fogHtml } from './render/objects.js';
+import { mountJuice } from './render/juice.js';
+import { updateFund } from './render/customs.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
 import { createVoice } from './net/voice.js';
 
@@ -47,6 +49,9 @@ const app = {
   tab: 'land', review: false, modal: null, homeDraft: null, homeCount: 3,
   mapId: DEFAULT_MAP,    // map chọn ở trang đầu (ván thử) hoặc ở sảnh (chủ phòng)
   bet: 0,                // mức cược đang kéo ở thẻ Con bạc
+  claim: null,           // K4: cửa sổ trình làng đang mở { step, pick: { id, ev, cond } }
+  customFx: [],          // K4: lệ vừa ứng nghiệm / kết quả trình làng đang hiện
+  fundShown: null,       // K4: số quỹ đình đang hiện (để đếm lên khi đổi)
 };
 
 // ---------- lưu trữ ----------
@@ -102,8 +107,39 @@ function ctx() {
     social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen, mic: app.voice && app.me >= 0 ? { on: app.voice.on, msg: app.micMsg || '' } : null },
     sound: fx.sound, net: netBadge(),
     layout: app.layout, drawer: app.drawer, popup: app.popup || (S.phase === 'buy' && me === S.turn),
+    claim: app.claim, customFx: app.customFx, fundShown: app.fundShown, marks: loadMarks(),
   };
 }
+// ---------- K4: lệ làng ----------
+/** Giả thuyết ✓/✗/? trong Sổ tay: chỉ lưu trên máy này, theo phòng (online) hoặc ván thử. */
+const marksKey = () => `phogiay.marks.${app.room || 'local'}`;
+function loadMarks() { return (app.S && app.S.xl && store.get(marksKey())) || {}; }
+const MARK_NEXT = { '?': '✓', '✓': '✗', '✗': '?' };
+function cycleMark(id, cond) {
+  const m = loadMarks();
+  (m[id] ||= {})[cond] = MARK_NEXT[(m[id] || {})[cond] || '?'];
+  store.set(marksKey(), m);
+}
+/** Lệ ứng nghiệm và kết quả trình làng: hiện ~3 giây rồi tự tắt. `line` chọn câu bình giống nhau trên mọi máy. */
+function flashCustoms(next, events) {
+  const list = events.filter(e => e.type === 'custom' || e.type === 'claim').map(e => ({ ...e, line: next.log.length }));
+  if (!list.length) return;
+  app.customFx = list;
+  const claim = list.find(e => e.type === 'claim');
+  if (claim) { fx.play(claim.ok ? 'grand' : 'lose'); if (claim.ok) fx.shake(); } else fx.play('stamp');
+  clearTimeout(app.customTimer);
+  app.customTimer = setTimeout(() => { app.customFx = []; if (app.screen === 'game') render(); }, 3200);
+}
+let unJuice = () => {};
+/** Sau mỗi lần vẽ: gắn lại juice (U16) và cho số quỹ đình đếm lên. */
+function afterGameRender() {
+  unJuice(); unJuice = () => {};
+  const root = document.querySelector('.game.go');
+  if (root) unJuice = mountJuice(root);
+  const S = app.S, box = document.querySelector('.go-fund');
+  if (S && S.xl && box && app.fundShown !== S.xl.fund) { updateFund(box, S.xl.fund); app.fundShown = S.xl.fund; }
+}
+
 /** K2: nhãn mạng trên thanh trên cùng (chỉ ván online). */
 function netBadge() {
   if (app.mode === 'host') {
@@ -146,7 +182,7 @@ function render() {
   if (cm2 && keep) { cm2.value = keep.v; if (keep.f) { cm2.focus(); try { cm2.setSelectionRange(keep.s, keep.s); } catch { /* bỏ qua */ } } }
   const log = $('#chat-log'); if (log) log.scrollTop = log.scrollHeight;
   document.body.dataset.layout = app.screen === 'game' ? app.layout : '';
-  if (app.screen === 'game') camera();
+  if (app.screen === 'game') { camera(); afterGameRender(); } else { unJuice(); unJuice = () => {}; }
   fx.after(app.screen === 'game' ? app.S : null);
   festClock();
   paintSpeaking();
@@ -274,6 +310,8 @@ function show(next, events = []) {
     if (live) fogReveal(prev, next);
     render();
     if (live) stamps(prev, next, events);
+    if (live) { flashCustoms(next, events); if (app.customFx.length) render(); }
+    if (app.claim && (next.phase !== prev?.phase || next.turn !== prev?.turn)) app.claim = null;
     // Camera chỉ lại gần khi cần người chơi nhìn ô (mua đất, hội làng, chọn ô…), không bám theo từng bước (mỏi mắt);
     // xong việc thì lùi về toàn cảnh sa bàn
     // hội làng là cửa sổ cho cả bàn: không lại gần ô
@@ -700,6 +738,22 @@ document.addEventListener('submit', e => {
   inp.value = '';
 });
 document.addEventListener('click', e => {
+  // K4: cửa sổ trình làng (3 bước) và ô giả thuyết trong Sổ tay
+  const cl = e.target.closest('[data-claim-id],[data-claim-ev],[data-claim-cond],[data-claim-next],[data-claim-back],[data-claim-submit]');
+  if (cl && app.claim) {
+    e.preventDefault();
+    const d = cl.dataset, c = app.claim;
+    if (d.claimId) { c.pick = { id: d.claimId }; c.step = 2; }
+    else if (d.claimEv) { c.pick.ev = d.claimEv; delete c.pick.cond; c.step = 3; }
+    else if (d.claimCond) c.pick.cond = d.claimCond;
+    else if (d.claimNext) c.step = +d.claimNext;
+    else if (d.claimBack) c.step = +d.claimBack;
+    else if ('claimSubmit' in d && c.pick.id && c.pick.ev && c.pick.cond) { const a = { type: 'claim', ...c.pick }; app.claim = null; render(); act(a); return; }
+    return render();
+  }
+  const mk = e.target.closest('[data-mark-custom]');
+  if (mk) { e.preventDefault(); cycleMark(mk.dataset.markCustom, mk.dataset.markCond); return render(); }
+  if (e.target.closest('.custom-dialog')) return; // bấm trong cửa sổ, không phải nền
   const tile = e.target.closest('[data-tile]');
   if (tile && app.S && app.screen === 'game') { ctx(); app.viewOverride = { kind: 'tile', i: +tile.dataset.tile }; app.popup = true; render(); return; }
   const b = e.target.closest('[data-act]');
@@ -715,7 +769,7 @@ document.addEventListener('click', e => {
     case 'drawer': app.drawer = !app.drawer; return render();
     case 'go-close': app.popup = false; app.viewOverride = null; return render();
     case 'mic': return toggleMic();
-    case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M) }); }
+    case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M, !!(app.S && app.screen === 'game' && app.S.xl && app.S.xl.customs && app.S.xl.customs.length)) }); }
     case 'map':
       if (!MAPS[arg]) return;
       if (app.mode === null) { app.mapId = arg; store.set(MAP_KEY, arg); return render(); }
@@ -727,6 +781,8 @@ document.addEventListener('click', e => {
       app.xomla = arg === 'on'; store.set(XL_KEY, app.xomla); broadcastLobby(); return render();
     case 'handoff': app.handoff = festPicker(app.truth); return render();
     case 'fest-close': app.festReveal = false; return render();
+    case 'claim-open': if (app.S && V.claimBlock(app.S, ctx()) === '') { app.claim = { step: 1, pick: {} }; render(); } return;
+    case 'claim-close': app.claim = null; return render();
     case 'exit': return exit();
     case 'home': return goHome();
     case 'reload': return location.reload();
@@ -795,6 +851,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && app.modal) return closeModal();
+  if (e.key === 'Escape' && app.claim) { app.claim = null; return render(); }
   if (app.modal || app.screen !== 'game' || !app.S || app.animating || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) && e.code === 'Space' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !ctx().mine) return;
   if (e.code === 'Space') { e.preventDefault(); act({ type: 'roll' }); }
   else if (e.key === 'b' || e.key === 'B') act({ type: 'buy' });
