@@ -12,6 +12,7 @@ import { PALETTE_VN, createToonGradient } from './palette.js';
 import { EDGE_TILES, tilePos } from './layout.js';
 import { buildTerrain } from './terrain.js';
 import { buildRoadAndTiles } from './tiles.js';
+import { buildLotsLayer } from './lots.js';
 
 const CAMERA_ANGLES = [
   Math.PI * 0.16,  // Hướng 0: nhìn chéo chính diện đông-nam (thấy rõ 11 ô, lô đất, sông & Cầu Rồng)
@@ -90,6 +91,12 @@ export function createBoard3D(canvas, options = {}) {
   const roadLayer = buildRoadAndTiles(gradientMap);
   scene.add(roadLayer.group);
 
+  // Mốc 2: lô đất cạnh đường + nhà voxel cấp 0–4 và phố
+  const lotsLayer = buildLotsLayer(gradientMap);
+  scene.add(lotsLayer.group);
+
+  const allPickTargets = [...roadLayer.pickTargets, ...lotsLayer.pickTargets];
+
   // Raycaster dùng cho pick(x, y)
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -149,6 +156,7 @@ export function createBoard3D(canvas, options = {}) {
       applyCameraTransform();
     }
 
+    lotsLayer.tick(dt);
     renderer.render(scene, camera);
 
     fpsCount++;
@@ -180,6 +188,10 @@ export function createBoard3D(canvas, options = {}) {
         const color = seat != null && view.players[seat] ? view.players[seat].color : null;
         roadLayer.setTileOwner(i, color);
       }
+      lotsLayer.applyOwners(view.owner, view.players);
+    }
+    if (Array.isArray(view.houses)) {
+      lotsLayer.applyHouses(view.houses);
     }
   }
 
@@ -198,7 +210,7 @@ export function createBoard3D(canvas, options = {}) {
     if (width <= 0 || height <= 0) return -1;
     ndc.set((x / width) * 2 - 1, -(y / height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(roadLayer.pickTargets, false);
+    const hits = raycaster.intersectObjects(allPickTargets, false);
     if (hits.length === 0) return -1;
     const idx = hits[0].object.userData.tileIndex;
     return Number.isInteger(idx) ? idx : -1;
@@ -254,6 +266,7 @@ export function createBoard3D(canvas, options = {}) {
     disposed = true;
     cancelAnimationFrame(rafId);
     roadLayer.dispose();
+    lotsLayer.dispose();
     gradientMap.dispose();
     scene.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
@@ -278,6 +291,7 @@ export function createBoard3D(canvas, options = {}) {
     setCameraDirection,
     setZoom,
     setShadows,
+    ready: lotsLayer.ready,
     getStats: () => lastStats,
   };
 }
