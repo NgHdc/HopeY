@@ -7,6 +7,7 @@
 ## Tình trạng
 - 2026-12-07: A20 (sa bàn three.js lọc pixel, Agy `86619df`) được khen "đẹp lắm", nhưng **nhân vật không rõ nét**.
 - 2026-12-07: **người dùng chọn art style kiểu Messenger (Abeto)**: tô phẳng 2 tông, nét mực vẽ tay, màu dịu, nhân vật 3D, giao diện vẽ tay. Bỏ lọc pixel và voxel. Kế hoạch viết lại theo style này. Chưa giao việc.
+- 2026-12-07: **S1 xong** (Agy `98c41fb`, 168–210 lần vẽ). Người dùng duyệt hướng nét mực ("hợp lý rồi, tiếp tục hoàn thiện"). Giao **S2** sửa 5 điểm: nhân vật bị nón che, nét đều như máy, mây tròn, màu tươi, sông ô vuông.
 - File A20 đang được chép tạm (chưa commit) vào thư mục làm việc của Claude để xem qua server dev.
 
 ## 1. Đang ở đâu
