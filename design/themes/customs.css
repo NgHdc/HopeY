@@ -7,6 +7,7 @@
 .custom-banner b { font: bold 21px var(--font-pixel, monospace); }
 .custom-banner p, .custom-banner small { display: block; margin: 3px 0 0; line-height: 1.35; overflow-wrap: anywhere; }
 .custom-banner small { color: #4e4b44; }
+.custom-banner > div { min-width: 0; }
 .custom-fund { display: inline-flex; align-items: center; gap: 10px; padding: 7px 13px; background: #f2e2ba; border: 2px solid var(--ink, #1b263b); box-shadow: 3px 3px 0 #1b263b30; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
 .custom-fund strong { display: block; font: bold 25px var(--font-pixel, monospace); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .custom-fund-icon { background: #9e7044; border-radius: 8px 8px 13px 13px; }
@@ -47,8 +48,9 @@
 .custom-dialog footer button { padding: 8px 14px; border: 2px solid #1b263b; background: #eee2ca; font-weight: 800; }
 .custom-dialog footer button:last-child { background: #c75a3a; color: white; }
 .custom-dialog footer button:disabled { opacity: .45; cursor: default; }
-.custom-stamp { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 14px; border: 3px solid currentColor; font: bold 22px var(--font-pixel, monospace); transform: rotate(-5deg); }
+.custom-stamp { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; max-width: 100%; padding: 7px 14px; border: 3px solid currentColor; font: bold 22px var(--font-pixel, monospace); text-align: center; overflow-wrap: anywhere; transform: rotate(-5deg); }
 .custom-stamp span { font: 12px var(--font-text, Arial, sans-serif); }
+.custom-stamp small { font: 11px/1.25 var(--font-text, Arial, sans-serif); }
 .custom-stamp.ok { color: #a3362a; }
 .custom-stamp.wrong { color: #686761; }
 .custom-icon[data-icon="si_dien"] { background-image: url('../../assets/xomla/customs/si_dien.png'); }

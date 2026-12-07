@@ -50,12 +50,35 @@ export function claimDialogHtml(step, view, text, pick = {}) {
 export function claimResultHtml(ev, view, text) {
   if (ev?.type !== 'claim') return '';
   if (!ev.ok) return '<div class="custom-stamp wrong" role="status" aria-label="Sai">SAI</div>';
-  return `<div class="custom-stamp ok" role="status"><b>TRÌNH LÀNG ĐÚNG</b><span>${e(player(view, ev.seat))} nhận ${e(money(ev.pot))} từ quỹ</span></div>`;
+  const lines = text?.claim?.ok ?? [];
+  const line = lines.length && Number.isInteger(ev.line) ? lines[Math.abs(ev.line) % lines.length] : '';
+  return `<div class="custom-stamp ok" role="status"><b>TRÌNH LÀNG ĐÚNG</b><span>${e(player(view, ev.seat))} nhận ${e(money(ev.pot))} từ quỹ</span>${line ? `<small>${e(line)}</small>` : ''}</div>`;
 }
 
 export function fundHtml(amount) {
   const n = Math.max(0, Number(amount) || 0), level = n === 0 ? 0 : n < 150 ? 1 : n < 400 ? 2 : 3;
   return `<div class="custom-fund" data-fund-level="${level}" aria-label="Quỹ đình ${e(money(n))}"><span class="custom-fund-icon" aria-hidden="true"></span><span>QUỸ ĐÌNH<strong data-fund-value="${e(Math.round(n))}">${e(money(n))}</strong></span></div>`;
+}
+
+// Gọi sau mỗi lần cập nhật HUD; HTML gốc vẫn là hàm thuần để dùng trong render().
+const fundAnimations = new WeakMap();
+export function updateFund(el, amount) {
+  if (!el) return;
+  const old = Number(el.querySelector('[data-fund-value]')?.dataset.fundValue ?? amount) || 0;
+  const target = Math.max(0, Math.round(Number(amount) || 0));
+  const prior = fundAnimations.get(el);
+  if (prior != null) cancelAnimationFrame(prior);
+  el.innerHTML = fundHtml(target);
+  const label = el.querySelector('[data-fund-value]');
+  if (!label || old === target || typeof requestAnimationFrame !== 'function' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const start = performance.now(), duration = 450;
+  function tick(now) {
+    const t = Math.min(1, (now - start) / duration);
+    label.textContent = money(old + (target - old) * (1 - (1 - t) ** 3));
+    if (t < 1) fundAnimations.set(el, requestAnimationFrame(tick));
+    else fundAnimations.delete(el);
+  }
+  fundAnimations.set(el, requestAnimationFrame(tick));
 }
 
 export function charterHtml(view, text) {
