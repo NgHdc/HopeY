@@ -8,6 +8,7 @@
 - 2026-12-04: viết kế hoạch, giao việc Codex (U15) và Agy (A19, G11).
 - 2026-12-04: **X6a + X6b xong** (`src/core/customs.js`, móc lệ trong `rules.js`, action `claim`, `viewFor` giấu, SCHEMA 5 + migrate, PROTOCOL 7, `tests/customs.test.mjs` 11 test, `tools/customs-freq.mjs`). Đặc tả mục 3 đã chỉnh theo số đo. `npm test` 124/124. Bot chưa biết trình làng nên Nash lệch về Địa chủ 100%: **việc tiếp theo X6c**.
 - 2026-12-07: X6c đang làm. Thưởng trình làng hạ còn +2 uy tín và nửa quỹ (thưởng +5 cả quỹ làm Thám tử thắng 46–56%). Bot né lệ xấu đã lộ. Kế hoạch mục 4 viết lại chi tiết; giao U15, U16 (Codex), A19, G12 (Agy).
+- 2026-12-07: **X6c xong.** Bot né lệ xấu đã lộ hoặc tự đoán ra; mọi kiểu cùng mức suy luận và tiền dự phòng khi trình làng; phạt đoán sai 80. Cổng 1 000 ván: Địa chủ 30,9% · Liều 39,9% · Thám tử 36,6% · Ngẫu nhiên 7,0%. Nash (60 ván/tổ hợp): xóm trộn đều 25,4/25,4/24,2%, lệch tối đa 0,8%; cân bằng nghiêng về Liều (người lệch thắng 18–20%). Liều sát ngưỡng 40%: theo dõi khi chơi thật. A19 xong (`e505fbf`), Codex đang làm U15.
 
 ## 1. Đang ở đâu
 
@@ -52,7 +53,7 @@ Mỗi lệ = **sự kiện** (KHI) × **điều kiện** (MÀ) × **hệ quả**
 | `to_truong` | land | initial3 | 4,9 | mỗi người nộp 10 cho người đó | tốt, chủ động |
 
 - **Quỹ đình** `S.xl.fund`: tiền phạt lệ + tiền đoán sai.
-- **Trình làng** (action `{type:'claim', id, ev, cond}`, trong lượt mình, phase `roll` hoặc `end`, cần ≥ 50 tiền mặt, tối đa 1 lần/lượt): đúng → lệ vào hương ước (cả bàn thấy đủ), ẵm **nửa** quỹ (`XL_TUNE.claimPot`), +2 uy tín (`XL_TUNE.claimPrestige`, `S.xl.claims[k]++`), thành chủ lệ (tiền phạt lệ đó về sau vào túi họ). Sai → nộp 50 vào quỹ, cả bàn chỉ thấy "sai".
+- **Trình làng** (action `{type:'claim', id, ev, cond}`, trong lượt mình, phase `roll` hoặc `end`, cần ≥ 80 tiền mặt, tối đa 1 lần/lượt): đúng → lệ vào hương ước (cả bàn thấy đủ), ẵm **nửa** quỹ (`XL_TUNE.claimPot`), +2 uy tín (`XL_TUNE.claimPrestige`, `S.xl.claims[k]++`), thành chủ lệ (tiền phạt lệ đó về sau vào túi họ). Sai → nộp 80 vào quỹ, cả bàn chỉ thấy "sai".
 - **Sổ tay**: mỗi lần ứng nghiệm, engine ghi bối cảnh công khai vào `S.xl.notes[id]`: vòng, ai, ô, xúc xắc, tiền trước/sau, ai cùng ô. Giả thuyết người chơi đánh dấu chỉ lưu trên máy họ (localStorage).
 - **Sự kiện** gửi UI: `{type:'custom', id, seat, fx}`; `{type:'claim', seat, ok, id?}`.
 - `viewFor`: lệ chưa trình làng chỉ gửi `{id, owner: null, known: false}` + notes, không gửi `ev/cond`. Lệ trong hương ước gửi đủ.
@@ -72,7 +73,7 @@ S.xl.notes   = { [id]: [{ r, seat, i, dice: [a, b], before, after, with: [seat�
 S.xl.fund    = 0                               // quỹ đình
 S.xl.claimed = false                           // người đang tới lượt đã trình làng lượt này chưa
 S.xl.claims  = [0, 0, 0]                       // số lệ trình làng đúng của từng ghế
-// Trình làng được khi: lượt mình, S.phase ∈ CLAIM_PHASES ('roll' | 'end'), !S.xl.claimed, tiền ≥ XL_TUNE.claimFine (50)
+// Trình làng được khi: lượt mình, S.phase ∈ CLAIM_PHASES ('roll' | 'end'), !S.xl.claimed, tiền ≥ XL_TUNE.claimFine (80)
 // Action:  { type: 'claim', id, ev, cond }
 // Sự kiện: { type: 'custom', id, seat, fx }      → banner "Lệ … ứng nghiệm"
 //          { type: 'claim', seat, ok: false }     → dấu SAI (không có id, không có nội dung đã đoán)
@@ -88,7 +89,7 @@ Tên lệ và id sự kiện/điều kiện: `src/core/customs.js` (`CUSTOMS`, `
 |---|---|---|---|
 | ✅ **X6a** | — | `src/core/customs.js`, móc lệ vào `rules.js`, quỹ, sổ tay, `viewFor` giấu, SCHEMA 5, PROTOCOL 7 | `ea53966`, 11 test |
 | ✅ **X6b** | X6a | action `claim` | `ea53966` |
-| 🔨 **X6c** | X6b | Bot trình làng (cùng mức khôn cho mọi kiểu, mô hình xác suất đoán đúng theo số dòng sổ tay); bot né lệ xấu đã lộ khi mua; quét `XL_TUNE.claimPrestige / claimPot / claimFine`; chỉnh hệ quả lệ nếu một lệ làm lệch hẳn một kiểu (đo bằng ép từng lệ) | `SIM=1 node --test tests/xomla.sim.test.mjs` xanh: không kiểu > 40%, Thám tử ≥ 20%; `tools/customs-freq.mjs` mọi biến thể 4–8 |
+| ✅ **X6c** | X6b | Bot trình làng (cùng mức khôn cho mọi kiểu, mô hình xác suất đoán đúng theo số dòng sổ tay); bot né lệ xấu đã lộ khi mua; quét `XL_TUNE.claimPrestige / claimPot / claimFine`; chỉnh hệ quả lệ nếu một lệ làm lệch hẳn một kiểu (đo bằng ép từng lệ) | `SIM=1 node --test tests/xomla.sim.test.mjs` xanh: không kiểu > 40%, Thám tử ≥ 20%; `tools/customs-freq.mjs` mọi biến thể 4–8 |
 | ☐ **M1** | U15, A19, G11 xong, người dùng đồng ý | Merge `codex/art-pipeline`, `agy/assets` vào `dev` | test + render xanh sau merge |
 | ☐ **K5** | U16 merge | Bật juice (thẻ nghiêng, nút nảy) trong game; kiểm tắt khi `prefers-reduced-motion` | e2e cũ xanh |
 | ☐ **K4** | M1 | Ghép: nút "Trình làng" trong khay hành động (mờ khi không được, có lý do); cửa sổ 3 bước dùng `src/render/customs.js` của U15; banner khi có sự kiện `custom`; tab "Sổ tay" trong ngăn kéo; hũ quỹ trên HUD; hương ước trong ngăn kéo; dấu ĐÚNG/SAI; giả thuyết ✓/✗/? lưu `localStorage` theo mã ván; ván một máy: chuyền máy không cần (trình làng là công khai, chỉ nội dung đoán là kín → che cửa sổ khi gửi) | ảnh 1440 + 390; không lộ điều kiện ở máy khách (kiểm bằng `viewFor`) |
@@ -105,7 +106,7 @@ Tên lệ và id sự kiện/điều kiện: `src/core/customs.js` (`CUSTOMS`, `
 - **Làm:** các hàm thuần trả chuỗi HTML (để Claude gọi trong `main.js`, giống `objects.js`):
   1. `customBannerHtml(ev, view, text)`: banner trên bàn: icon lệ, tên lệ, tên người dính, hệ quả (lấy từ `fx`, ví dụ "nộp 50 vào quỹ"), câu `fire` ngẫu nhiên. Không bao giờ hiện điều kiện.
   2. `notebookHtml(view, text, marks)`: Sổ tay. Mỗi lệ một khối: tên, số lần ứng nghiệm, bảng dòng `notes` (vòng · ai · ô · xúc xắc · tiền trước → sau · ai cùng ô), lưới 20 điều kiện có nút ✓/✗/? (`marks[id][cond]`). Lệ đã lộ: khối chuyển sang kiểu hương ước, hiện điều kiện thật và chủ lệ.
-  3. `claimDialogHtml(step, view, text, pick)`: cửa sổ 3 bước: chọn lệ (chỉ lệ chưa lộ) → chọn sự kiện (8) → chọn điều kiện (20, xếp nhóm: tiền / xúc xắc / vị trí / tài sản / vòng). Bước cuối ghi rõ "Sai mất 50 vào quỹ". Nút quay lại từng bước.
+  3. `claimDialogHtml(step, view, text, pick)`: cửa sổ 3 bước: chọn lệ (chỉ lệ chưa lộ) → chọn sự kiện (8) → chọn điều kiện (20, xếp nhóm: tiền / xúc xắc / vị trí / tài sản / vòng). Bước cuối ghi rõ "Sai mất 80 vào quỹ" (số lấy từ `XL_TUNE.claimFine`). Nút quay lại từng bước.
   4. `claimResultHtml(ev, view, text)`: dấu ĐÚNG (quỹ bay về người đoán, số tiền) hoặc SAI (chỉ chữ "sai", không nói đã đoán gì).
   5. `fundHtml(amount)`: hũ quỹ trên HUD, 4 bậc ảnh theo mức (0 / < 150 / < 400 / ≥ 400), số tiền đếm lên khi đổi.
   6. `charterHtml(view, text)`: tờ hương ước liệt kê lệ đã lộ (KHI … MÀ … THÌ …, chủ lệ).
@@ -141,7 +142,7 @@ Tên lệ và id sự kiện/điều kiện: `src/core/customs.js` (`CUSTOMS`, `
 
 **☐ G12 · Hướng dẫn lệ làng** (sau A19, nhỏ)
 - **File:** `content/xomla.json` (khóa mới `customsHelp`).
-- **Làm:** 5 đoạn ≤ 200 ký tự cho cửa sổ luật: lệ là gì; sổ tay dùng thế nào; trình làng (1 lần/lượt, sai mất 50, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ); mẹo (giữ bí mật hay trình làng sớm); "chủ phòng biết hết". Thêm 3 câu `noClaim` khi nút bị mờ (chưa tới lượt / đã trình lượt này / không đủ 50).
+- **Làm:** 5 đoạn ≤ 200 ký tự cho cửa sổ luật: lệ là gì; sổ tay dùng thế nào; trình làng (1 lần/lượt, sai mất 80, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ); mẹo (giữ bí mật hay trình làng sớm); "chủ phòng biết hết". Thêm 3 câu `noClaim` khi nút bị mờ (chưa tới lượt / đã trình lượt này / không đủ tiền phạt).
 - **Xong khi:** JSON hợp lệ, test xanh, BOARD `chờ duyệt`.
 
 **Chờ người dùng (không giao):** áp màu A18 cho mù màu (để 0.11 Mọi màn hình).

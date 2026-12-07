@@ -97,7 +97,7 @@ test('viewFor: lệ chưa lộ chỉ gửi tên, lệ đã trình làng gửi đ
   assert.ok(!JSON.stringify(V.xl).includes('round50'));
 });
 
-test('trình làng sai: nộp 50 vào quỹ, sự kiện không lộ đã đoán gì, mỗi lượt một lần', () => {
+test('trình làng sai: nộp tiền phạt vào quỹ, sự kiện không lộ đã đoán gì, mỗi lượt một lần', () => {
   const S = withCustoms(xl(5), [['si_dien', 'round100']]);
   const r = act(S, { type: 'claim', id: 'si_dien', ev: 'buy', cond: 'round50' });
   assert.equal(r.state.xl.fund, CLAIM_FINE);
@@ -130,7 +130,7 @@ test('trình làng đúng: ẵm nửa quỹ, +2 uy tín, lệ vào hương ướ
   assert.equal(r.state.xl.fund, 60);
 });
 
-test('trình làng: từ chối id/sự kiện/điều kiện lạ, giữa lựa chọn, hoặc khi không đủ 50', () => {
+test('trình làng: từ chối id/sự kiện/điều kiện lạ, giữa lựa chọn, hoặc khi không đủ tiền phạt', () => {
   const S = withCustoms(xl(7), [['si_dien', 'round100']]);
   for (const a of [{ id: 'xx', ev: 'buy', cond: 'round100' }, { id: 'si_dien', ev: 'fly', cond: 'round100' }, { id: 'si_dien', ev: 'buy', cond: 'rich' }])
     assert.equal(applyAction(S, 0, { type: 'claim', ...a }).ok, false);
