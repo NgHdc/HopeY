@@ -1,5 +1,23 @@
 # Nhật ký agent Agy
 
+## 2026-12-07 · S3 (Tận dụng 38 mô hình sprite stack cũ dạng giấy cắt lớp + nét mực — Đợt 12, chờ duyệt)
+- Không sửa `src/`, không thêm npm/CDN, giữ nguyên `image.png`. Commit đủ 4 mốc (`eb259c0`, `9bac8d7`, `66edf78`, mốc 4 ảnh kiểm & tinh chỉnh):
+  - **Mốc 1 · `design/lab/ink/stackMesh.js`:** đọc dải lát `assets/stacks/out/<id>.png` (`w`, `h`, `count`, `spacing`), nhóm 1–3 lát thành tấm giấy đùn dày; trích đường bao điểm ảnh bằng Marching Squares + làm trơn Laplacian nhẹ + giản lược Ramer-Douglas-Peucker (không ra khối lập phương); ánh xạ màu gần nhất (khoảng cách redmean) về bảng màu dịu `assets/3d/palette-vietnam.json`; tô bằng shader tô phẳng `createCelMaterial` + nét mực `inkPass.js` chung; gộp mỗi mẫu thành đúng **1 Mesh / 1 lần vẽ** có cache và tự động khống chế `≤ 4 000` tam giác.
+  - **Mốc 2 · `design/lab/stack-gallery-ink.html`:** xếp lưới 8×5 đủ **38/38 mẫu** trong `assets/stacks/manifest.json` trên bệ giấy (`InstancedMesh`), kèm nút xoay, công tắc nét mực/nhãn và số tam giác từng mẫu.
+  - **Mốc 3 · `design/lab/ink/stackScenery.js`, `houses.js`, `boardInk.js`, `board-ink.html`:**
+    - Đặt đủ **5 địa danh** các ô `tile 1, 3, 6, 8, 9` phía trong bàn gần ô của nó, hợp địa hình, cao `0,73–1,26` ô (`≤ 2,5` ô), không đè đường hay lô: Làng Nôm (ô 1, đồng bằng đông), Phố Hiến – Chùa Chuông (ô 3, bãi cỏ đông), Cầu Hàm Rồng (ô 6, bắc ngang sông), Sầm Sơn – Hòn Trống Mái (ô 8, mép nước bờ tây), Thành Nhà Hồ (ô 9, trên sườn đồi tây-bắc).
+    - Đặt **Cầu Rồng cắt lớp** (`dn-cau-rong-pixel`, cao `1,26` ô, `1 260` tam giác) bắc ngang sông ngay cạnh Cầu Rồng low-poly S1 để người dùng chọn.
+    - Hỗ trợ nhà giấy cắt lớp **`house-1..4` và `hotel`** trên 5 lô `[1, 3, 6, 8, 9]`, có công tắc **"Cảnh: Sprite cũ / Low-poly"** (và `?scenery=compare` đặt từng cặp nhà cắt lớp cạnh nhà low-poly ngay trên lô).
+  - **Mốc 4 · Số đo & 4 ảnh kiểm trong `design/lab/check/`:**
+    - **Gallery (`stack-gallery-ink.html`, `s3-gallery.png`):** **38/38 mẫu**, mẫu nhiều tam giác nhất **`1 508` tam giác** (`dn-cau-rong-paper`, `≤ 4 000`), tổng `22 868` tam giác, **`159` lần vẽ**, `0` lỗi console.
+    - **Sa bàn (`board-ink.html`, `s3-1440-canh.png`, `s3-390-canh.png`, `s3-compare.png`):** chế độ sprite cũ **`262` lần vẽ/khung** (`< 300`, `118 582` tam giác), chế độ low-poly **`247` lần vẽ/khung** (`101 398` tam giác), `0` lỗi console.
+- **Kiểm thử:** `npm test` xanh **130/130**.
+- Việc tiếp theo: chờ **Claude & người dùng** xem 4 ảnh kiểm và duyệt S3. Đang vướng: không.
+
+| Thư viện 38 mẫu giấy cắt lớp (`s3-gallery.png`) | So sánh Low-poly (S2) vs Giấy cắt lớp (S3) (`s3-compare.png`) |
+|---|---|
+| ![S3 gallery 38 mẫu](../../design/lab/check/s3-gallery.png) | ![S3 compare](../../design/lab/check/s3-compare.png) |
+
 ## 2026-12-07 · S2 (Hoàn thiện style nét mực vẽ tay trên `board-ink.html` — 0.11 Đợt 0 vòng 2, chờ duyệt)
 - Đã `git fetch && git rebase origin/dev` (`c6b032a`, giữ nguyên `image.png`), sửa thẳng các file S1 trong `design/lab/board-ink.html`, `design/lab/ink/*.js`, `assets/3d/palette-vietnam.json` (không sửa `src/`, không thêm npm, không CDN).
 - **6 commit theo từng mục + tinh chỉnh sau khi tự soi ảnh kiểm:**
