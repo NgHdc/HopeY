@@ -103,6 +103,13 @@ export function terrainHeight(x, z) {
     return riverCarve + micro;
   }
 
+  // Giữ phẳng cho 2 nhánh đường rẽ góc ở đầu ô 0 (đông) và ô 10 (tây) để đồi không lấn mặt đường
+  const onWestTurn = x < -4.45 && z > -0.35 && z < 3.5;
+  const onEastTurn = x > 4.65 && z > -0.35 && z < 3.5;
+  if (onWestTurn || onEastTurn) {
+    return riverCarve;
+  }
+
   // Đồi núi thấp phía tây-bắc (x < -1.5, z < -1.2) tạo dáng dải đất Việt Nam (núi tây, biển/đồng bằng đông)
   const nwWeight = Math.max(0, Math.min(1, (-x - 1.4) / 4.2)) * Math.max(0, Math.min(1, (-z - 0.6) / 4.0));
   const hill1 = Math.exp(-(((x + 4.3) ** 2) / 3.8 + ((z + 3.2) ** 2) / 3.2)) * 1.15;
@@ -110,9 +117,13 @@ export function terrainHeight(x, z) {
   const eastRolling = Math.exp(-(((x - 3.8) ** 2) / 5.0 + ((z + 2.6) ** 2) / 3.6)) * 0.42;
   const wave = (Math.sin(x * 0.65) * Math.cos(z * 0.55) + 0.5) * 0.08 * (1 - Math.max(0, (z - 1.0) / 2.0));
 
+  // Làm phẳng dần khi tiến gần 2 nhánh đường rẽ góc để chuyển tiếp êm không tạo vách đứng
+  const turnFadeW = x < -3.6 && z > -1.4 ? Math.max(0, Math.min(1, (-z - 0.35) / 1.1)) : 1;
+  const turnFadeE = x > 3.8 && z > -1.4 ? Math.max(0, Math.min(1, (-z - 0.35) / 1.1)) : 1;
+
   // Khi tiến sát sông thì hạ đồi về bờ sông mượt mà
   const riverMask = Math.max(0, Math.min(1, (distRiver - rw) / 1.25));
-  const hills = (hill1 + hill2 + eastRolling + nwWeight * 0.35 + wave) * riverMask;
+  const hills = (hill1 + hill2 + eastRolling + nwWeight * 0.35 + wave) * riverMask * turnFadeW * turnFadeE;
 
   return hills + riverCarve;
 }

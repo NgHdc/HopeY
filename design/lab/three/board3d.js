@@ -41,6 +41,7 @@ export function createBoard3D(canvas, options = {}) {
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = options.shadows !== false;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(new THREE.Color(PALETTE_VN.sky), 1);
   // Tự reset mỗi khung để đo đúng tổng số lần vẽ (gồm cả color pass + normal pass + post pass)
@@ -156,8 +157,8 @@ export function createBoard3D(canvas, options = {}) {
     pixelPipeline.resize(width, height);
 
     const aspect = width / height;
-    // Màn hình dọc điện thoại mở rộng frustum để thấy trọn chiều ngang dải đường + Cầu Rồng
-    const baseFrustum = aspect < 0.75 ? frustumSize * 1.48 : width < 700 ? frustumSize * 1.15 : frustumSize;
+    // Màn hình dọc điện thoại mở rộng frustum để thấy trọn dải đường 11 ô, nhà và Cầu Rồng
+    const baseFrustum = aspect < 0.75 ? frustumSize * 1.92 : width < 700 ? frustumSize * 1.18 : frustumSize;
     camera.left = (-baseFrustum * aspect) / 2;
     camera.right = (baseFrustum * aspect) / 2;
     camera.top = baseFrustum / 2;
@@ -178,6 +179,7 @@ export function createBoard3D(canvas, options = {}) {
     if (pixelated) {
       pixelPipeline.render(scene, camera, tokensLayer.skipNormalMeshes);
     } else {
+      renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     }
@@ -271,7 +273,11 @@ export function createBoard3D(canvas, options = {}) {
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(allPickTargets, false);
     if (hits.length === 0) return -1;
-    const idx = hits[0].object.userData.tileIndex;
+    const hit = hits[0];
+    if (hit.object.userData.isLotPadInst && Number.isInteger(hit.instanceId)) {
+      return hit.instanceId;
+    }
+    const idx = hit.object.userData.tileIndex;
     return Number.isInteger(idx) ? idx : -1;
   }
 

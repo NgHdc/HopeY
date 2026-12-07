@@ -48,7 +48,6 @@ export function buildTokensLayer(gradientMap) {
   const baseRimMat = makeToonMaterial(PALETTE_VN.ink, gradientMap);
   const baseGeom = new THREE.CylinderGeometry(0.18, 0.21, 0.055, 8);
   const rimGeom = new THREE.CylinderGeometry(0.21, 0.23, 0.028, 8);
-  const spriteGeom = new THREE.PlaneGeometry(0.56, 0.56);
 
   const tokens = DEFAULT_PLAYERS.map((cfg, seat) => {
     const root = new THREE.Group();
@@ -70,16 +69,16 @@ export function buildTokensLayer(gradientMap) {
     base.receiveShadow = true;
     rig.add(rim, base);
 
-    // Mặt phẳng hiển thị sprite nhân vật 32×32 (đã có viền mực 1px từ A17)
-    const spriteMat = new THREE.MeshBasicMaterial({
+    // Sprite hướng thẳng về camera (HD-2D) giúp nhân vật 32×32 không bị nén chiều dọc ở góc 46°, cao ~0,55 ô
+    const spriteMat = new THREE.SpriteMaterial({
       color: '#FFFFFF',
       transparent: true,
       alphaTest: 0.45,
-      side: THREE.DoubleSide,
     });
-    const spriteMesh = new THREE.Mesh(spriteGeom, spriteMat);
-    spriteMesh.position.y = 0.33; // tổng chiều cao quân ~0.58 ô (chân chạm đế)
-    spriteMesh.castShadow = false;
+    const spriteMesh = new THREE.Sprite(spriteMat);
+    spriteMesh.center.set(0.5, 0.06);
+    spriteMesh.scale.set(0.72, 0.72, 1);
+    spriteMesh.position.y = 0.06;
     rig.add(spriteMesh);
     skipNormalMeshes.push(spriteMesh);
 
@@ -183,16 +182,9 @@ export function buildTokensLayer(gradientMap) {
     tok.texture.offset.set(col / 6, (5 - row) / 6);
   }
 
-  function tick(dt, camera) {
+  function tick(dt) {
     for (const tok of tokens) {
       tok.animClock += dt;
-
-      // Luôn xoay mặt sprite hướng về camera theo trục Y (billboard đứng thẳng)
-      if (camera) {
-        const dx = camera.position.x - tok.root.position.x;
-        const dz = camera.position.z - tok.root.position.z;
-        tok.spriteMesh.rotation.y = Math.atan2(dx, dz);
-      }
 
       if (tok.hop) {
         const h = tok.hop;
@@ -263,7 +255,6 @@ export function buildTokensLayer(gradientMap) {
   function dispose() {
     baseGeom.dispose();
     rimGeom.dispose();
-    spriteGeom.dispose();
     baseRimMat.dispose();
     for (const tok of tokens) {
       tok.baseMat.dispose();

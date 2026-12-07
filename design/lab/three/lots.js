@@ -150,52 +150,67 @@ export function buildLotsLayer(gradientMap) {
 
   const padMat = makeToonMaterial(PALETTE_VN.terrain.lotBase, gradientMap);
   const borderMat = makeToonMaterial(PALETTE_VN.terrain.lotBorder, gradientMap);
+  const stripMatBase = makeToonMaterial('#FFFFFF', gradientMap);
   const postMat = makeToonMaterial('#7C5A38', gradientMap);
   const voxelMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap });
 
   const lotRecords = [];
   const pickTargets = [];
-  const postGeom = new THREE.BoxGeometry(0.055, 0.14, 0.055);
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const flagPoleGeom = new THREE.BoxGeometry(0.035, 0.34, 0.035);
   const flagClothGeom = new THREE.BoxGeometry(0.16, 0.10, 0.025);
 
-  for (const tile of EDGE_TILES) {
+  const padH = 0.065;
+  const dummy = new THREE.Object3D();
+
+  // Gom nền lô, viền lô, dải màu quận và cọc rào vào InstancedMesh (4 draw calls thay cho ~65!)
+  const padInst = new THREE.InstancedMesh(unitBox, padMat, EDGE_TILES.length);
+  padInst.receiveShadow = true;
+  padInst.castShadow = true;
+  const rimInst = new THREE.InstancedMesh(unitBox, borderMat, EDGE_TILES.length);
+  rimInst.receiveShadow = true;
+  const stripInst = new THREE.InstancedMesh(unitBox, stripMatBase, EDGE_TILES.length);
+  stripInst.receiveShadow = true;
+
+  const buildableCount = EDGE_TILES.filter(t => t.buildable).length;
+  const postInst = new THREE.InstancedMesh(unitBox, postMat, buildableCount * 4);
+  postInst.castShadow = true;
+  let postIdx = 0;
+
+  EDGE_TILES.forEach((tile, idx) => {
     const p = lotPos(tile.index);
     const lotGroup = new THREE.Group();
     lotGroup.position.set(p.x, 0, p.z);
     lotGroup.name = `lot-${tile.index}`;
 
-    // Nền lô đất nổi nhẹ (tách hẳn khỏi dải đường)
-    const padH = 0.065;
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(p.w, padH, p.d), padMat);
-    pad.position.set(0, padH * 0.5, 0);
-    pad.receiveShadow = true;
-    pad.castShadow = true;
-    pad.userData.tileIndex = tile.index;
-    lotGroup.add(pad);
-    pickTargets.push(pad);
+    dummy.position.set(p.x, padH * 0.5, p.z);
+    dummy.scale.set(p.w, padH, p.d);
+    dummy.updateMatrix();
+    padInst.setMatrixAt(idx, dummy.matrix);
 
-    // Viền chân đế đất
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.05, 0.03, p.d + 0.05), borderMat);
-    rim.position.set(0, 0.015, 0);
-    rim.receiveShadow = true;
-    lotGroup.add(rim);
+    dummy.position.set(p.x, 0.015, p.z);
+    dummy.scale.set(p.w + 0.05, 0.03, p.d + 0.05);
+    dummy.updateMatrix();
+    rimInst.setMatrixAt(idx, dummy.matrix);
 
-    // Dải màu quận mỏng ở mép bắc của lô (giáp đường) để nhìn rõ lô thuộc ô nào
-    const stripMat = makeToonMaterial(tileColor(tile), gradientMap);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(p.w - 0.06, 0.018, 0.08), stripMat);
-    strip.position.set(0, padH + 0.009, -p.d * 0.5 + 0.06);
-    strip.receiveShadow = true;
-    lotGroup.add(strip);
+    dummy.position.set(p.x, padH + 0.009, p.z - p.d * 0.5 + 0.06);
+    dummy.scale.set(p.w - 0.06, 0.018, 0.08);
+    dummy.updateMatrix();
+    stripInst.setMatrixAt(idx, dummy.matrix);
+    stripInst.setColorAt(idx, new THREE.Color(tileColor(tile)));
 
-    // 4 cọc rào gỗ góc lô đất có thể xây
+    // Hộp pick nhẹ vô hình dùng raycast cho từng lô (không tốn draw call vì visible=false chỉ dùng kiểm raycast khi cần, hoặc pick qua padInst instanceId!)
     if (tile.buildable) {
       for (const sx of [-1, 1]) {
         for (const sz of [-1, 1]) {
-          const post = new THREE.Mesh(postGeom, postMat);
-          post.position.set(sx * (p.w * 0.5 - 0.05), padH + 0.07, sz * (p.d * 0.5 - 0.05));
-          post.castShadow = true;
-          lotGroup.add(post);
+          dummy.position.set(
+            p.x + sx * (p.w * 0.5 - 0.05),
+            padH + 0.07,
+            p.z + sz * (p.d * 0.5 - 0.05),
+          );
+          dummy.scale.set(0.055, 0.14, 0.055);
+          dummy.updateMatrix();
+          postInst.setMatrixAt(postIdx++, dummy.matrix);
         }
       }
     } else {
@@ -232,7 +247,16 @@ export function buildLotsLayer(gradientMap) {
       ownerColor: null,
       popAnim: 1,
     });
-  }
+  });
+
+  padInst.instanceMatrix.needsUpdate = true;
+  rimInst.instanceMatrix.needsUpdate = true;
+  stripInst.instanceMatrix.needsUpdate = true;
+  if (stripInst.instanceColor) stripInst.instanceColor.needsUpdate = true;
+  postInst.instanceMatrix.needsUpdate = true;
+  padInst.userData.isLotPadInst = true;
+  pickTargets.push(padInst);
+  group.add(padInst, rimInst, stripInst, postInst);
 
   // Nạp bất đồng bộ 5 mẫu nhà voxel từ assets/stacks/out/*.png
   const voxelModels = new Map();
@@ -330,7 +354,7 @@ export function buildLotsLayer(gradientMap) {
   }
 
   function dispose() {
-    postGeom.dispose();
+    unitBox.dispose();
     flagPoleGeom.dispose();
     flagClothGeom.dispose();
     voxelMat.dispose();

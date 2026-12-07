@@ -1,5 +1,29 @@
 # Nhật ký agent Agy
 
+## 2026-12-07 · A20 (Bản thử sa bàn three.js có lọc pixel — Đợt 11, chờ người dùng duyệt hướng B)
+- Đã `git fetch && git rebase origin/dev` (giữ nguyên `image.png` chưa commit), đọc kỹ `docs/ART_3D.md` và dựng hoàn chỉnh bản thử sa bàn 3D theo đúng 5 mốc (không sửa `src/**`, không npm, không CDN lúc chạy):
+  - **Mốc 1 (`5dd8108`):** chép cục bộ `three@0.187.0` (`design/lab/vendor/three/three.module.js`, `three.core.js`, `LICENSE` MIT, `VERSION.txt`), dựng địa hình heightmap liền khối (`terrain.js`), đường liền mạch và 11 ô phiến đá thấp (`tiles.js`, chỉ có màu quận + số ô + biểu tượng nhỏ, không chữ trên 3D), theo đúng hợp đồng `createBoard3D(canvas, { map })` (`update`, `tileScreen`, `pick`, `moveToken`, `dispose`).
+  - **Mốc 2 (`658cc7e`):** tách lớp lô đất mép ngoài đường (`lots.js`) và bộ dựng voxel có loại mặt ẩn (`voxel.js`) từ `assets/stacks/out/house-1..4.png` & `hotel.png` (cấp 1–4 thêm nhà trong lô, cấp phố là 1 khối lớn, không vượt biên lô; kèm `assets/3d/palette-vietnam.json`, `models.json`, `SOURCES.md`).
+  - **Mốc 3 (`0f8fab1`):** dòng sông uốn lượn có sóng bọt + 2 thuyền gỗ (`river.js`), cầu nhỏ trên đường giữa ô 5–6, Cầu Rồng voxel dựng trực tiếp từ 25 lát ngang `assets/stacks/out/dn-cau-rong-pixel.png` bắc ngang sông phía trong bàn (đầu rồng hướng Đông, cờ/đèn đổi màu theo chủ ô), và cảnh quan cây/đá `InstancedMesh` (`scenery.js`).
+  - **Mốc 4 (`2e0d131`):** bộ lọc pixel kiểu t3ssel8r (`pixelPass.js`, render target ÷3 trên máy tính / ÷2 trên điện thoại, phóng to `NearestFilter`, toon 3 bậc bảng màu A1, viền mực 1px `#1B263B` từ depth + normal), công tắc lọc pixel & bóng đổ PCF 1024, camera trực giao cố định ~46° xoay 4 hướng + zoom, 3 quân cờ pixel (Cô Hai, Bác Ba, Minh Thư) nhảy từng ô có squash & stretch (`tokens.js`), nhãn HTML tên/giá qua `tileScreen(i)`.
+  - **Mốc 5 (tối ưu draw calls, ảnh kiểm & số đo):** gộp đế ô, nền lô, bó vỉa, cọc rào bằng `InstancedMesh` và tắt vẽ lại shadow map ở lượt normal pass, giảm từ `653` xuống **`252–289` lần vẽ/khung** (`< 300`).
+- **Số đo hiệu năng (đo bằng Edge headless + phần mềm WebGL SwiftShader `--use-angle=swiftshader --enable-unsafe-swiftshader`):**
+  - `1440×900` bật lọc pixel (`480×300`, ÷3): **4–6 FPS** *(SwiftShader phần mềm)* · **268–289 lần vẽ/khung** (`pick(tile3) === 3`).
+  - `1440×900` tắt lọc pixel (`1440×900`): **2–3 FPS** *(SwiftShader phần mềm)* · **181 lần vẽ/khung**.
+  - `390×844` bật lọc pixel (`195×422`, ÷2): **8–9 FPS** *(SwiftShader phần mềm)* · **252–277 lần vẽ/khung**.
+  - **Dung lượng tải đầu (không tính three.js):** **~143,7 KB** (`< 1,5 MB`: HTML/JS ~107 KB + `assets/3d/*.json` 2,4 KB + 6 PNG lát cắt voxel 14,1 KB + 3 sprite sheet nhân vật 22,8 KB). *Lưu ý:* số FPS trên do CPU SwiftShader dựng phần mềm nên thấp; đề nghị người dùng mở trực tiếp `design/lab/board-three.html` qua server dev trên máy thật để đánh giá độ mượt GPU thực tế.
+- **8 ảnh kiểm trong `design/lab/check/`:** `a20-1440-thuong.png`, `a20-1440-nha.png`, `a20-1440-camera.png`, `a20-1440-mo.png`, `a20-390-thuong.png`, `a20-390-nha.png`, `a20-390-camera.png`, `a20-compare.png`.
+- **Kiểm thử:** `npm test` xanh **130/130** (`0` fail).
+- Việc tiếp theo: chờ **người dùng** xem ảnh & mở thử lab để chốt đi tiếp hướng B (A21/U17/K7) hay quay về A. Đang vướng: không.
+
+| So sánh bàn hiện tại vs bản thử A20 (lọc pixel) | Góc xoay camera (2/4) |
+|---|---|
+| ![A20 so sánh bàn hiện tại vs three.js](../../design/lab/check/a20-compare.png) | ![A20 camera xoay](../../design/lab/check/a20-1440-camera.png) |
+
+| Máy tính 1440px · Bật lọc pixel (÷3) | Máy tính 1440px · Tắt lọc pixel |
+|---|---|
+| ![A20 1440 lọc pixel](../../design/lab/check/a20-1440-nha.png) | ![A20 1440 tắt lọc](../../design/lab/check/a20-1440-mo.png) |
+
 ## 2026-12-07 · G12 (Hướng dẫn lệ làng + `noClaim` + `teaser` 8 lệ trong `content/xomla.json` — chờ Claude duyệt)
 - Đã `git fetch && git rebase dev` (lên `64f49a0`, giữ nguyên `image.png` chưa commit) và cập nhật `content/xomla.json`:
   - Thêm `customsHelp` (5 đoạn, `177–188 ≤ 200` ký tự): lệ là gì (3 lệ, 19 điều kiện), sổ tay (`✓/✗/?`), trình làng (1 lần/lượt, sai nộp `{fine}` vào quỹ, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ), mẹo giữ bí mật vs trình sớm, và ghi chú "chủ phòng biết hết" (I.9).

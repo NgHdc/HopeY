@@ -187,11 +187,13 @@ export function createPixelPipeline(renderer) {
     postMat.uniforms.uFar.value = camera.far;
 
     // 1. Vẽ cảnh thường (màu + bóng đổ + depth) vào render target độ phân giải thấp
+    renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
     renderer.setRenderTarget(colorRT);
     renderer.clear();
     renderer.render(scene, camera);
 
-    // 2. Vẽ pháp tuyến vào normalRT (ẩn sprite 2D có sẵn viền pixel để không bị khung chữ nhật)
+    // 2. Vẽ pháp tuyến vào normalRT — TẮT cập nhật lại shadowMap ở lượt này để không vẽ thừa bóng đổ lần 2!
+    renderer.shadowMap.needsUpdate = false;
     const prevBg = scene.background;
     const prevOverride = scene.overrideMaterial;
     const prevVis = skipNormalMeshes.map(m => m.visible);

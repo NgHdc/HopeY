@@ -165,55 +165,95 @@ export function buildRoadAndTiles(gradientMap) {
   const westCx = (westStart + westEnd) / 2;
 
   const roadThick = 0.055;
-  for (const [len, cx, tag] of [[eastLen, eastCx, 'east'], [westLen, westCx, 'west']]) {
-    const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(len, roadThick, ROAD_WIDTH), roadMat);
-    roadMesh.position.set(cx, roadThick * 0.5, ROAD_Z);
-    roadMesh.receiveShadow = true;
-    roadMesh.name = `road-${tag}`;
-    group.add(roadMesh);
+  const curbSpecs = [];
+  const roadSpecs = [];
 
-    // Viền đá bó vỉa hai bên đường (thấp, gọn)
+  for (const [len, cx] of [[eastLen, eastCx], [westLen, westCx]]) {
+    roadSpecs.push({ sx: len, sy: roadThick, sz: ROAD_WIDTH, x: cx, y: roadThick * 0.5, z: ROAD_Z });
     for (const side of [-1, 1]) {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(len, roadThick + 0.02, 0.075), curbMat);
-      curb.position.set(cx, (roadThick + 0.02) * 0.5, ROAD_Z + side * (ROAD_WIDTH * 0.5 + 0.035));
-      curb.receiveShadow = true;
-      curb.castShadow = true;
-      group.add(curb);
+      curbSpecs.push({
+        sx: len,
+        sy: roadThick + 0.02,
+        sz: 0.075,
+        x: cx,
+        y: (roadThick + 0.02) * 0.5,
+        z: ROAD_Z + side * (ROAD_WIDTH * 0.5 + 0.035),
+      });
     }
   }
 
   // Nhánh đường rẽ vào cạnh phải (sau ô 0) và cạnh trái (sau ô 10) gợi ý bàn cờ 4 cạnh chạy tiếp
-  for (const [xTurn, tag] of [[TILE_XS[0], 'turn-east'], [TILE_XS[10], 'turn-west']]) {
-    const stubLen = 2.6;
-    const stub = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH, roadThick, stubLen), roadMat);
-    stub.position.set(xTurn, roadThick * 0.5, ROAD_Z - ROAD_WIDTH * 0.5 - stubLen * 0.5);
-    stub.receiveShadow = true;
-    stub.name = `road-${tag}`;
-    group.add(stub);
-
+  for (const xTurn of [TILE_XS[0], TILE_XS[10]]) {
+    const stubLen = 2.45;
+    roadSpecs.push({
+      sx: ROAD_WIDTH,
+      sy: roadThick,
+      sz: stubLen,
+      x: xTurn,
+      y: roadThick * 0.5,
+      z: ROAD_Z - ROAD_WIDTH * 0.5 - stubLen * 0.5,
+    });
     for (const side of [-1, 1]) {
-      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.075, roadThick + 0.02, stubLen), curbMat);
-      curb.position.set(xTurn + side * (ROAD_WIDTH * 0.5 + 0.035), (roadThick + 0.02) * 0.5, ROAD_Z - ROAD_WIDTH * 0.5 - stubLen * 0.5);
-      curb.receiveShadow = true;
-      group.add(curb);
+      curbSpecs.push({
+        sx: 0.075,
+        sy: roadThick + 0.02,
+        sz: stubLen,
+        x: xTurn + side * (ROAD_WIDTH * 0.5 + 0.035),
+        y: (roadThick + 0.02) * 0.5,
+        z: ROAD_Z - ROAD_WIDTH * 0.5 - stubLen * 0.5,
+      });
     }
   }
 
-  // 11 Phiến ô thấp (chỉ cao 0.045 trên mặt đường ≈ 1–2 px ở màn hình lọc pixel)
+  // Gom toàn bộ nền đường (1 draw call) và bó vỉa (1 draw call) bằng InstancedMesh
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
+
+  const roadInst = new THREE.InstancedMesh(unitBox, roadMat, roadSpecs.length);
+  roadInst.receiveShadow = true;
+  roadSpecs.forEach((s, idx) => {
+    dummy.position.set(s.x, s.y, s.z);
+    dummy.scale.set(s.sx, s.sy, s.sz);
+    dummy.updateMatrix();
+    roadInst.setMatrixAt(idx, dummy.matrix);
+  });
+  roadInst.instanceMatrix.needsUpdate = true;
+  group.add(roadInst);
+
+  const curbInst = new THREE.InstancedMesh(unitBox, curbMat, curbSpecs.length);
+  curbInst.receiveShadow = true;
+  curbInst.castShadow = true;
+  curbSpecs.forEach((s, idx) => {
+    dummy.position.set(s.x, s.y, s.z);
+    dummy.scale.set(s.sx, s.sy, s.sz);
+    dummy.updateMatrix();
+    curbInst.setMatrixAt(idx, dummy.matrix);
+  });
+  curbInst.instanceMatrix.needsUpdate = true;
+  group.add(curbInst);
+
+  // 11 Phiến ô thấp: 1 InstancedMesh cho đế đá (1 draw call) + 11 PlaneGeometry cho mặt trên (11 draw calls thay vì 66!)
   const tileSideMat = makeToonMaterial(PALETTE_VN.terrain.stoneRim, gradientMap);
+  const tileBaseInst = new THREE.InstancedMesh(unitBox, tileSideMat, EDGE_TILES.length);
+  tileBaseInst.receiveShadow = true;
   const pickTargets = [];
   const tileRecords = [];
+  const tileH = 0.042;
+  const topPlaneGeom = new THREE.PlaneGeometry(1, 1);
+  topPlaneGeom.rotateX(-Math.PI / 2);
 
-  for (const tile of EDGE_TILES) {
+  EDGE_TILES.forEach((tile, idx) => {
     const p = tilePos(tile.index);
-    const tileH = 0.042;
+    dummy.position.set(p.x, roadThick + tileH * 0.5, p.z);
+    dummy.scale.set(p.w, tileH, p.d);
+    dummy.updateMatrix();
+    tileBaseInst.setMatrixAt(idx, dummy.matrix);
+
     const topTex = makeTileTopTexture(tile, null);
     const topMat = new THREE.MeshToonMaterial({ map: topTex, gradientMap });
-
-    // BoxGeometry material order: +x, -x, +y (top), -y, +z, -z
-    const mats = [tileSideMat, tileSideMat, topMat, tileSideMat, tileSideMat, tileSideMat];
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.w, tileH, p.d), mats);
-    mesh.position.set(p.x, roadThick + tileH * 0.5, p.z);
+    const mesh = new THREE.Mesh(topPlaneGeom, topMat);
+    mesh.scale.set(p.w, 1, p.d);
+    mesh.position.set(p.x, roadThick + tileH + 0.002, p.z);
     mesh.receiveShadow = true;
     mesh.castShadow = false;
     mesh.userData.tileIndex = tile.index;
@@ -229,7 +269,9 @@ export function buildRoadAndTiles(gradientMap) {
       ownerColor: null,
       pos: p,
     });
-  }
+  });
+  tileBaseInst.instanceMatrix.needsUpdate = true;
+  group.add(tileBaseInst);
 
   // Khung sáng khi hover / chọn ô
   const hlGeom = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02, 0.08, 1.02));
@@ -271,6 +313,8 @@ export function buildRoadAndTiles(gradientMap) {
   }
 
   function dispose() {
+    unitBox.dispose();
+    topPlaneGeom.dispose();
     for (const rec of tileRecords) rec.topTex.dispose();
   }
 
