@@ -46,8 +46,66 @@
     "util": "#177D8C"
   },
   "players": [
-    { "id": "non-la", "name": "Cô Hai", "color": "#C93420", "sheet": "assets/avatars/vietnam/non-la.png" },
-    { "id": "xich-lo", "name": "Bác Ba", "color": "#F0A814", "sheet": "assets/avatars/vietnam/xich-lo.png" },
-    { "id": "ao-dai", "name": "Minh Thư", "color": "#D43F84", "sheet": "assets/avatars/vietnam/ao-dai.png" }
-  ]
+    { "id": "non-la", "name": "Cô Hai", "color": "#C93420", "sheet": "assets/avatars/vietnam/non-la.png", "glb": "assets/avatars/lab/non-la-rigged.glb" },
+    { "id": "xich-lo", "name": "Bác Ba", "color": "#F0A814", "sheet": "assets/avatars/vietnam/xich-lo.png", "glb": "assets/avatars/lab/xich-lo-rigged.glb" },
+    { "id": "ao-dai", "name": "Minh Thư", "color": "#D43F84", "sheet": "assets/avatars/vietnam/ao-dai.png", "glb": "assets/avatars/lab/ao-dai-rigged.glb" }
+  ],
+  "inkStyle": {
+    "description": "Bảng màu style nét mực + tô phẳng 2 bậc (docs/ART_3D.md mục S)",
+    "ink": "#1B263B",
+    "light": "#FFF8E8",
+    "shadow": "#637E9C",
+    "deepShadow": "#3F5472",
+    "sky": {
+      "top": "#7CC5CE",
+      "mid": "#A8DCE0",
+      "horizon": "#E2EFE6",
+      "cloud": "#FBF7EC",
+      "cloudShadow": "#C5DBD7"
+    },
+    "terrain": {
+      "grassLight": "#93BA7C",
+      "grassMid": "#77A36B",
+      "grassDark": "#5A845C",
+      "hill": "#6D9468",
+      "mountain": "#6F837E",
+      "sand": "#E8D5A8",
+      "bank": "#CBB384",
+      "riverBed": "#3D738C",
+      "water": "#5AA9BE",
+      "waterDeep": "#418AA3",
+      "waterFoam": "#F2F7F0",
+      "road": "#E0CEAE",
+      "roadEdge": "#B59C78",
+      "stone": "#F4EFE2",
+      "stoneRim": "#C7BDA9",
+      "lotGrass": "#A8C68A",
+      "lotOwned": "#E8DFC5",
+      "lotBorder": "#8F7A5B",
+      "soilTop": "#9E7E5B",
+      "soilBot": "#68523E"
+    },
+    "foliage": {
+      "sage": "#6E9E6E",
+      "olive": "#8AB06C",
+      "deep": "#4E7A5E",
+      "highlight": "#A9C882",
+      "trunk": "#7B5B46"
+    },
+    "architecture": {
+      "roofRed": "#C95B42",
+      "roofWarm": "#D97552",
+      "roofBlue": "#4A668C",
+      "wallCream": "#F5ECD8",
+      "wallOchre": "#EAD4A2",
+      "wallSage": "#D4DFCE",
+      "wood": "#8C6345",
+      "window": "#496582",
+      "gold": "#EBB434",
+      "goldLight": "#F7CE60",
+      "dragonBelly": "#F4E2A8",
+      "bridgeDeck": "#A9B0B5",
+      "bridgePier": "#D2C9B6"
+    }
+  }
 }

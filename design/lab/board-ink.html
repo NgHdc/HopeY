@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>S1 · Sa bàn 3D nét mực + tô phẳng</title>
+  <style>
+    :root {
+      --paper: #FFFDF7;
+      --paper-2: #F4EAD2;
+      --ink: #1B263B;
+      --ink-2: #4B5B73;
+      --accent: #C94432;
+      --accent-2: #EBB434;
+      --sky: #A8DCE0;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #board-canvas:active { cursor: grabbing; }
+
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px 10px 13px 9px;
+      box-shadow: 3px 4px 0 var(--ink);
+      padding: 6px 10px;
+    }
+    .title-badge {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.01em;
+      color: var(--accent);
+      margin-right: 4px;
+    }
+    button.btn {
+      font: 700 13px/1.15 inherit;
+      color: var(--ink);
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      border-radius: 9px 7px 10px 8px;
+      box-shadow: 1.5px 2.5px 0 var(--ink);
+      padding: 6px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.btn:hover { background: #FBE5A8; }
+    button.btn:active { transform: translate(1px, 2px); box-shadow: none; }
+    button.btn.primary { background: var(--accent); color: #FFF; }
+    button.btn.primary:hover { background: #B33827; }
+    button.btn.active { background: var(--accent-2); }
+
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font: 700 13px/1.1 inherit;
+      padding: 4px 8px;
+      background: #FAF3E3;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    label.toggle input { accent-color: var(--accent); margin: 0; }
+
+    .stats-pill {
+      margin-left: auto;
+      pointer-events: auto;
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font: 700 12px/1.25 ui-monospace, "Cascadia Mono", Consolas, monospace;
+      box-shadow: 2px 3px 0 rgba(27, 38, 59, 0.35);
+      white-space: nowrap;
+    }
+
+    #tile-tooltip {
+      position: fixed;
+      z-index: 15;
+      pointer-events: none;
+      transform: translate(-50%, calc(-100% - 36px));
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 11px 9px 12px 10px;
+      box-shadow: 3px 4px 0 var(--ink);
+      padding: 6px 10px;
+      min-width: 140px;
+      max-width: 240px;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+    #tile-tooltip.show { opacity: 1; }
+    #tile-tooltip .tt-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    #tile-tooltip .tt-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1.5px solid var(--ink);
+      flex: none;
+    }
+    #tile-tooltip .tt-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      left: 10px;
+      bottom: 10px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .legend {
+      pointer-events: auto;
+      background: rgba(255, 253, 247, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      box-shadow: 2px 3px 0 var(--ink);
+    }
+
+    @media (max-width: 700px) {
+      .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; }
+      .panel { padding: 5px 6px; gap: 4px; border-width: 2px; box-shadow: 2px 3px 0 var(--ink); }
+      .title-badge { font-size: 12px; }
+      button.btn, label.toggle { font-size: 11px; padding: 5px 7px; }
+      .stats-pill { font-size: 10px; padding: 4px 7px; margin-left: 0; }
+      .hud-bottom { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="board-canvas"></canvas>
+  </div>
+
+  <header class="hud-top">
+    <div class="panel">
+      <span class="title-badge">S1 · Sa bàn nét mực</span>
+      <button id="btn-build" class="btn primary" type="button">Xây nhà (3 lô): Cấp 0</button>
+      <button id="btn-hop" class="btn" type="button">Quân nhảy 0 → 7</button>
+      <button id="btn-focus" class="btn" type="button">Gần nhân vật</button>
+      <button id="btn-cam" class="btn" type="button">Xoay (1/4)</button>
+      <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
+      <label class="toggle"><input id="chk-shadow" type="checkbox" checked> Bóng đổ</label>
+    </div>
+    <div id="stats" class="stats-pill">FPS — · Calls —</div>
+  </header>
+
+  <div id="tile-tooltip" role="status" aria-live="polite">
+    <div class="tt-head">
+      <span class="tt-swatch" id="tt-swatch"></span>
+      <span id="tt-name"></span>
+    </div>
+    <div class="tt-sub" id="tt-sub"></div>
+  </div>
+
+  <footer class="hud-bottom">
+    <div class="legend">Style nét mực + tô phẳng 2 bậc bóng lạnh (#1B263B) · Di chuột/chạm ô xem tên · Cuộn để zoom</div>
+  </footer>
+
+  <script type="module">
+    import { createBoard3D } from './ink/boardInk.js';
+    import { EDGE_TILES } from './three/layout.js';
+    import { inkTileColor } from './ink/inkShader.js';
+
+    const canvas = document.getElementById('board-canvas');
+    const statsEl = document.getElementById('stats');
+    const tooltip = document.getElementById('tile-tooltip');
+    const ttSwatch = document.getElementById('tt-swatch');
+    const ttName = document.getElementById('tt-name');
+    const ttSub = document.getElementById('tt-sub');
+    const btnBuild = document.getElementById('btn-build');
+    const btnHop = document.getElementById('btn-hop');
+    const btnFocus = document.getElementById('btn-focus');
+    const btnCam = document.getElementById('btn-cam');
+    const chkInk = document.getElementById('chk-ink');
+    const chkShadow = document.getElementById('chk-shadow');
+
+    const viewState = {
+      owner: Array(11).fill(null),
+      houses: Array(11).fill(0),
+      players: [
+        { id: 'non-la', name: 'Cô Hai', color: '#C94432', pos: 0 },
+      ],
+    };
+    viewState.owner[1] = 0;
+    viewState.owner[3] = 0;
+    viewState.owner[6] = 0;
+
+    const params = new URLSearchParams(location.search);
+    const initInk = params.get('ink') !== '0';
+    const initShadow = params.get('shadow') !== '0';
+    chkInk.checked = initInk;
+    chkShadow.checked = initShadow;
+
+    const board = createBoard3D(canvas, {
+      map: 'vietnam',
+      ink: initInk,
+      shadows: initShadow,
+      onStats(s) {
+        statsEl.textContent = `FPS ${s.fps} · ${s.calls} lần vẽ · ${s.rtW}×${s.rtH}`;
+      },
+    });
+    board.update(viewState);
+
+    let hoverTile = -1;
+    function showTooltipFor(idx) {
+      hoverTile = idx;
+      board.setHighlight(idx);
+      if (idx < 0 || idx >= EDGE_TILES.length) {
+        tooltip.classList.remove('show');
+        return;
+      }
+      const tile = EDGE_TILES[idx];
+      const pt = board.tileScreen(idx);
+      ttSwatch.style.background = inkTileColor(tile);
+      ttName.textContent = `#${tile.index} · ${tile.name}`;
+      const lv = viewState.houses[idx] || 0;
+      const lvTxt = lv === 5 ? ' · Phố' : lv > 0 ? ` · Nhà cấp ${lv}` : '';
+      ttSub.textContent = tile.price
+        ? `${tile.district ? tile.district + ' · ' : ''}${tile.price} ₫g${lvTxt}`
+        : (tile.note || '');
+      tooltip.style.left = `${Math.max(84, Math.min(window.innerWidth - 84, pt.x))}px`;
+      tooltip.style.top = `${Math.max(84, Math.min(window.innerHeight - 24, pt.y))}px`;
+      tooltip.classList.add('show');
+    }
+
+    canvas.addEventListener('pointermove', ev => {
+      const rect = canvas.getBoundingClientRect();
+      showTooltipFor(board.pick(ev.clientX - rect.left, ev.clientY - rect.top));
+    });
+    canvas.addEventListener('pointerdown', ev => {
+      const rect = canvas.getBoundingClientRect();
+      showTooltipFor(board.pick(ev.clientX - rect.left, ev.clientY - rect.top));
+    });
+
+    let zoom = 1.0;
+    canvas.addEventListener('wheel', ev => {
+      ev.preventDefault();
+      zoom = board.setZoom(zoom * (ev.deltaY < 0 ? 1.1 : 0.91));
+      if (hoverTile >= 0) showTooltipFor(hoverTile);
+    }, { passive: false });
+
+    const BUILD_STEPS = [0, 1, 3, 5];
+    let buildStepIdx = 0;
+    const BUILD_LOTS = [1, 3, 6];
+    function applyBuildLabel(lv) {
+      btnBuild.textContent = `Xây nhà (3 lô): ${lv === 5 ? 'Phố' : 'Cấp ' + lv}`;
+    }
+    btnBuild.addEventListener('click', () => {
+      buildStepIdx = (buildStepIdx + 1) % BUILD_STEPS.length;
+      const lv = BUILD_STEPS[buildStepIdx];
+      for (const i of BUILD_LOTS) viewState.houses[i] = lv;
+      applyBuildLabel(lv);
+      board.update(viewState);
+      if (hoverTile >= 0) showTooltipFor(hoverTile);
+    });
+
+    let focused = false;
+    btnFocus.addEventListener('click', () => {
+      focused = !focused;
+      board.focus(focused ? viewState.players[0].pos : null);
+      btnFocus.textContent = focused ? 'Toàn bàn' : 'Gần nhân vật';
+      btnFocus.classList.toggle('active', focused);
+    });
+
+    btnCam.addEventListener('click', () => {
+      const step = board.rotateCamera(1);
+      btnCam.textContent = `Xoay (${step + 1}/4)`;
+      setTimeout(() => { if (hoverTile >= 0) showTooltipFor(hoverTile); }, 350);
+    });
+
+    btnHop.addEventListener('click', () => {
+      btnHop.disabled = true;
+      if (viewState.players[0].pos !== 0) {
+        viewState.players[0].pos = 0;
+        board.update(viewState);
+      }
+      board.moveToken(0, [1, 2, 3, 4, 5, 6, 7], () => {
+        viewState.players[0].pos = 7;
+        btnHop.disabled = false;
+      });
+    });
+
+    chkInk.addEventListener('change', () => board.setInkEnabled(chkInk.checked));
+    chkShadow.addEventListener('change', () => board.setShadows(chkShadow.checked));
+
+    // Tham số URL phục vụ chụp ảnh kiểm (cam, zoom, houses, pos0, focus, hover, quality)
+    const camParam = Number(params.get('cam'));
+    if (Number.isInteger(camParam) && camParam >= 0) {
+      const step = board.setCameraDirection(camParam, true);
+      btnCam.textContent = `Xoay (${step + 1}/4)`;
+    }
+    const housesParam = params.get('houses');
+    if (housesParam) {
+      if (/^[0-5]$/.test(housesParam)) {
+        const lv = Number(housesParam);
+        for (const i of BUILD_LOTS) viewState.houses[i] = lv;
+        applyBuildLabel(lv);
+      } else {
+        for (const pair of housesParam.split(',')) {
+          const [ti, lv] = pair.split(':').map(Number);
+          if (Number.isInteger(ti) && ti >= 0 && ti < 11 && Number.isInteger(lv)) {
+            viewState.houses[ti] = Math.max(0, Math.min(5, lv));
+          }
+        }
+        applyBuildLabel(Math.max(...BUILD_LOTS.map(i => viewState.houses[i])));
+      }
+      board.update(viewState);
+    }
+    const pos0Param = params.get('pos0');
+    if (pos0Param !== null && Number.isInteger(Number(pos0Param))) {
+      viewState.players[0].pos = Math.max(0, Math.min(10, Number(pos0Param)));
+      board.update(viewState);
+    }
+    const focusParam = params.get('focus');
+    if (focusParam !== null && Number.isInteger(Number(focusParam))) {
+      focused = true;
+      board.focus(Number(focusParam), true);
+      btnFocus.textContent = 'Toàn bàn';
+      btnFocus.classList.add('active');
+    }
+    const zoomParam = Number(params.get('zoom'));
+    if (Number.isFinite(zoomParam) && zoomParam > 0) {
+      zoom = board.setZoom(zoomParam, true);
+    }
+    if (params.get('quality') === 'low') {
+      board.setQuality('low');
+      chkShadow.checked = false;
+    }
+
+    let readyDone = false;
+    board.ready.then(() => {
+      readyDone = true;
+      const hoverParam = params.get('hover');
+      if (hoverParam !== null && Number.isInteger(Number(hoverParam))) {
+        showTooltipFor(Number(hoverParam));
+      }
+    });
+
+    window.__s1 = { board, viewState, showTooltipFor, isReady: () => readyDone };
+  </script>
+</body>
+</html>
