@@ -51,6 +51,7 @@ export function buildInkTerrain() {
   const cMountain = new THREE.Color(PALETTE_INK.terrain.mountain);
   const cSand = new THREE.Color(PALETTE_INK.terrain.sand);
   const cBank = new THREE.Color(PALETTE_INK.terrain.bank);
+  const cMud = new THREE.Color(PALETTE_INK.terrain.mudBank);
   const cBed = new THREE.Color(PALETTE_INK.terrain.riverBed);
   const cRoadMargin = new THREE.Color('#9AAEA0');
   const tmp = new THREE.Color();
@@ -85,13 +86,13 @@ export function buildInkTerrain() {
       }
     }
 
-    if (dRiver < rw + 0.70) {
-      const sandT = 1 - Math.max(0, Math.min(1, (dRiver - rw * 0.86) / 0.70));
-      lerpColor(tmp, cSand, sandT * 0.80, tmp);
+    if (dRiver < rw + 0.68) {
+      const sandT = 1 - Math.max(0, Math.min(1, (dRiver - rw * 0.90) / 0.68));
+      lerpColor(tmp, cBank, sandT * 0.72, tmp);
     }
-    if (dRiver < rw + 0.12) {
-      const bankT = 1 - Math.max(0, Math.min(1, (dRiver - rw * 0.62) / (rw * 0.38 + 0.12)));
-      lerpColor(tmp, cBank, bankT * 0.75, tmp);
+    if (dRiver < rw + 0.24) {
+      const mudT = 1 - Math.max(0, Math.min(1, (dRiver - rw * 0.68) / (rw * 0.32 + 0.24)));
+      lerpColor(tmp, cMud, mudT * 0.85, tmp);
     }
     if (h < -0.18) {
       const bedT = Math.min(1, (-h - 0.18) / 0.30);
@@ -526,22 +527,68 @@ export function buildInkRiverAndRoadBridge() {
       uniform vec3 uInk;
       varying vec2 vUv;
 
+      float hash21(vec2 p) {
+        p = fract(p * vec2(127.1, 311.7));
+        p += dot(p, p + 34.5);
+        return fract(p.x * p.y);
+      }
+
+      // Gợn nước dạng nét cong ngắn vẽ mực (hoàn toàn không còn ô vuông trắng)
+      float curvedInkRipple(vec2 uv, vec2 scale, float speed, float seed) {
+        vec2 p = vec2(uv.x * scale.x, uv.y * scale.y - uTime * speed);
+        vec2 cell = floor(p);
+        vec2 f = fract(p);
+        float rnd = hash21(cell + seed);
+        if (rnd < 0.42) return 0.0;
+
+        float ox = 0.22 + 0.56 * fract(rnd * 7.31);
+        float oy = 0.28 + 0.44 * fract(rnd * 13.7);
+        float halfLen = 0.16 + 0.14 * fract(rnd * 5.17);
+        float dx = (f.x - ox) / halfLen;
+        if (abs(dx) > 1.0) return 0.0;
+
+        // Nét cong mảnh hình cánh cung nhẹ
+        float curveY = oy + (1.0 - dx * dx) * 0.095 * (rnd > 0.7 ? 1.0 : -1.0);
+        float distY = abs(f.y - curveY);
+        float taper = 1.0 - dx * dx;
+        float thick = 0.032 * taper;
+        return 1.0 - smoothstep(thick * 0.55, thick, distY);
+      }
+
+      // Vệt sáng dài mảnh uốn lượn trôi chậm dọc dòng chảy
+      float flowHighlight(vec2 uv, float laneX, float phase, float speed) {
+        float waveX = laneX + sin(uv.y * 3.8 - uTime * speed + phase) * 0.028;
+        float distX = abs(uv.x - waveX);
+        float seg = sin(uv.y * 3.2 - uTime * (speed * 1.15) + phase * 2.1);
+        float segMask = smoothstep(0.35, 0.55, seg);
+        return (1.0 - smoothstep(0.008, 0.015, distX)) * segMask;
+      }
+
       void main() {
         float center = 1.0 - abs(vUv.x * 2.0 - 1.0);
-        // 2 bậc nước phẳng sạch kiểu minh họa
-        float deepWave = sin(vUv.y * 5.0 - uTime * 1.4) * 0.035;
-        vec3 col = mix(uShallow, uDeep, smoothstep(0.35, 0.39, center + deepWave));
 
-        // Bọt bờ uốn mềm như nét cọ
-        float bankWave = sin(vUv.y * 7.5 - uTime * 1.8) * 0.035 + sin(vUv.y * 15.0 + uTime) * 0.015;
-        float foamEdge = 1.0 - smoothstep(0.11, 0.14, center + bankWave);
+        // 2 bậc nước phẳng dịu kiểu minh họa
+        float deepWave = sin(vUv.y * 4.2 - uTime * 0.45) * 0.032;
+        vec3 col = mix(uShallow, uDeep, smoothstep(0.34, 0.36, center + deepWave));
 
-        // Vệt sóng dài trôi dọc dòng
-        float lane = sin(vUv.x * 18.0 + sin(vUv.y * 3.0) * 1.2);
-        float streak = sin(vUv.y * 9.0 - uTime * 2.1 + floor(vUv.x * 6.0) * 2.4);
-        float ripple = step(0.88, streak) * step(0.35, lane) * step(0.24, center);
+        // Viền bọt mảnh sát bờ uốn theo dòng chảy
+        float bankWave = sin(vUv.y * 6.5 - uTime * 0.65) * 0.024 + sin(vUv.y * 13.0 + uTime * 0.35) * 0.010;
+        float bankFoam = (1.0 - smoothstep(0.055, 0.072, center + bankWave)) * smoothstep(0.01, 0.03, center);
+        float bankInk = (1.0 - smoothstep(0.072, 0.092, center + bankWave)) * smoothstep(0.055, 0.072, center + bankWave);
 
-        col = mix(col, uFoam, max(foamEdge * 0.85, ripple * 0.55));
+        // Gợn nét cong ngắn vẽ mực trôi chậm
+        float inkArc1 = curvedInkRipple(vUv, vec2(4.2, 5.2), 0.24, 1.7);
+        float inkArc2 = curvedInkRipple(vUv, vec2(5.5, 6.4), 0.18, 8.3);
+        float inkRipple = clamp(inkArc1 + inkArc2, 0.0, 1.0) * smoothstep(0.16, 0.26, center);
+
+        // Vệt sáng dài mảnh trôi chậm giữa dòng
+        float hi1 = flowHighlight(vUv, 0.36, 0.6, 0.32);
+        float hi2 = flowHighlight(vUv, 0.62, 2.9, 0.26);
+        float hi3 = flowHighlight(vUv, 0.49, 4.7, 0.36);
+        float hiMask = clamp(hi1 + hi2 + hi3, 0.0, 1.0) * smoothstep(0.20, 0.30, center);
+
+        col = mix(col, uFoam, max(bankFoam * 0.72, hiMask * 0.58));
+        col = mix(col, uInk, max(inkRipple * 0.34, bankInk * 0.28));
         gl_FragColor = vec4(col, 0.96);
         #include <colorspace_fragment>
       }
@@ -553,6 +600,43 @@ export function buildInkRiverAndRoadBridge() {
   const waterMesh = new THREE.Mesh(waterGeom, waterMat);
   waterMesh.name = 'ink-river-surface';
   group.add(waterMesh);
+
+  // Viền đá cuội & bờ kè dọc 2 bên mép sông (1 InstancedMesh duy nhất -> chỉ +1 draw call)
+  const bankStoneSpecs = [];
+  for (let i = 0; i < 34; i++) {
+    const t = (i + 0.5) / 34;
+    const z = BOARD_MIN_Z + 0.25 + (BOARD_MAX_Z - BOARD_MIN_Z - 0.50) * t;
+    // Tránh chồng lên cầu đường bộ và mố Cầu Rồng
+    if (Math.abs(z - ROAD_Z) < 0.72 || Math.abs(z + 0.65) < 0.72) continue;
+    const cx = riverCenterX(z);
+    const hw = riverHalfWidth(z);
+    for (const side of [-1, 1]) {
+      const jitter = Math.sin(i * 4.7 + side * 2.1) * 0.06;
+      const sx = cx + side * (hw + 0.05 + jitter);
+      const sy = Math.max(WATER_Y + 0.015, terrainHeight(sx, z) + 0.02);
+      const sc = 0.09 + (Math.abs(Math.sin(i * 2.3 + side)) * 0.075);
+      bankStoneSpecs.push({ x: sx, y: sy, z, sc, ry: i * 1.3 + side, isDark: (i + (side > 0 ? 1 : 0)) % 3 === 0 });
+    }
+  }
+  const bankStoneGeom = new THREE.DodecahedronGeometry(1, 0);
+  const bankStoneMat = createCelMaterial({ color: '#FFFFFF', threshold: 0.14, shadowStrength: 0.62 });
+  const bankStones = new THREE.InstancedMesh(bankStoneGeom, bankStoneMat, bankStoneSpecs.length);
+  bankStones.castShadow = true;
+  bankStones.receiveShadow = true;
+  const dummyStone = new THREE.Object3D();
+  const cStoneLight = new THREE.Color('#ABA498');
+  const cStoneDark = new THREE.Color('#867E74');
+  bankStoneSpecs.forEach((s, idx) => {
+    dummyStone.position.set(s.x, s.y, s.z);
+    dummyStone.rotation.set(idx * 0.35, s.ry, idx * 0.22);
+    dummyStone.scale.set(s.sc * 1.25, s.sc * 0.55, s.sc * 1.15);
+    dummyStone.updateMatrix();
+    bankStones.setMatrixAt(idx, dummyStone.matrix);
+    bankStones.setColorAt(idx, s.isDark ? cStoneDark : cStoneLight);
+  });
+  bankStones.instanceMatrix.needsUpdate = true;
+  if (bankStones.instanceColor) bankStones.instanceColor.needsUpdate = true;
+  group.add(bankStones);
 
   // Mặt cắt nước 2 biên bắc/nam
   const capMat = createCelMaterial({ color: PALETTE_INK.terrain.waterDeep });
