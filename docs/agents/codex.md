@@ -129,3 +129,10 @@
 - `src/render/customs.js` lấy mức phạt từ `XL_TUNE.claimFine` hoặc tham số; lời nhắc lấy từ `customsHelp`/`noClaim` và thay `{fine}`.
 - Sổ tay lệ chưa lộ chỉ hiện `teaser`; `hint` của lệ đã lộ nằm trong Hương ước. Lab dùng bản chữ G12 từ nhánh Agy.
 - `tests/render/customs.test.mjs` kiểm tra hint kín không xuất hiện và tiền phạt mặc định/ghi đè. Tiếp theo: U16; không vướng.
+
+## 2026-12-07 · U16
+- Chuyển hiệu ứng nghiêng/nảy vào `src/go.css` và bộ gắn/tháo `mountJuice(root)` trong `src/render/juice.js`; lab U10 nay nạp chính hai file này.
+- K5: trong `goHtml`, gắn `data-juice-tilt` lên `.go-pop .card` do `deedHtml`/`eventCardHtml` tạo; gắn `data-juice-bounce` lên các `.go-dock .btn` hành động.
+- K5 gọi `mountJuice(document.querySelector('.game.go'))` sau render và gọi hàm tháo trả về trước khi thay màn. Test render kiểm tra chuột, cảm ứng, giảm chuyển động và tháo listener.
+- Lab và hai tài nguyên `src/` trả HTTP 200; `npm test` 124/124, render 19/19. Trình duyệt headless lỗi GPU nên chưa chụp lại ảnh U16.
+- Tiếp theo: Claude ghép thuộc tính và vòng đời vào `goHtml`/`main.js`, kiểm tra hình trong trình duyệt.

@@ -7,9 +7,10 @@
   <link rel="stylesheet" href="../tokens.css">
   <link rel="stylesheet" href="../themes/vietnam.css">
   <link rel="stylesheet" href="../themes/juice.css">
+  <link rel="stylesheet" href="../../src/go.css">
 </head>
 <body data-map="vietnam">
-  <main class="juice-lab">
+  <main class="juice-lab go">
     <header class="lab-heading">
       <span class="eyebrow">DESIGN LAB / U10</span>
       <h1>Chạm vào cuộc chơi</h1>
@@ -52,38 +53,11 @@
         <p class="block-note">Ấn co ngang, dãn dọc, rồi trở về nguyên dáng trong 170 ms.</p>
       </article>
     </section>
-    <footer>U10 · Lab độc lập, chưa ghép vào game</footer>
+    <footer>U16 · Lab dùng CSS và JS trong src/</footer>
   </main>
-  <script>
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const hover = matchMedia('(hover: hover) and (pointer: fine)');
-    const cards = document.querySelectorAll('[data-juice-tilt]');
-    function reset(card) {
-      card.style.removeProperty('--tilt-x');
-      card.style.removeProperty('--tilt-y');
-    }
-    cards.forEach(card => {
-      card.addEventListener('pointermove', event => {
-        if (reduced.matches || !hover.matches || event.pointerType === 'touch') return;
-        const rect = card.getBoundingClientRect();
-        const x = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1));
-        const y = Math.max(-1, Math.min(1, (event.clientY - rect.top) / rect.height * 2 - 1));
-        card.style.setProperty('--tilt-x', `${(-y * 8).toFixed(2)}deg`);
-        card.style.setProperty('--tilt-y', `${(x * 8).toFixed(2)}deg`);
-      });
-      card.addEventListener('pointerleave', () => reset(card));
-    });
-    reduced.addEventListener('change', () => cards.forEach(reset));
-    hover.addEventListener('change', () => cards.forEach(reset));
-    document.querySelectorAll('[data-juice-bounce]').forEach(button => {
-      button.addEventListener('click', () => {
-        if (reduced.matches) return;
-        button.classList.remove('juice-bounce');
-        void button.offsetWidth;
-        button.classList.add('juice-bounce');
-      });
-      button.addEventListener('animationend', () => button.classList.remove('juice-bounce'));
-    });
+  <script type="module">
+    import { mountJuice } from '../../src/render/juice.js';
+    mountJuice(document.querySelector('.juice-lab'));
   </script>
 </body>
 </html>
