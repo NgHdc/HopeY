@@ -1,5 +1,9 @@
 # Nhật ký agent Agy
 
+## 2026-12-08 · S5c (Hạ chói Cầu Rồng vàng + đổi `testSentence` sang "tô phẳng" — chờ Claude duyệt)
+- **Đã làm & file:** hạ sáng/độ đậm vàng Cầu Rồng trong `design/lab/ink/dragonBridge.js` (`#EAB22C/#F5CA52` → `#C99A3E/#D8B058`, OKLCH `L≈0.71/0.77`, `C≈0.12`, lệch sắc `≤ 4°`, `threshold: 0.16`, đèn lồng `#D8C37A`); đổi `testSentence` sang "tranh tô phẳng vẽ nét mực tay" trong `assets/3d/style-vietnam.json` và `docs/ART_3D.md` mục S; chụp `design/lab/check/s5c-1440.png` (`139,6 KB < 400 KB`).
+- **Số đo & tiếp theo:** `style_check.mjs` xanh 2/2 (`board-ink`: 256 calls, hueShift `17.679°`, chroma `0.182`, lightness `0.93`, 0 lỗi; `stack-gallery-ink`: 159 calls, hueShift `24.923°`, chroma `0.182`, lightness `0.938`, 0 lỗi); `npm test` 136/136 xanh. Chờ **Claude** duyệt; **vướng:** không.
+
 ## 2026-12-08 · S5b (Ngưỡng OKLCH trong `style-vietnam.json`, hạ sáng Cầu Hàm Rồng, lan can không lặp đều — chờ Claude duyệt)
 - **Đã làm:** cập nhật `assets/3d/style-vietnam.json` (`paletteFile: "palette-vietnam.json"`, bỏ `maxSaturation`, đặt `maxChroma: 0.2`, `maxLightness: 0.94`, `accentIds` 3 quân người chơi, ghi giải thích từng ngưỡng trong `notes` và `docs/ART_3D.md` mục S kèm dòng `"lan can không lặp đều như máy"`); sửa `boardInk.js` bỏ màu nhân `#FFFFFF` mặc định trên ô có texture; hạ sáng Cầu Hàm Rồng (`L` từ `0.813 → 0.727`, thép sáng trung tính không ám xanh, lệch sắc `≤ 12.3°`); làm lan can Cầu Hàm Rồng, Cầu Rồng và cầu đường nhỏ gom cụm lệch nhịp.
 - **File:** `assets/3d/style-vietnam.json`, `docs/ART_3D.md`, `design/lab/ink/{boardInk,stackMesh,dragonBridge,terrainInk}.js`, `design/lab/check/{s5b-compare,s5b-1440}.png`.
