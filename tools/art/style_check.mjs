@@ -32,6 +32,8 @@ function argsOf(argv) {
     if (!argv[i + 1]) throw new Error(`Thiếu giá trị cho ${argv[i]}`);
     if (argv[i] === '--style') args.style = argv[i + 1];
     else if (argv[i] === '--url') args.urls.push(new URL(argv[i + 1], process.env.BASE_URL || 'http://127.0.0.1:5173/').href);
+    else if (argv[i] === '--required-layers') args.requiredLayers = argv[i + 1].split(',').filter(Boolean);
+    else if (argv[i] === '--max-shading-steps') args.maxShadingSteps = Number(argv[i + 1]);
     else throw new Error(`Tùy chọn không hợp lệ: ${argv[i]}`);
   }
   if (!args.style || !args.urls.length) throw new Error('Cần --style và ít nhất một --url');
@@ -43,7 +45,8 @@ async function browserReports(urls) {
   const profile = mkdtempSync(join(tmpdir(), 'style-check-'));
   const port = 9300 + Math.floor(Math.random() * 500);
   const child = spawn(browser, [
-    '--headless=new', '--disable-gpu', '--enable-unsafe-swiftshader',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--enable-unsafe-swiftshader',
+    '--allow-file-access-from-files',
     `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank',
   ], { stdio: 'ignore' });
   let ws;
@@ -120,6 +123,8 @@ try {
   const args = argsOf(process.argv.slice(2));
   const stylePath = resolve(args.style);
   const style = JSON.parse(readFileSync(stylePath, 'utf8'));
+  if (args.requiredLayers) style.requiredLayers = args.requiredLayers;
+  if (args.maxShadingSteps !== undefined) style.maxShadingSteps = args.maxShadingSteps;
   if (style.maxSaturation !== undefined && style.maxChroma === undefined)
     process.stderr.write('Cảnh báo: maxSaturation đã cũ; bỏ qua kiểm tra độ đậm màu. Hãy dùng maxChroma.\n');
   const palettePath = resolvePalettePath(stylePath, style.paletteFile);

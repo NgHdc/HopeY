@@ -72,6 +72,8 @@ export function evaluateStyle(style, palette, pages) {
   ];
   if (style.maxChroma !== undefined) specs.push(['chroma', style.maxChroma], ['paletteChroma', style.maxChroma]);
   if (style.maxLightness !== undefined) specs.push(['lightness', style.maxLightness]);
+  if (style.requiredLayers !== undefined) specs.push(['layers', 0]);
+  if (style.maxShadingSteps !== undefined) specs.push(['shadingSteps', style.maxShadingSteps]);
   for (const [name, limit] of specs) data.set(name, { limit, worst: 0, pass: Number.isFinite(limit) });
   const sourceHexes = new Set();
   const accentIds = new Set(style.accentIds || []);
@@ -91,6 +93,22 @@ export function evaluateStyle(style, palette, pages) {
       measure('contract', 1, label);
     } else {
       measure('drawCalls', report.drawCalls, label);
+      if (data.has('layers')) {
+        if (!Array.isArray(style.requiredLayers) || style.requiredLayers.some(x => typeof x !== 'string') ||
+            !Array.isArray(report.layers) || report.layers.some(x => typeof x !== 'string'))
+          measure('contract', 1, `${label} layers`);
+        else for (const layer of style.requiredLayers)
+          if (!report.layers.includes(layer)) measure('layers', 1, `${label} ${layer}`);
+      }
+      if (data.has('shadingSteps')) {
+        if (!Array.isArray(report.shadingSteps) || !report.shadingSteps.length)
+          measure('contract', 1, `${label} shadingSteps`);
+        else for (const material of report.shadingSteps) {
+          if (!Number.isInteger(material?.steps) || material.steps < 1)
+            measure('contract', 1, `${label} shadingSteps`);
+          else measure('shadingSteps', material.steps, `${label} ${material.material || '?'}`);
+        }
+      }
       for (const object of report.objects) {
         const id = `${label} ${object?.id || '?'}`;
         if (!object || typeof object.id !== 'string' || !['house', 'landmark', 'character', 'prop', 'terrain'].includes(object.kind) || !Number.isFinite(object.tris) || object.tris < 0 || !Array.isArray(object.colors)) {

@@ -100,7 +100,7 @@ const SHARED_DEEP_TINT = new THREE.Color(PALETTE_INK.deepShadow);
 export function setInkShadowColor(color = PALETTE_INK.shadow) { SHARED_SHADOW_TINT.set(color); }
 
 /**
- * Tạo vật liệu tô phẳng 2 bậc sáng–bóng (thêm bậc 3 cho vùng rất tối), bóng nhuộm màu lạnh, mép bóng cứng.
+ * Tạo vật liệu tô phẳng đúng 2 bậc sáng–bóng, bóng nhuộm màu lạnh, mép bóng cứng.
  * Kế thừa MeshToonMaterial để giữ trọn skinning (SkinnedMesh), instancing, shadow map và vertexColors.
  */
 export function createCelMaterial(options = {}) {
@@ -128,6 +128,7 @@ export function createCelMaterial(options = {}) {
   };
 
   mat.userData.celUniforms = uniforms;
+  mat.userData.shadingSteps = 2;
 
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -157,15 +158,12 @@ export function createCelMaterial(options = {}) {
       ) {
         float ndl = dot(geometryNormal, directLight.direction);
         // Ranh giới sáng/bóng cứng (dải chống răng cưa rất hẹp 0.03)
-        float litDiffuse = smoothstep(uCelThreshold - 0.018, uCelThreshold + 0.018, ndl);
+        float litDiffuse = step(uCelThreshold, ndl);
 
         // Bóng đổ thật từ shadow map cũng cắt mép cứng
         float shadowRaw = clamp(max(directLight.color.r, max(directLight.color.g, directLight.color.b)), 0.0, 1.0);
-        float litShadow = smoothstep(0.42, 0.54, shadowRaw);
+        float litShadow = step(0.48, shadowRaw);
         float lit = litDiffuse * litShadow;
-
-        // Bậc 3 cho vùng rất tối hướng ngược nắng hoàn toàn
-        float deepMask = 1.0 - smoothstep(-0.48, -0.40, ndl);
 
         vec3 baseCol = material.diffuseColor;
         vec3 litCol = baseCol * mix(vec3(1.0), uLitTint, 0.45);
@@ -173,9 +171,7 @@ export function createCelMaterial(options = {}) {
         // Bóng nhuộm màu lạnh (xanh xám), tuyệt đối không dùng đen xám
         vec3 coolShadow = mix(baseCol * uShadowTint, mix(baseCol, uShadowTint, 0.42) * 0.78, 0.45);
         vec3 shadowCol = mix(baseCol, coolShadow, uShadowStrength);
-        vec3 deepCol = mix(shadowCol, baseCol * uDeepTint * 0.92, deepMask * 0.48);
-
-        reflectedLight.directDiffuse += mix(deepCol, litCol, lit);
+        reflectedLight.directDiffuse += mix(shadowCol, litCol, lit);
       }
 
       void RE_IndirectDiffuse_Toon(
@@ -197,7 +193,7 @@ export function createCelMaterial(options = {}) {
     );
   };
 
-  mat.customProgramCacheKey = () => 'ink-cel-2band-v2';
+  mat.customProgramCacheKey = () => 'ink-cel-2band-v3';
   return mat;
 }
 

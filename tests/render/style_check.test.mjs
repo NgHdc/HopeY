@@ -54,3 +54,18 @@ test('kiểm draw calls, tam giác, console và hợp đồng', () => {
   for (const name of ['drawCalls', 'trisHouse', 'consoleErrors']) assert.equal(check(r, name).pass, false);
   assert.equal(check(result([{ url: 'bad', report: null, consoleErrors: [] }]), 'contract').pass, false);
 });
+
+test('requiredLayers bắt lớp thiếu và lớp không hiện trong báo cáo', () => {
+  const rules = { ...style, requiredLayers: ['sky', 'clouds', 'trees', 'props', 'river-ripples', 'river-banks'] };
+  const good = page([], { layers: rules.requiredLayers });
+  assert.equal(check(result([good], {}, rules), 'layers').pass, true);
+  assert.equal(check(result([page([], { layers: ['sky', 'clouds'] })], {}, rules), 'layers').pass, false);
+  assert.equal(check(result([page([])], {}, rules), 'contract').pass, false);
+});
+
+test('maxShadingSteps chặn vật liệu nhiều hơn hai bậc bóng', () => {
+  const rules = { ...style, maxShadingSteps: 2 };
+  assert.equal(check(result([page([], { shadingSteps: [{ material: 'MeshToonMaterial', steps: 2 }] })], {}, rules), 'shadingSteps').pass, true);
+  assert.equal(check(result([page([], { shadingSteps: [{ material: 'MeshStandardMaterial', steps: 3 }] })], {}, rules), 'shadingSteps').pass, false);
+  assert.equal(check(result([page([])], {}, rules), 'contract').pass, false);
+});

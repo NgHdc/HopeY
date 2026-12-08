@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Phố Giấy style rules",
+  "type": "object",
+  "properties": {
+    "requiredLayers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "maxShadingSteps": { "type": "integer", "minimum": 1 }
+  }
+}
