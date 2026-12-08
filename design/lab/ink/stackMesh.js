@@ -1,9 +1,10 @@
 // Bộ chuyển đổi dải lát sprite stack cũ (assets/stacks/out/<id>.png) thành mô hình 3D "giấy cắt lớp"
-// cho style nét mực + tô phẳng 2 bậc (S3 · Đợt 12):
-//   - Nhóm 1–3 lát liên tiếp thành tấm giấy đùn dày.
-//   - Lấy viền tấm bằng Marching Squares + làm trơn nhẹ (Laplacian) + giản lược (RDP), không ra khối lập phương.
-//   - Ánh xạ màu từ ảnh lát về bảng màu dịu assets/3d/palette-vietnam.json (gần nhất theo cảm nhận thị giác redmean).
-//   - Gộp toàn bộ tấm của 1 mẫu thành 1 BufferGeometry duy nhất (1 draw call), có cache, ngân sách ≤ 4 000 tam giác.
+// cho style nét mực + tô phẳng 2 bậc (S4 · Đợt 0):
+//   - Gộp các lát liền nhau có đường viền gần giống nhau (IoU mặt nạ >= 0.85, chỉnh được) thành một khối đùn cao liền,
+//     loại bỏ hoàn toàn sọc ngang kiểu "bánh nhiều tầng".
+//   - Mặt bên của mỗi khối tô MỘT màu (màu chiếm nhiều nhất của nhóm lát), nắp trên tô theo màu lát trên cùng.
+//   - Làm trơn pháp tuyến mặt bên ở các góc cong nhẹ để Sobel pháp tuyến không bắt vạch thừa, chỉ vẽ nét mực ở mép khối & bậc thụt thật sự.
+//   - Gộp toàn bộ khối của 1 mẫu thành 1 BufferGeometry duy nhất (1 draw call), có cache, ngân sách ≤ 1 500 tam giác.
 import * as THREE from '../vendor/three/three.module.js';
 import { PALETTE_INK, createCelMaterial } from './inkShader.js';
 
@@ -404,38 +405,49 @@ function sampleGroupColor(gx, gz, gw, gh, groupGrid, groupRgb, palette, fallback
   return fallbackColor;
 }
 
-/** Chọn cỡ nhóm lát mặc định sao cho cân bằng độ chi tiết và ngân sách ≤ 4 000 tam giác. */
+/** Chọn cỡ nhóm lát mặc định cho chế độ S3 cũ (chỉ dùng để so sánh & đo tam giác trước gộp). */
 function defaultGroupSize(sliceCount) {
   if (sliceCount <= 15) return 1;
   if (sliceCount <= 30) return 2;
   return 3;
 }
 
-function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
-  const { w, h, count, spacing = 1.0 } = meta;
-  const {
-    groupSize,
-    simplifyEps,
-    smoothWeight = 0.28,
-    alphaThreshold = 120,
-    unitScale,
-    verticalScale,
-  } = cfg;
+/** Tính chỉ số giao trên hợp (IoU) giữa 2 mặt nạ nhị phân cùng kích thước. */
+function computeMaskIoU(maskA, maskB) {
+  let inter = 0;
+  let union = 0;
+  for (let i = 0; i < maskA.length; i++) {
+    const a = maskA[i];
+    const b = maskB[i];
+    if (a | b) {
+      union++;
+      if (a & b) inter++;
+    }
+  }
+  return union === 0 ? 1 : inter / union;
+}
 
-  const gw = w + 2;
-  const gh = h + 2;
-
-  // Quét bounding box tổng của toàn bộ dải lát để căn tâm đáy về (0, 0, 0)
+/**
+ * Quét toàn bộ dải lát: trích mặt nạ nhị phân từng lát và bounding box tổng.
+ */
+function extractSliceMasks(rgbaData, imgW, meta, alphaThreshold) {
+  const { w, h, count } = meta;
+  const totalPx = w * h;
   let minX = w, maxX = -1, minZ = h, maxZ = -1, minY = count, maxY = -1;
   const sliceHasPixels = new Uint8Array(count);
+  const sliceMasks = new Array(count);
 
   for (let layer = 0; layer < count; layer++) {
+    const mask = new Uint8Array(totalPx);
     const ox = layer * w;
+    let has = 0;
     for (let z = 0; z < h; z++) {
+      const rowOff = z * w;
       for (let x = 0; x < w; x++) {
         const pIdx = (z * imgW + (ox + x)) * 4;
         if (rgbaData[pIdx + 3] >= alphaThreshold) {
-          sliceHasPixels[layer] = 1;
+          mask[rowOff + x] = 1;
+          has = 1;
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (z < minZ) minZ = z;
@@ -445,7 +457,95 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
         }
       }
     }
+    sliceHasPixels[layer] = has;
+    sliceMasks[layer] = mask;
   }
+
+  return { sliceMasks, sliceHasPixels, minX, maxX, minZ, maxZ, minY, maxY };
+}
+
+/**
+ * Gộp các lát liền nhau có đường viền gần giống nhau theo ngưỡng IoU thành các khối đùn cao liền.
+ * So cả với lát đầu nhóm (anchor) lẫn lát liền trước để tường thẳng gộp thành 1 khối dài,
+ * còn mái dốc thu nhỏ dần vẫn giữ đúng bậc kiến trúc.
+ */
+function groupSlicesByIoU(sliceMasks, sliceHasPixels, minY, maxY, iouThreshold) {
+  const groups = [];
+  let layer = minY;
+  while (layer <= maxY) {
+    if (!sliceHasPixels[layer]) {
+      layer++;
+      continue;
+    }
+    const lStart = layer;
+    const anchor = sliceMasks[lStart];
+    let lEnd = lStart;
+    while (lEnd + 1 <= maxY && sliceHasPixels[lEnd + 1]) {
+      const nextMask = sliceMasks[lEnd + 1];
+      const iouAnchor = computeMaskIoU(anchor, nextMask);
+      const iouPrev = computeMaskIoU(sliceMasks[lEnd], nextMask);
+      if (iouAnchor >= iouThreshold && iouPrev >= iouThreshold) {
+        lEnd++;
+      } else {
+        break;
+      }
+    }
+    groups.push({ lStart, lEnd });
+    layer = lEnd + 1;
+  }
+  return groups;
+}
+
+/** Tìm màu bảng màu dịu chiếm nhiều pixel nhất trong một nhóm lát [lStart..lEnd]. */
+function findDominantGroupColor(rgbaData, imgW, meta, lStart, lEnd, alphaThreshold, palette, fallbackColor) {
+  const { w, h } = meta;
+  const counts = new Map();
+  let bestEntry = fallbackColor;
+  let bestCount = -1;
+
+  for (let layer = lStart; layer <= lEnd; layer++) {
+    const ox = layer * w;
+    for (let z = 0; z < h; z++) {
+      for (let x = 0; x < w; x++) {
+        const pIdx = (z * imgW + (ox + x)) * 4;
+        if (rgbaData[pIdx + 3] < alphaThreshold) continue;
+        const entry = mapRgbToPalette(rgbaData[pIdx], rgbaData[pIdx + 1], rgbaData[pIdx + 2], palette);
+        const nextC = (counts.get(entry.hex) || 0) + 1;
+        counts.set(entry.hex, nextC);
+        if (nextC > bestCount) {
+          bestCount = nextC;
+          bestEntry = entry;
+        }
+      }
+    }
+  }
+  return bestEntry;
+}
+
+/**
+ * Dựng lưới 3D cho một nhóm lát đã xác định.
+ * - S4 (mergeByIoU = true): mặt nạ đa số (majority), mặt bên tô 1 màu dominant + làm trơn pháp tuyến góc cong nhẹ,
+ *   nắp trên tô theo đúng màu lát trên cùng (lEnd).
+ * - S3 cũ (legacyS3 = true): giữ hành vi S3 (nhóm cố định, màu tường lấy theo từng đoạn) để so sánh & đo tam giác trước gộp.
+ */
+function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
+  const { w, h, count, spacing = 1.0 } = meta;
+  const {
+    legacyS3 = false,
+    groupSize = 2,
+    iouThreshold = 0.85,
+    simplifyEps = 0.42,
+    smoothWeight = 0.28,
+    alphaThreshold = 120,
+    unitScale,
+    verticalScale,
+    smoothCreaseCos = 0.72,
+  } = cfg;
+
+  const gw = w + 2;
+  const gh = h + 2;
+  const scan = precomputed || extractSliceMasks(rgbaData, imgW, meta, alphaThreshold);
+  const { sliceMasks, sliceHasPixels, minX, maxX, minZ, maxZ, minY, maxY } = scan;
 
   if (maxX < minX || maxY < minY) {
     const empty = new THREE.BufferGeometry();
@@ -464,7 +564,21 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
 
   const groupGrid = new Uint8Array(gw * gh);
   const groupRgb = new Uint8Array(gw * gh * 3);
+  const topGrid = new Uint8Array(gw * gh);
+  const topRgb = new Uint8Array(gw * gh * 3);
+  const voteCounts = new Uint16Array(w * h);
   const fallbackColor = palette.entries[0];
+
+  // Tạo danh sách các nhóm lát
+  let groups;
+  if (legacyS3) {
+    groups = [];
+    for (let lStart = minY; lStart <= maxY; lStart += groupSize) {
+      groups.push({ lStart, lEnd: Math.min(maxY, lStart + groupSize - 1) });
+    }
+  } else {
+    groups = groupSlicesByIoU(sliceMasks, sliceHasPixels, minY, maxY, iouThreshold);
+  }
 
   let layerGroups = 0;
 
@@ -478,33 +592,83 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
     );
   }
 
-  for (let lStart = minY; lStart <= maxY; lStart += groupSize) {
-    const lEnd = Math.min(maxY, lStart + groupSize - 1);
+  for (let gi = 0; gi < groups.length; gi++) {
+    const { lStart, lEnd } = groups[gi];
+    const spanLen = lEnd - lStart + 1;
     groupGrid.fill(0);
 
     let filledCount = 0;
     let sumR = 0, sumG = 0, sumB = 0;
 
-    // Gộp nhóm lát: ưu tiên màu lát cao nhất (mặt trên nhìn thấy)
-    for (let layer = lStart; layer <= lEnd; layer++) {
-      if (!sliceHasPixels[layer]) continue;
-      const ox = layer * w;
+    if (legacyS3) {
+      // S3 cũ: hợp tất cả pixel trong nhóm 1–3 lát
+      for (let layer = lStart; layer <= lEnd; layer++) {
+        if (!sliceHasPixels[layer]) continue;
+        const ox = layer * w;
+        for (let z = 0; z < h; z++) {
+          for (let x = 0; x < w; x++) {
+            const pIdx = (z * imgW + (ox + x)) * 4;
+            if (rgbaData[pIdx + 3] >= alphaThreshold) {
+              const gIdx = (z + 1) * gw + (x + 1);
+              if (groupGrid[gIdx] === 0) filledCount++;
+              groupGrid[gIdx] = 1;
+              const r = rgbaData[pIdx];
+              const g = rgbaData[pIdx + 1];
+              const b = rgbaData[pIdx + 2];
+              groupRgb[gIdx * 3] = r;
+              groupRgb[gIdx * 3 + 1] = g;
+              groupRgb[gIdx * 3 + 2] = b;
+              sumR += r;
+              sumG += g;
+              sumB += b;
+            }
+          }
+        }
+      }
+    } else {
+      // S4: mặt nạ đa số (majority vote) cho khối đùn để biên mượt, không phình do 1 pixel lẻ
+      voteCounts.fill(0);
+      for (let layer = lStart; layer <= lEnd; layer++) {
+        const m = sliceMasks[layer];
+        for (let i = 0; i < m.length; i++) {
+          if (m[i]) voteCounts[i]++;
+        }
+      }
+      const majorityMin = Math.ceil(spanLen * 0.5);
+      for (let z = 0; z < h; z++) {
+        const rowOff = z * w;
+        for (let x = 0; x < w; x++) {
+          if (voteCounts[rowOff + x] >= majorityMin) {
+            groupGrid[(z + 1) * gw + (x + 1)] = 1;
+            filledCount++;
+          }
+        }
+      }
+      // Fallback sang hợp nếu majority rỗng (trường hợp hiếm)
+      if (filledCount === 0) {
+        for (let z = 0; z < h; z++) {
+          const rowOff = z * w;
+          for (let x = 0; x < w; x++) {
+            if (voteCounts[rowOff + x] > 0) {
+              groupGrid[(z + 1) * gw + (x + 1)] = 1;
+              filledCount++;
+            }
+          }
+        }
+      }
+
+      // Chuẩn bị lưới màu của đúng lát trên cùng (lEnd) cho nắp trên
+      topGrid.fill(0);
+      const topOx = lEnd * w;
       for (let z = 0; z < h; z++) {
         for (let x = 0; x < w; x++) {
-          const pIdx = (z * imgW + (ox + x)) * 4;
+          const pIdx = (z * imgW + (topOx + x)) * 4;
           if (rgbaData[pIdx + 3] >= alphaThreshold) {
             const gIdx = (z + 1) * gw + (x + 1);
-            if (groupGrid[gIdx] === 0) filledCount++;
-            groupGrid[gIdx] = 1;
-            const r = rgbaData[pIdx];
-            const g = rgbaData[pIdx + 1];
-            const b = rgbaData[pIdx + 2];
-            groupRgb[gIdx * 3] = r;
-            groupRgb[gIdx * 3 + 1] = g;
-            groupRgb[gIdx * 3 + 2] = b;
-            sumR += r;
-            sumG += g;
-            sumB += b;
+            topGrid[gIdx] = 1;
+            topRgb[gIdx * 3] = rgbaData[pIdx];
+            topRgb[gIdx * 3 + 1] = rgbaData[pIdx + 1];
+            topRgb[gIdx * 3 + 2] = rgbaData[pIdx + 2];
           }
         }
       }
@@ -513,18 +677,19 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
     if (filledCount === 0) continue;
     layerGroups++;
 
-    const avgCol = mapRgbToPalette(
-      Math.round(sumR / filledCount),
-      Math.round(sumG / filledCount),
-      Math.round(sumB / filledCount),
-      palette,
-    ) || fallbackColor;
+    const dominantCol = legacyS3
+      ? (mapRgbToPalette(
+          Math.round(sumR / filledCount),
+          Math.round(sumG / filledCount),
+          Math.round(sumB / filledCount),
+          palette,
+        ) || fallbackColor)
+      : findDominantGroupColor(rgbaData, imgW, meta, lStart, lEnd, alphaThreshold, palette, fallbackColor);
 
-    // Chiều cao tấm giấy đùn dày (chồng nhẹ 0.002 để không hở khe mảnh giữa 2 tấm)
     const y0 = (lStart - baseLayer) * sliceStepY;
-    const y1 = (lEnd + 1 - baseLayer) * sliceStepY + 0.002;
+    const y1 = (lEnd + 1 - baseLayer) * sliceStepY + (legacyS3 ? 0.002 : 0.0);
     const hNorm = (lStart - baseLayer) / Math.max(1, maxY - baseLayer);
-    const heightShade = 0.94 + 0.07 * hNorm;
+    const heightShade = legacyS3 ? (0.94 + 0.07 * hNorm) : 1.0;
 
     const rawLoops = extractContours(groupGrid, gw, gh);
     if (rawLoops.length === 0) continue;
@@ -560,7 +725,7 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
       }
     }
 
-    // Dựng mặt trên, mặt dưới và thành bên cho từng mảng giấy trong tấm
+    // Dựng mặt trên, mặt dưới và thành bên cho từng mảng trong khối đùn
     for (let oi = 0; oi < outers.length; oi++) {
       const outer = outers[oi];
       const contourV2 = outer.pts.map(p => new THREE.Vector2(p[0], p[1]));
@@ -580,12 +745,16 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
         }
       }
 
-      // Màu từng đỉnh mặt trên/dưới lấy từ pixel đặc gần đỉnh nhất
+      // Màu nắp trên: S4 lấy từ đúng lát trên cùng (lEnd); S3 lấy từ groupRgb
+      const capGrid = legacyS3 ? groupGrid : topGrid;
+      const capRgb = legacyS3 ? groupRgb : topRgb;
       const vertColors = allPts.map(p =>
-        sampleGroupColor(p[0], p[1], gw, gh, groupGrid, groupRgb, palette, avgCol)
+        sampleGroupColor(p[0], p[1], gw, gh, capGrid, capRgb, palette, dominantCol)
       );
 
       // Mặt trên (+Y) và mặt dưới (-Y)
+      const topShade = legacyS3 ? heightShade * 1.02 : 1.0;
+      const botShade = legacyS3 ? heightShade * 0.86 : 0.90;
       for (let fi = 0; fi < faces.length; fi++) {
         const [ia, ib, ic] = faces[fi];
         const pa = allPts[ia];
@@ -599,31 +768,30 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
         const cx = (pc[0] - centerX) * unitScale;
         const cz = (pc[1] - centerZ) * unitScale;
 
-        // Kiểm tra chiều tam giác trên XZ để pháp tuyến luôn đúng +Y:
-        // cross((B-A), (C-A)).y = (bz - az)*(cx - ax) - (bx - ax)*(cz - az)
         const crossY = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
         const ca = vertColors[ia];
         const cb = vertColors[ib];
         const cc = vertColors[ic];
+        const bca = legacyS3 ? ca : dominantCol;
+        const bcb = legacyS3 ? cb : dominantCol;
+        const bcc = legacyS3 ? cc : dominantCol;
 
         if (crossY >= 0) {
-          // Mặt trên (+Y)
-          pushVert(ax, y1, az, 0, 1, 0, ca, heightShade * 1.02);
-          pushVert(bx, y1, bz, 0, 1, 0, cb, heightShade * 1.02);
-          pushVert(cx, y1, cz, 0, 1, 0, cc, heightShade * 1.02);
-          // Mặt dưới (-Y)
-          pushVert(ax, y0, az, 0, -1, 0, ca, heightShade * 0.86);
-          pushVert(cx, y0, cz, 0, -1, 0, cc, heightShade * 0.86);
-          pushVert(bx, y0, bz, 0, -1, 0, cb, heightShade * 0.86);
+          pushVert(ax, y1, az, 0, 1, 0, ca, topShade);
+          pushVert(bx, y1, bz, 0, 1, 0, cb, topShade);
+          pushVert(cx, y1, cz, 0, 1, 0, cc, topShade);
+
+          pushVert(ax, y0, az, 0, -1, 0, bca, botShade);
+          pushVert(cx, y0, cz, 0, -1, 0, bcc, botShade);
+          pushVert(bx, y0, bz, 0, -1, 0, bcb, botShade);
         } else {
-          // Đảo chiều cho đúng +Y
-          pushVert(ax, y1, az, 0, 1, 0, ca, heightShade * 1.02);
-          pushVert(cx, y1, cz, 0, 1, 0, cc, heightShade * 1.02);
-          pushVert(bx, y1, bz, 0, 1, 0, cb, heightShade * 1.02);
-          // Mặt dưới (-Y)
-          pushVert(ax, y0, az, 0, -1, 0, ca, heightShade * 0.86);
-          pushVert(bx, y0, bz, 0, -1, 0, cb, heightShade * 0.86);
-          pushVert(cx, y0, cz, 0, -1, 0, cc, heightShade * 0.86);
+          pushVert(ax, y1, az, 0, 1, 0, ca, topShade);
+          pushVert(cx, y1, cz, 0, 1, 0, cc, topShade);
+          pushVert(bx, y1, bz, 0, 1, 0, cb, topShade);
+
+          pushVert(ax, y0, az, 0, -1, 0, bca, botShade);
+          pushVert(bx, y0, bz, 0, -1, 0, bcb, botShade);
+          pushVert(cx, y0, cz, 0, -1, 0, bcc, botShade);
         }
       }
 
@@ -632,6 +800,21 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
       for (let li = 0; li < wallLoops.length; li++) {
         const loop = wallLoops[li];
         const len = loop.length;
+        if (len < 3) continue;
+
+        // Tính trước pháp tuyến từng cạnh để làm trơn ở góc cong nhẹ (S4)
+        const edgeNormals = new Array(len);
+        for (let i = 0; i < len; i++) {
+          const p0 = loop[i];
+          const p1 = loop[(i + 1) % len];
+          const dx = p1[0] - p0[0];
+          const dz = p1[1] - p0[1];
+          const edgeLen = Math.hypot(dx, dz);
+          edgeNormals[i] = edgeLen > 1e-5 ? [dz / edgeLen, -dx / edgeLen] : [0, 1];
+        }
+
+        const sideShade = legacyS3 ? heightShade * 0.96 : 1.0;
+
         for (let i = 0; i < len; i++) {
           const p0 = loop[i];
           const p1 = loop[(i + 1) % len];
@@ -640,29 +823,50 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
           const edgeLen = Math.hypot(dx, dz);
           if (edgeLen < 1e-5) continue;
 
-          // Pháp tuyến hướng ra ngoài (vùng đặc nằm bên phải hướng p0 -> p1)
-          const nx = dz / edgeLen;
-          const nz = -dx / edgeLen;
+          const curN = edgeNormals[i];
+          let n0x = curN[0], n0z = curN[1];
+          let n1x = curN[0], n1z = curN[1];
 
-          // Lấy mẫu màu dịch vào trong tấm 0.45 px từ trung điểm cạnh để trúng đúng màu viền
-          const mx = (p0[0] + p1[0]) * 0.5 - nx * 0.45;
-          const mz = (p0[1] + p1[1]) * 0.5 - nz * 0.45;
-          const wallCol = sampleGroupColor(mx, mz, gw, gh, groupGrid, groupRgb, palette, avgCol);
+          if (!legacyS3) {
+            const prevN = edgeNormals[(i - 1 + len) % len];
+            const nextN = edgeNormals[(i + 1) % len];
+            if (prevN[0] * curN[0] + prevN[1] * curN[1] > smoothCreaseCos) {
+              const sx = prevN[0] + curN[0];
+              const sz = prevN[1] + curN[1];
+              const sl = Math.hypot(sx, sz) || 1;
+              n0x = sx / sl;
+              n0z = sz / sl;
+            }
+            if (nextN[0] * curN[0] + nextN[1] * curN[1] > smoothCreaseCos) {
+              const sx = nextN[0] + curN[0];
+              const sz = nextN[1] + curN[1];
+              const sl = Math.hypot(sx, sz) || 1;
+              n1x = sx / sl;
+              n1z = sz / sl;
+            }
+          }
+
+          // S4: mặt bên của cả khối tô MỘT màu duy nhất (dominantCol); S3: lấy mẫu từng cạnh
+          let wallCol = dominantCol;
+          if (legacyS3) {
+            const mx = (p0[0] + p1[0]) * 0.5 - curN[0] * 0.45;
+            const mz = (p0[1] + p1[1]) * 0.5 - curN[1] * 0.45;
+            wallCol = sampleGroupColor(mx, mz, gw, gh, groupGrid, groupRgb, palette, dominantCol);
+          }
 
           const x0 = (p0[0] - centerX) * unitScale;
           const z0 = (p0[1] - centerZ) * unitScale;
           const x1 = (p1[0] - centerX) * unitScale;
           const z1 = (p1[1] - centerZ) * unitScale;
 
-          const sideShade = heightShade * 0.96;
-          // 2 tam giác CCW hướng theo (nx, 0, nz)
-          pushVert(x0, y0, z0, nx, 0, nz, wallCol, sideShade);
-          pushVert(x0, y1, z0, nx, 0, nz, wallCol, sideShade);
-          pushVert(x1, y1, z1, nx, 0, nz, wallCol, sideShade);
+          // 2 tam giác CCW hướng ra ngoài
+          pushVert(x0, y0, z0, n0x, 0, n0z, wallCol, sideShade);
+          pushVert(x0, y1, z0, n0x, 0, n0z, wallCol, sideShade);
+          pushVert(x1, y1, z1, n1x, 0, n1z, wallCol, sideShade);
 
-          pushVert(x0, y0, z0, nx, 0, nz, wallCol, sideShade);
-          pushVert(x1, y1, z1, nx, 0, nz, wallCol, sideShade);
-          pushVert(x1, y0, z1, nx, 0, nz, wallCol, sideShade);
+          pushVert(x0, y0, z0, n0x, 0, n0z, wallCol, sideShade);
+          pushVert(x1, y1, z1, n1x, 0, n1z, wallCol, sideShade);
+          pushVert(x1, y0, z1, n1x, 0, n1z, wallCol, sideShade);
         }
       }
     }
@@ -686,49 +890,83 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg) {
 }
 
 /**
- * Dựng BufferGeometry giấy cắt lớp từ ảnh dải lát, tự động bảo đảm ngân sách ≤ maxTriangles (mặc định 4 000).
+ * Dựng BufferGeometry giấy cắt lớp từ ảnh dải lát (S4: gộp lát liền nhau theo IoU, ngân sách mặc định ≤ 1 500 tam giác).
  */
 export function buildStackPaperGeometry(rgbaData, imgW, meta, palette, options = {}) {
-  const maxTriangles = options.maxTriangles || 4000;
+  const legacyS3 = Boolean(options.legacyS3);
+  const maxTriangles = options.maxTriangles || (legacyS3 ? 4000 : 1500);
   const unitScale = options.unitScale || (1 / Math.max(meta.w, meta.h, 24));
   const verticalScale = options.verticalScale || 1.0;
+  const alphaThreshold = options.alphaThreshold || 120;
+  let iouThreshold = options.iouThreshold != null ? options.iouThreshold : 0.85;
   let groupSize = options.groupSize || defaultGroupSize(meta.count);
-  let simplifyEps = options.simplifyEps != null ? options.simplifyEps : 0.42;
+  let simplifyEps = options.simplifyEps != null ? options.simplifyEps : 0.44;
+  const smoothWeight = options.smoothWeight != null ? options.smoothWeight : 0.28;
+
+  const scan = extractSliceMasks(rgbaData, imgW, meta, alphaThreshold);
 
   let res = buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
+    legacyS3,
     groupSize,
+    iouThreshold,
     simplifyEps,
-    smoothWeight: options.smoothWeight != null ? options.smoothWeight : 0.28,
-    alphaThreshold: options.alphaThreshold || 120,
+    smoothWeight,
+    alphaThreshold,
     unitScale,
     verticalScale,
-  });
+  }, scan);
 
-  // Nếu mẫu phức tạp vượt ngân sách tam giác, tăng dần độ giản lược hoặc cỡ nhóm lát cho tới khi đạt ≤ maxTriangles
+  // Nếu mẫu phức tạp vượt ngân sách tam giác, tăng dần độ giản lược / hạ nhẹ ngưỡng IoU cho tới khi ≤ maxTriangles
   let attempt = 0;
-  while (res.triangles > maxTriangles && attempt < 5) {
+  while (res.triangles > maxTriangles && attempt < 8) {
     attempt++;
     res.geometry.dispose();
-    if (attempt % 2 === 1) {
-      simplifyEps += 0.22;
+    if (legacyS3) {
+      if (attempt % 2 === 1) simplifyEps += 0.22;
+      else groupSize = Math.min(4, groupSize + 1);
     } else {
-      groupSize = Math.min(4, groupSize + 1);
+      if (attempt % 2 === 1) simplifyEps += 0.18;
+      else iouThreshold = Math.max(0.62, Number((iouThreshold - 0.05).toFixed(2)));
     }
     res = buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
+      legacyS3,
       groupSize,
+      iouThreshold,
       simplifyEps,
       smoothWeight: 0.24,
-      alphaThreshold: options.alphaThreshold || 120,
+      alphaThreshold,
       unitScale,
       verticalScale,
-    });
+    }, scan);
+  }
+
+  let trianglesBefore = null;
+  let layerGroupsBefore = null;
+  if (!legacyS3 && options.computeBefore) {
+    const s3GroupSize = defaultGroupSize(meta.count);
+    const s3Res = buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
+      legacyS3: true,
+      groupSize: s3GroupSize,
+      simplifyEps: 0.42,
+      smoothWeight: 0.28,
+      alphaThreshold,
+      unitScale,
+      verticalScale,
+    }, scan);
+    trianglesBefore = s3Res.triangles;
+    layerGroupsBefore = s3Res.layerGroups;
+    s3Res.geometry.dispose();
   }
 
   return {
     ...res,
+    legacyS3,
+    iouThreshold,
     groupSize,
     simplifyEps,
     rawSlices: meta.count,
+    trianglesBefore,
+    layerGroupsBefore,
   };
 }
 
@@ -744,19 +982,21 @@ function getSharedStackMaterial() {
 }
 
 /**
- * Tải 1 mẫu từ assets/stacks/manifest.json và dựng lưới giấy cắt lớp (có cache theo id).
- * Trả về bản ghi đã cache `{ geometry, material, size, triangles, layerGroups, rawSlices, meta }`
- * kèm hàm tiện ích `createMesh()` để tạo Mesh 1 lần vẽ chia sẻ geometry + material.
+ * Tải 1 mẫu từ assets/stacks/manifest.json và dựng lưới giấy cắt lớp đã gộp lát theo IoU (có cache).
+ * Trả về bản ghi `{ mesh, geometry, material, size, triangles, trianglesBefore, layerGroups, layerGroupsBefore, rawSlices, iouThreshold, meta }`.
  */
 export async function loadStackPaperAsset(entryOrId, options = {}) {
   const {
     manifestUrl = DEFAULT_MANIFEST_URL,
     paletteUrl = DEFAULT_PALETTE_URL,
     stackBase = DEFAULT_STACK_BASE,
-    maxTriangles = 4000,
+    legacyS3 = false,
+    iouThreshold = 0.85,
+    maxTriangles = legacyS3 ? 4000 : 1500,
     targetWidth = null,
     targetHeight = null,
     verticalScale = 1.0,
+    computeBefore = false,
   } = options;
 
   let meta = entryOrId;
@@ -766,7 +1006,7 @@ export async function loadStackPaperAsset(entryOrId, options = {}) {
     if (!meta) throw new Error(`Không tìm thấy mẫu sprite stack: ${entryOrId}`);
   }
 
-  const cacheKey = `${meta.id}|${maxTriangles}|${verticalScale}`;
+  const cacheKey = `${meta.id}|${legacyS3 ? 's3' : 's4'}|${iouThreshold}|${maxTriangles}|${verticalScale}|${computeBefore ? 1 : 0}`;
   if (!modelCache.has(cacheKey)) {
     const promise = (async () => {
       const [palette, img] = await Promise.all([
@@ -785,9 +1025,12 @@ export async function loadStackPaperAsset(entryOrId, options = {}) {
       // Quy chuẩn hóa đơn vị: chiều lớn nhất trên mặt đáy (w, h) = 1.0 đơn vị (dễ scale theo ô)
       const baseUnit = 1 / Math.max(meta.w, meta.h, 16);
       const built = buildStackPaperGeometry(data, cv.width, meta, palette, {
+        legacyS3,
+        iouThreshold,
         maxTriangles,
         unitScale: baseUnit,
         verticalScale,
+        computeBefore,
       });
 
       const material = getSharedStackMaterial();
