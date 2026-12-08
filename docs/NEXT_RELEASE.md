@@ -8,7 +8,13 @@
 - 2026-12-07: A20 (sa bàn three.js lọc pixel, Agy `86619df`) được khen "đẹp lắm", nhưng **nhân vật không rõ nét**.
 - 2026-12-07: **người dùng chọn art style kiểu Messenger (Abeto)**: tô phẳng 2 tông, nét mực vẽ tay, màu dịu, nhân vật 3D, giao diện vẽ tay. Bỏ lọc pixel và voxel. Kế hoạch viết lại theo style này. Chưa giao việc.
 - 2026-12-07: **S1 xong** (Agy `98c41fb`, 168–210 lần vẽ). Người dùng duyệt hướng nét mực ("hợp lý rồi, tiếp tục hoàn thiện"). Giao **S2** sửa 5 điểm: nhân vật bị nón che, nét đều như máy, mây tròn, màu tươi, sông ô vuông.
-- File A20 đang được chép tạm (chưa commit) vào thư mục làm việc của Claude để xem qua server dev.
+- 2026-12-07: **S2 xong** (Agy `36f36b0`): nhân vật GLB rõ, có vòng màu; nét mực có thanh trượt độ dày và độ rung; mây phẳng; sông có gợn và đá; 172–238 lần vẽ.
+- 2026-12-08: **S3 xong** (Agy `91d348f`): dùng lại 38 sprite stack cũ thành mô hình "giấy cắt lớp" (`design/lab/ink/stackMesh.js`, `stack-gallery-ink.html`), tối đa 1 508 tam giác, bàn 262 lần vẽ, nút "Cảnh: Sprite cũ / Low-poly".
+  - Nhận xét của Claude: bản cắt lớp bị sọc như bánh nhiều tầng, nhà trên lô và Cầu Rồng xấu hơn bản low-poly.
+  - **Đang chờ người dùng chọn.** Claude đề xuất: nhà trên lô và Cầu Rồng dùng low-poly; địa danh trong bàn dùng sprite cũ, nhưng giao **S4** để gộp các lát cùng hình thành tường liền, mỗi mặt một màu, bỏ sọc.
+  - Người dùng đồng ý thì giao S4 cho Agy, xong mới sang Đợt 1 (A21/A22/A26, U17/U18, K9/K7).
+- File lab của agy/assets (board-ink, stack-gallery-ink, ink/, three/, vendor/, assets/3d/) đang được chép tạm, **chưa commit**, vào thư mục làm việc của Claude để xem qua server dev 5173. Không commit các file này. Chép lại bằng `git restore --source=agy/assets --worktree -- <đường dẫn>`. Merge agy/assets vào dev phải được người dùng đồng ý.
+- Câu hỏi còn treo: người dùng từng chạy `colab new` trong Monopoly-codex (lệnh không có), chưa rõ họ định làm gì.
 
 ## 1. Đang ở đâu
 
