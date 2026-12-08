@@ -38,13 +38,15 @@
 
 ## 2. Mục tiêu 0.11.0
 
+> **Phạm vi chốt 2026-12-08 (người dùng): 0.11 = hoàn thiện map, cả 2 map lên sa bàn.** Giao diện vẽ tay (U19, A27, phần U19 của K10, mục Q1–Q5, Q7) chuyển sang **0.12**. Mỗi map đi đúng `docs/DESIGN_FORMULA.md`: câu kiểm tra + `style-<map>.json` trước, mẫu nhỏ, máy kiểm, rồi mới duyệt.
+
 **Bàn cờ thành sa bàn 3D liền mạch, vẽ kiểu tô phẳng có nét mực:**
 - ô nằm trên đường;
 - nhà mọc trên lô đất cạnh ô;
 - địa danh lớn ở giữa, đúng địa hình;
 - nhân vật 3D rõ nét.
 
-**Giao diện màn chơi đổi sang kiểu giấy vẽ tay cùng style.** Luật, online và bot giữ nguyên.
+~~Giao diện màn chơi đổi sang kiểu giấy vẽ tay~~ → 0.12. Luật, online và bot giữ nguyên. Giao diện hiện tại chỉ chỉnh tối thiểu để đứng được cạnh sa bàn (nhãn ô U20).
 
 **Xong khi (cổng phát hành):**
 1. Cả 2 map và Xóm lạ (sương, hội làng, lệ làng) chạy trên sa bàn, online 3 máy.
@@ -54,10 +56,8 @@
    - ≤ 300 lần vẽ mỗi khung.
    - Tải lần đầu ≤ 3 MB, kể cả three.js và mô hình.
 4. Không có WebGL, hoặc chọn "Đồ họa: Đơn giản": tự dùng bố cục cũ.
-5. **Giao diện:**
-   - Ở 1440 và 390 không tràn chữ.
-   - 2 font, cả hai có đủ dấu tiếng Việt.
-   - Nút ≥ 44 px.
+5. **Giao diện:** ở 1440 và 390 không tràn chữ, nhãn ô không che nhau. (2 font mới → 0.12.)
+7. **Máy kiểm style** (`tools/art/style_check.mjs`) đạt trên cả 2 map.
 6. `npm test`, test render và e2e xanh. Người dùng chơi thử trên `/next/` bằng 2 máy (có 1 điện thoại).
 
 ## 3. Vấn đề cần sửa
@@ -169,11 +169,11 @@
 **Agy**
 - **A24 · Lô đất và nhà:** đủ các trạng thái lô ở P2. Nhà ống mái ngói (Dải đất), nhà giấy gấp (Phố Giấy). Mọc lên có co giãn, khói vẽ mực.
 - **A25 · Xóm lạ:** mây vẽ mảng che ô; mở ô thì mây tan. Ô hội làng có phướn. **Đình làng ở giữa bàn** với hũ quỹ 4 bậc.
-- **A23 · Sa bàn Phố Giấy:** thành phố bên sông, bảng màu giấy ngà mực xanh đen.
-- **A27 · Bộ khung giao diện vẽ tay:** khung giấy viền mực méo (SVG), nút, tab, huy hiệu, con dấu ĐÚNG/SAI vẽ mực. Chọn 2 font có dấu tiếng Việt (giấy phép OFL), kèm ảnh kiểm mọi dấu.
+- **A23 · Sa bàn Phố Giấy:** thành phố bên sông, bảng màu giấy ngà mực xanh đen. Trước khi làm: câu kiểm tra (người dùng chốt) + `assets/3d/style-classic.json`, mẫu nhỏ 1 cạnh 11 ô qua máy kiểm. Dùng lại sprite cắt lớp đã gộp (S4) cho địa danh.
+- ~~**A27**~~ → 0.12 · **Bộ khung giao diện vẽ tay:** khung giấy viền mực méo (SVG), nút, tab, huy hiệu, con dấu ĐÚNG/SAI vẽ mực. Chọn 2 font có dấu tiếng Việt (giấy phép OFL), kèm ảnh kiểm mọi dấu.
 
 **Codex**
-- **U19 · Giao diện quanh sa bàn:**
+- ~~**U19**~~ → 0.12 · **Giao diện quanh sa bàn:**
   - Lab `design/lab/hud.html` có 6 trạng thái: lượt mình, lượt người khác, mua đất, hội làng, trình làng, điện thoại dọc.
   - Sửa Q1–Q5, Q7–Q8. CSS mới trong `design/themes/hud.css`. Đề xuất đổi `view.js` ghi vào `docs/agents/codex.md`.
 - **U20 · Nhãn và thẻ gắn trên ô:** nhãn bám `tileScreen(i)`, tự né mép. Thẻ đất trượt lên từ dưới.
@@ -182,12 +182,12 @@
 - **K7 (đủ):** camera `focus` theo lượt. Con dấu, tiền, lệ làng gắn theo tọa độ ô.
 - **K8 · Xóm lạ trên sa bàn:** sương, hội làng, lệ làng, đình và quỹ.
 
-**Cổng 2 (người dùng):** giao diện mới và màu A18.
+**Cổng 2 (người dùng):** Phố Giấy trên sa bàn, lô đất/nhà, Xóm lạ trên sa bàn, màu A18.
 
 ### Đợt 3
 
 **Claude**
-- **K10:** ghép U19 và U20 vào `view.js` / `style.css`.
+- **K10:** ghép U20 (nhãn ô, thẻ đất) vào `view.js` / `style.css`. Phần U19 → 0.12.
 - **T3 · e2e bật WebGL:** ván thử, online 3 máy, Xóm lạ, chụp 1440 và 390. Kiểm máy khách không nhận thêm dữ liệu.
 - **R11:** phát hành 0.11.0 sau khi người dùng chơi thử.
 
@@ -202,7 +202,9 @@
 3. Agy A22, A26.
 4. Codex U18.
 5. Claude K9 và K7 khung song song → **Cổng 1**.
-6. Đợt 2, rồi đợt 3.
+6. Đợt 2 (A24, A25, A23 + U20, K7 đủ, K8), rồi đợt 3.
+
+**Trước Đợt 1:** U21b + S5b (sửa cách đo màu), người dùng duyệt S5, merge 2 nhánh vào `dev`.
 
 - Mỗi agent commit theo mốc nhỏ.
 - Merge vào `dev` chỉ khi người dùng đồng ý.
