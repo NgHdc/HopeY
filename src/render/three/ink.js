@@ -106,8 +106,8 @@ export function setInkShadowColor(color = PALETTE_INK.shadow) { SHARED_SHADOW_TI
 export function createCelMaterial(options = {}) {
   const {
     color = '#FFFFFF',
-    threshold = 0.16,
-    shadowStrength = 0.72,
+    threshold = 0.24,
+    shadowStrength = 0.85,
     litTint = SHARED_LIT_TINT,
     shadowTint = SHARED_SHADOW_TINT,
     deepTint = SHARED_DEEP_TINT,
@@ -157,7 +157,7 @@ export function createCelMaterial(options = {}) {
         inout ReflectedLight reflectedLight
       ) {
         float ndl = dot(geometryNormal, directLight.direction);
-        // Ranh giới sáng/bóng cứng (dải chống răng cưa rất hẹp 0.03)
+        // Chỉ hai giá trị: mặt hướng sáng và mặt khuất sáng.
         float litDiffuse = step(uCelThreshold, ndl);
 
         // Bóng đổ thật từ shadow map cũng cắt mép cứng
@@ -166,10 +166,10 @@ export function createCelMaterial(options = {}) {
         float lit = litDiffuse * litShadow;
 
         vec3 baseCol = material.diffuseColor;
-        vec3 litCol = baseCol * mix(vec3(1.0), uLitTint, 0.45);
+        vec3 litCol = baseCol * mix(vec3(1.0), uLitTint, 0.18);
 
         // Bóng nhuộm màu lạnh (xanh xám), tuyệt đối không dùng đen xám
-        vec3 coolShadow = mix(baseCol * uShadowTint, mix(baseCol, uShadowTint, 0.42) * 0.78, 0.45);
+        vec3 coolShadow = mix(baseCol * uShadowTint, uShadowTint * 0.62, 0.24);
         vec3 shadowCol = mix(baseCol, coolShadow, uShadowStrength);
         reflectedLight.directDiffuse += mix(shadowCol, litCol, lit);
       }
@@ -193,7 +193,7 @@ export function createCelMaterial(options = {}) {
     );
   };
 
-  mat.customProgramCacheKey = () => 'ink-cel-2band-v3';
+  mat.customProgramCacheKey = () => 'ink-cel-2band-v4';
   return mat;
 }
 

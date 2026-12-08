@@ -37,7 +37,7 @@ export function buildInkTerrain() {
   const segX = 112;
   const segZ = 84;
 
-  const geom = new THREE.PlaneGeometry(width, depth, segX, segZ);
+  let geom = new THREE.PlaneGeometry(width, depth, segX, segZ);
   geom.rotateX(-Math.PI / 2);
   geom.translate((BOARD_MIN_X + BOARD_MAX_X) / 2, 0, (BOARD_MIN_Z + BOARD_MAX_Z) / 2);
 
@@ -110,9 +110,20 @@ export function buildInkTerrain() {
   }
 
   geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  // Mỗi mặt tam giác giữ một mảng màu; nội suy màu giữa đỉnh làm địa hình trông mềm.
+  const faceted = geom.toNonIndexed();
+  geom.dispose();
+  geom = faceted;
+  const faceColors = geom.attributes.color;
+  for (let i = 0; i < faceColors.count; i += 3) {
+    const r = (faceColors.getX(i) + faceColors.getX(i + 1) + faceColors.getX(i + 2)) / 3;
+    const g = (faceColors.getY(i) + faceColors.getY(i + 1) + faceColors.getY(i + 2)) / 3;
+    const b = (faceColors.getZ(i) + faceColors.getZ(i + 1) + faceColors.getZ(i + 2)) / 3;
+    for (let j = 0; j < 3; j++) faceColors.setXYZ(i + j, r, g, b);
+  }
   geom.computeVertexNormals();
 
-  const terrainMat = createCelMaterial({ vertexColors: true, threshold: 0.08, shadowStrength: 0.62 });
+  const terrainMat = createCelMaterial({ vertexColors: true, flatShading: true, threshold: 0.24, shadowStrength: 0.88 });
   const terrainMesh = new THREE.Mesh(geom, terrainMat);
   terrainMesh.receiveShadow = true;
   terrainMesh.name = 'ink-terrain-surface';

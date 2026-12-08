@@ -27,7 +27,7 @@ function makeCyl(rt, rb, h, segs, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz
 /** Dựng hàng cột điện bê tông + xà sứ + dây võng dọc mép trong đường. */
 function addUtilityPoles(root) {
   const poleZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.18;
-  const poleXs = [-4.95, -1.95, 1.85, 4.75];
+  const poleXs = [-5.75, -4.95, -1.95, 1.85, 4.75, 5.55];
   const poleH = 1.05;
   const poleCol = '#9FA5A6';
   const armCol = '#6E7478';
@@ -49,11 +49,8 @@ function addUtilityPoles(root) {
   }
 
   // Nối dây điện võng giữa các cột (tây: 0-1, vượt sông: 1-2 cao hơn, đông: 2-3)
-  const pairs = [
-    [topAnchors[0], topAnchors[1], 0.14],
-    [topAnchors[1], topAnchors[2], 0.22],
-    [topAnchors[2], topAnchors[3], 0.14],
-  ];
+  const pairs = topAnchors.slice(1).map((b, i) =>
+    [topAnchors[i], b, i === 2 ? 0.22 : 0.14]);
   for (const [a, b, sag] of pairs) {
     for (const dz of [-0.12, 0.12]) {
       const p0 = new THREE.Vector3(a.x, a.y, a.z + dz);
@@ -237,10 +234,12 @@ export function buildInkStreetProps() {
   // 2. Hai quán nước vỉa hè (bên đông & bên tây sông)
   addTeaStall(staticRoot, 3.25, sidewalkZ - 0.08, '#AE5242', 0.12);
   addTeaStall(staticRoot, -3.55, sidewalkZ - 0.10, '#4E7A9C', -0.15);
+  addTeaStall(staticRoot, 5.20, sidewalkZ - 0.12, '#B77B4B', -0.22);
 
   // 3. Hai xe máy đỗ sát lề đường
   addMotorbike(staticRoot, 4.10, sidewalkZ + 0.16, '#566B84', -0.22);
   addMotorbike(staticRoot, -2.55, sidewalkZ + 0.16, '#AE5242', 0.18);
+  addMotorbike(staticRoot, -4.20, sidewalkZ + 0.18, '#6E8D76', 0.28);
 
   const mergedProps = mergeGroupToCelMesh(staticRoot, { threshold: 0.14, shadowStrength: 0.64 });
   mergedProps.name = 'ink-street-props-merged';

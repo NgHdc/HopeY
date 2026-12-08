@@ -29,6 +29,24 @@ export function buildTiles(mapTiles = []) {
     ownerRing.setColorAt(i, new THREE.Color(PALETTE_INK.terrain.stone));
   }
   ownerRing.instanceMatrix.needsUpdate = true; ownerRing.name = 'tile-owner'; group.add(ownerRing);
+  // Nét mực chạy quanh mép trên từng phiến, cao hơn tấm chủ để không bị che.
+  const edge = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial({ color: PALETTE_INK.ink }), TILE_COUNT * 4);
+  for (let i = 0; i < TILE_COUNT; i++) {
+    const p = TILE_POSITIONS[i];
+    const inset = TILE_SIZE * 0.5 - 0.025;
+    for (let side = 0; side < 4; side++) {
+      const alongX = side < 2;
+      dummy.position.set(p.x + (alongX ? 0 : (side === 2 ? -inset : inset)),
+        p.y + 0.105, p.z + (alongX ? (side === 0 ? -inset : inset) : 0));
+      dummy.scale.set(alongX ? TILE_SIZE - 0.035 : 0.032, 0.012,
+        alongX ? 0.032 : TILE_SIZE - 0.035);
+      dummy.updateMatrix(); edge.setMatrixAt(i * 4 + side, dummy.matrix);
+    }
+  }
+  edge.instanceMatrix.needsUpdate = true;
+  edge.name = 'tile-ink-outline';
+  group.add(edge);
   return { group, pickTargets: [tiles], setMapTiles(nextTiles) {
     activeTiles = nextTiles;
     for (let i = 0; i < TILE_COUNT; i++) tiles.setColorAt(i, new THREE.Color(inkTileColor(activeTiles[i] || { type: 'card' })));

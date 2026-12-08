@@ -17,6 +17,10 @@ const TREE_SPOTS = [
   [2.1, 1.45, 0.88], [4.6, 1.4, 1.00],
   // Rìa ngoài cạnh lô đất (không che lô)
   [-6.3, 4.4, 0.92], [6.45, 4.4, 0.94],
+  [-5.70, -3.55, 0.83], [-4.30, -3.55, 0.78], [-3.15, -2.25, 0.86],
+  [-5.20, -0.20, 0.78], [-4.55, 0.85, 0.72], [-3.10, 0.75, 0.78],
+  [2.70, -3.95, 0.76], [3.80, -3.70, 0.82], [5.15, -3.30, 0.78],
+  [5.55, -1.50, 0.72], [4.35, -0.65, 0.78], [2.85, 0.85, 0.74],
 ];
 
 const ROCK_SPOTS = [
@@ -169,8 +173,15 @@ export function buildInkTrees() {
   }
 
   // Đá ven sông
-  const validRocks = ROCK_SPOTS.filter(([x, z]) => Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.25);
+  const bankRocks = [-3.55, -2.95, -2.25, -1.45, -0.85, -0.15, 0.55, 1.15, 1.75]
+    .flatMap((z, i) => [-1, 1].map(side => [
+      riverCenterX(z) + side * (riverHalfWidth(z) + 0.33 + (i % 3) * 0.07),
+      z, 0.72 + (i % 4) * 0.11,
+    ]));
+  const validRocks = [...ROCK_SPOTS, ...bankRocks]
+    .filter(([x, z]) => Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.25);
   const rocks = new THREE.InstancedMesh(rockGeom, rockMat, validRocks.length);
+  rocks.name = 'ink-river-rocks';
   rocks.castShadow = true;
   rocks.receiveShadow = true;
   validRocks.forEach(([x, z, s], idx) => {

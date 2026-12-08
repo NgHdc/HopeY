@@ -9,6 +9,7 @@ import { buildLots } from './three/lots.js';
 import { buildRiver } from './three/river.js';
 import { buildLandmarks } from './three/landmarks.js';
 import { buildInkSky } from './three/sky.js';
+import { buildInkMountains } from './three/mountains.js';
 import { buildInkTrees } from './three/trees.js';
 import { buildInkStreetProps } from './three/props.js';
 import { buildInkTerrain, buildInkRiverAndRoadBridge } from './three/terrainInk.js';
@@ -37,7 +38,7 @@ export function createBoard3D(canvas, options = {}) {
     : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = options.shadows !== false;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.BasicShadowMap;
   renderer.info.autoReset = false;
   renderer.setClearColor(PALETTE_INK.sky.mid);
   const ink = createInkPipeline(renderer, {
@@ -66,6 +67,7 @@ export function createBoard3D(canvas, options = {}) {
   scene.add(terrain, tiles.group, lots.group, landmarks.group);
   if (!scenicEnabled) scene.add(river);
   const sky = scenicEnabled ? buildInkSky() : null;
+  const mountains = scenicEnabled ? buildInkMountains() : null;
   const trees = scenicEnabled ? buildInkTrees() : null;
   const props = scenicEnabled ? buildInkStreetProps() : null;
   const scenicRiver = scenicEnabled ? buildInkRiverAndRoadBridge() : null;
@@ -74,7 +76,11 @@ export function createBoard3D(canvas, options = {}) {
   // The official ring already draws special tiles; retain the low-poly houses without duplicating those props.
   if (scenicHouses) for (const i of [0, 2, 4, 5, 7, 10]) scenicHouses.group.children[i].visible = false;
   const characters = scenicEnabled && options.characters !== false ? buildInkCharacters() : null;
-  if (scenicEnabled) scene.add(sky.mesh, trees.group, props.group, scenicRiver.group, dragon.group);
+  if (scenicEnabled) {
+    // Nhà hộp sơ khai chồng lên nhà vẽ mực và tạo khối trắng lạc ở góc bàn.
+    lots.group.children[1].visible = false;
+    scene.add(sky.mesh, mountains, trees.group, props.group, scenicRiver.group, dragon.group);
+  }
   if (scenicHouses) scene.add(scenicHouses.group);
   if (characters) scene.add(characters.group);
   const tokens = characters?.group.children.slice(0, 4) || [];
@@ -216,7 +222,9 @@ export function createBoard3D(canvas, options = {}) {
     }
     const layers = [
       ['terrain', terrain], ['sky', sky?.mesh], ['clouds', sky?.mesh],
-      ['trees', trees?.group], ['props', props?.group], ['river', scenicRiver?.group],
+      ['mountains', mountains], ['trees', trees?.group],
+      ['rocks', trees?.group?.getObjectByName('ink-river-rocks')],
+      ['props', props?.group], ['river', scenicRiver?.group],
       ['river-ripples', scenicRiver?.group?.getObjectByName('ink-river-surface')],
       ['river-banks', scenicRiver?.group?.getObjectByName('ink-river-banks')],
     ].filter(([, root]) => visibleInCamera(root)).map(([name]) => name);
