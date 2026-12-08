@@ -1,5 +1,26 @@
 # Nhật ký agent Agy
 
+## 2026-12-08 · S4 (Bỏ sọc cắt lớp bằng gộp lát IoU + chỉ dùng low-poly cho nhà & Cầu Rồng — 0.11 Đợt 0, chờ duyệt)
+- Đã `git fetch && git rebase origin/dev`, không sửa `src/`, không thêm npm/CDN, giữ nguyên `image.png` (không commit). Commit theo 4 mốc nhỏ (`7426564`, `00d3058`, `3c950f0`, mốc 4 ảnh kiểm & số đo):
+  - **Mốc 1 · `design/lab/ink/stackMesh.js`:** nâng cấp bộ dựng giấy cắt lớp để gộp các lát liền nhau có đường viền gần giống nhau theo chỉ số **IoU mặt nạ** (`iouThreshold = 0.85`, chỉnh được) thành khối đùn cao liền duy nhất; mặt bên tô **một màu duy nhất** (màu chiếm nhiều pixel nhất trong bảng màu dịu của nhóm lát), nắp trên tô theo màu lát trên cùng (`lEnd`); làm trơn pháp tuyến mặt bên ở góc cong nhẹ (`dot > 0.72`) và giữ pháp tuyến cứng ở góc vuông thật để Sobel pháp tuyến không vẽ vạch thừa giữa các lát; tự khống chế ngân sách **`≤ 1 500` tam giác/mẫu** (hỗ trợ `computeBefore` đo số tam giác trước/sau gộp và `legacyS3` để chụp so sánh).
+  - **Mốc 2 · `design/lab/stack-gallery-ink.html`:** cập nhật thư viện 38 mẫu hiển thị rõ **số tam giác trước→sau gộp** trên từng nhãn và thanh tổng hợp; đạt **38/38 mẫu `≤ 1 500` tam giác** (không mẫu nào vượt ngưỡng).
+  - **Mốc 3 · `design/lab/ink/houses.js`, `stackScenery.js`, `boardInk.js`, `board-ink.html`:** nhà trên lô (`house-1..4`, `hotel`) và Cầu Rồng chỉ dùng bản **low-poly**; bỏ bản cắt lớp của nhà và Cầu Rồng khỏi sa bàn; bỏ công tắc **"Cảnh: Sprite cũ / Low-poly"** và `?scenery=compare`, giữ 1 cảnh thống nhất (5 địa danh cắt lớp đã gộp + nhà & Cầu Rồng low-poly).
+  - **Mốc 4 · Số đo & 4 ảnh kiểm trong `design/lab/check/`:**
+    - **Gallery (`stack-gallery-ink.html`, `s4-gallery.png`):** **38/38 mẫu**, mẫu nhiều tam giác nhất **`1 412` tam giác** (`dn-cau-rong-pixel`, giảm từ max S3 `1 508`; `ct-cau-can-tho` `1 364` ≤ `1 500`), tổng tam giác 38 mẫu giảm **`22 868 → 18 708`** (`-18,2%`), `0` lỗi console.
+    - **5 địa danh trên bàn (`≤ 1 500` tam giác, cao `0,73–1,07` ô):**
+      - Ô 1 · `hy-lang-nom`: `944 → 1 068△` (`0,73` ô)
+      - Ô 3 · `hy-pho-hien-chua-chuong`: `460 → 452△` (`1,07` ô)
+      - Ô 6 · `th-cau-ham-rong`: `1 120 → 1 288△` (`0,92` ô)
+      - Ô 8 · `th-sam-son-hon-trong-mai`: `668 → 424△` (`0,96` ô)
+      - Ô 9 · `th-thanh-nha-ho`: **`924 → 180△`** (`13 → 4` khối liền, `0,92` ô)
+    - **Sa bàn (`board-ink.html`, `s4-1440-canh.png`, `s4-390-canh.png`, `s4-compare.png`):** **`262` lần vẽ/khung** (`≤ 300`, `111 634` tam giác), `pick(tile3) === 3`, `0` lỗi console.
+- **Kiểm thử:** `npm test` xanh **130/130**.
+- Việc tiếp theo: chờ **người dùng & Claude** duyệt S4. Đang vướng: không.
+
+| Thư viện 38 mẫu đã gộp lát (`s4-gallery.png`) | So sánh cận cảnh S3 (trái) vs S4 (phải) (`s4-compare.png`) |
+|---|---|
+| ![S4 gallery 38 mẫu](../../design/lab/check/s4-gallery.png) | ![S4 compare S3 vs S4](../../design/lab/check/s4-compare.png) |
+
 ## 2026-12-07 · S3 (Tận dụng 38 mô hình sprite stack cũ dạng giấy cắt lớp + nét mực — Đợt 12, chờ duyệt)
 - Không sửa `src/`, không thêm npm/CDN, giữ nguyên `image.png`. Commit đủ 4 mốc (`eb259c0`, `9bac8d7`, `66edf78`, mốc 4 ảnh kiểm & tinh chỉnh):
   - **Mốc 1 · `design/lab/ink/stackMesh.js`:** đọc dải lát `assets/stacks/out/<id>.png` (`w`, `h`, `count`, `spacing`), nhóm 1–3 lát thành tấm giấy đùn dày; trích đường bao điểm ảnh bằng Marching Squares + làm trơn Laplacian nhẹ + giản lược Ramer-Douglas-Peucker (không ra khối lập phương); ánh xạ màu gần nhất (khoảng cách redmean) về bảng màu dịu `assets/3d/palette-vietnam.json`; tô bằng shader tô phẳng `createCelMaterial` + nét mực `inkPass.js` chung; gộp mỗi mẫu thành đúng **1 Mesh / 1 lần vẽ** có cache và tự động khống chế `≤ 4 000` tam giác.

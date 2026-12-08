@@ -534,6 +534,7 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
     legacyS3 = false,
     groupSize = 2,
     iouThreshold = 0.85,
+    minSpan = 1,
     simplifyEps = 0.42,
     smoothWeight = 0.28,
     alphaThreshold = 120,
@@ -578,6 +579,20 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
     }
   } else {
     groups = groupSlicesByIoU(sliceMasks, sliceHasPixels, minY, maxY, iouThreshold);
+    if (minSpan > 1 && groups.length > 1) {
+      const merged = [];
+      let cur = { ...groups[0] };
+      for (let i = 1; i < groups.length; i++) {
+        if (cur.lEnd - cur.lStart + 1 < minSpan) {
+          cur.lEnd = groups[i].lEnd;
+        } else {
+          merged.push(cur);
+          cur = { ...groups[i] };
+        }
+      }
+      merged.push(cur);
+      groups = merged;
+    }
   }
 
   let layerGroups = 0;
@@ -916,22 +931,27 @@ export function buildStackPaperGeometry(rgbaData, imgW, meta, palette, options =
     verticalScale,
   }, scan);
 
-  // Nếu mẫu phức tạp vượt ngân sách tam giác, tăng dần độ giản lược / hạ nhẹ ngưỡng IoU cho tới khi ≤ maxTriangles
+  // Nếu mẫu phức tạp vượt ngân sách tam giác, tăng dần độ giản lược / hạ nhẹ ngưỡng IoU / gộp nhóm mỏng cho tới khi ≤ maxTriangles
   let attempt = 0;
-  while (res.triangles > maxTriangles && attempt < 8) {
+  let minSpan = 1;
+  while (res.triangles > maxTriangles && attempt < 12) {
     attempt++;
     res.geometry.dispose();
     if (legacyS3) {
       if (attempt % 2 === 1) simplifyEps += 0.22;
       else groupSize = Math.min(4, groupSize + 1);
+    } else if (attempt <= 4) {
+      if (attempt % 2 === 1) simplifyEps += 0.22;
+      else iouThreshold = Math.max(0.55, Number((iouThreshold - 0.10).toFixed(2)));
     } else {
-      if (attempt % 2 === 1) simplifyEps += 0.18;
-      else iouThreshold = Math.max(0.62, Number((iouThreshold - 0.05).toFixed(2)));
+      minSpan = Math.min(6, minSpan + 1);
+      simplifyEps += 0.16;
     }
     res = buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
       legacyS3,
       groupSize,
       iouThreshold,
+      minSpan,
       simplifyEps,
       smoothWeight: 0.24,
       alphaThreshold,
