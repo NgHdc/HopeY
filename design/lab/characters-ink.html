@@ -312,14 +312,14 @@
         camera.position.set(0, 12.2, 12.6);
         camera.lookAt(0, 0.20, -0.15);
       } else if (viewMode === 'poses') {
-        // 3 cột (Vui | Nhảy | Buồn) × 3 hàng nhân vật tiêu biểu
-        const frustumH = Math.max(6.4, 8.2 / aspect);
+        // 3 cột (Vui | Nhảy | Buồn) × 3 hàng nhân vật tiêu biểu, đủ thoáng khi nhảy cao
+        const frustumH = Math.max(7.8, 9.4 / aspect);
         camera.left = (-frustumH * aspect) / 2;
         camera.right = (frustumH * aspect) / 2;
         camera.top = frustumH / 2;
         camera.bottom = -frustumH / 2;
-        camera.position.set(0, 6.4, 12.4);
-        camera.lookAt(0, 0.45, -0.35);
+        camera.position.set(0, 7.8, 12.2);
+        camera.lookAt(0, 0.38, -0.25);
       } else {
         // Cận cảnh gọn 4×3, tăng CELL_Z và nâng nhẹ góc nhìn để nhãn hàng trên không bao giờ đè đầu hàng dưới
         const gridW = COLS * CELL_X + 0.80;
@@ -442,8 +442,8 @@
       posesBuilt = true;
       const pCols = POSE_COLS.length;
       const pRows = POSE_CHARS.length;
-      const pCellX = 2.05;
-      const pCellZ = 2.55;
+      const pCellX = 2.25;
+      const pCellZ = 3.45;
       const pTiles = new THREE.InstancedMesh(tileGeom, tileMat, pCols * pRows);
       pTiles.receiveShadow = true;
       pTiles.castShadow = true;
