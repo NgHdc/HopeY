@@ -178,9 +178,33 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
     slot.activeAction = nextAction;
   }
 
+/** Dịu hóa nhẹ vertex colors của GLB nhân vật để độ bão hòa HSL luôn nằm trong ngưỡng bảng màu mực (<= 0.82). */
+function softenCharacterColors(glb, maxSat = 0.82) {
+  const tmp = new THREE.Color();
+  const hsl = { h: 0, s: 0, l: 0 };
+  for (const mesh of glb.meshes || []) {
+    const col = mesh.geometry?.attributes?.color;
+    if (!col) continue;
+    let changed = false;
+    for (let i = 0; i < col.count; i++) {
+      tmp.setRGB(col.getX(i), col.getY(i), col.getZ(i));
+      tmp.getHSL(hsl, THREE.SRGBColorSpace);
+      // Chặn các màu sáng gắt (như #FFFBEF, #FFEEDF, #FBDC5A) có HSL S > maxSat về sắc dịu cùng tông
+      const capS = hsl.l > 0.88 ? Math.min(maxSat, 0.55) : maxSat;
+      if (hsl.s > capS) {
+        tmp.setHSL(hsl.h, capS, Math.min(0.94, hsl.l), THREE.SRGBColorSpace);
+        col.setXYZ(i, tmp.r, tmp.g, tmp.b);
+        changed = true;
+      }
+    }
+    if (changed) col.needsUpdate = true;
+  }
+}
+
   const ready = Promise.all(
     slots.map(slot =>
       loadCelGLB(slot.cfg.glb, { threshold: 0.10, shadowStrength: 0.62 }).then(glb => {
+        softenCharacterColors(glb, 0.82);
         if (slot.cfg.id === 'non-la') {
           refineNonLaHat(glb);
         }

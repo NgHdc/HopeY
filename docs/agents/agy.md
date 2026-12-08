@@ -1,5 +1,11 @@
 # Nhật ký agent Agy
 
+## 2026-12-08 · S5 (Vòng thử công thức thiết kế + sửa 3 lỗi S4 — chờ Claude duyệt)
+- **Đã làm:** tạo `assets/3d/style-vietnam.json` (đủ khóa đo được + 4 câu `feelChecklist`) và chuyển thông số đo ra khỏi `docs/ART_3D.md` mục S; gắn `window.__styleReport()` đúng hợp đồng vào `board-ink.html` và `stack-gallery-ink.html`; sửa 3 lỗi S4 (Thành Nhà Hồ giữ đá xám-vàng đất lệch sắc ≤ 17,7°; Cầu Hàm Rồng sáng hơn trong bảng màu với 2 nhịp vòm parabol mượt 900△; bỏ lát đế nước vuông dưới Hòn Trống Mái – Sầm Sơn).
+- **File:** `assets/3d/style-vietnam.json`, `assets/3d/palette-vietnam.json`, `docs/ART_3D.md`, `design/lab/ink/{stackMesh,stackScenery,boardInk,inkShader,dragonBridge,characters}.js`, `design/lab/{board-ink,stack-gallery-ink}.html`, `design/lab/check/{s5-compare,s5-1440-canh}.png`.
+- **Số đo:** `board-ink.html` 262 lần vẽ (≤300), `maxSat` 0,891 (≤0,9), `maxHueShift` 17,7° (≤25°), 0 lỗi console; `stack-gallery-ink.html` 159 lần vẽ, 38/38 mẫu `maxHueShift` 24,9°, 0 vi phạm; `npm test` xanh 136/136.
+- **Tiếp theo:** chờ **Claude** duyệt S5 và **Codex** dựng `tools/art/style_check.mjs` (U21). **Vướng:** không.
+
 ## 2026-12-08 · S4 (Bỏ sọc cắt lớp bằng gộp lát IoU + chỉ dùng low-poly cho nhà & Cầu Rồng — 0.11 Đợt 0, chờ duyệt)
 - Đã `git fetch && git rebase origin/dev`, không sửa `src/`, không thêm npm/CDN, giữ nguyên `image.png` (không commit). Commit theo 4 mốc nhỏ (`7426564`, `00d3058`, `3c950f0`, mốc 4 ảnh kiểm & số đo):
   - **Mốc 1 · `design/lab/ink/stackMesh.js`:** nâng cấp bộ dựng giấy cắt lớp để gộp các lát liền nhau có đường viền gần giống nhau theo chỉ số **IoU mặt nạ** (`iouThreshold = 0.85`, chỉnh được) thành khối đùn cao liền duy nhất; mặt bên tô **một màu duy nhất** (màu chiếm nhiều pixel nhất trong bảng màu dịu của nhóm lát), nắp trên tô theo màu lát trên cùng (`lEnd`); làm trơn pháp tuyến mặt bên ở góc cong nhẹ (`dot > 0.72`) và giữ pháp tuyến cứng ở góc vuông thật để Sobel pháp tuyến không vẽ vạch thừa giữa các lát; tự khống chế ngân sách **`≤ 1 500` tam giác/mẫu** (hỗ trợ `computeBefore` đo số tam giác trước/sau gộp và `legacyS3` để chụp so sánh).

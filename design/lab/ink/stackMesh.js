@@ -167,7 +167,7 @@ export async function loadVietnamPalette(paletteUrl = DEFAULT_PALETTE_URL) {
 export function mapRgbToPalette(r, g, b, palette, options = {}) {
   const legacyMode = typeof options === 'boolean' ? options : Boolean(options.legacyMode);
   const maxHueShift = typeof options === 'object' && options.maxHueShift != null ? options.maxHueShift : 25;
-  const key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+  const key = (r << 16) | (g << 8) | b;
 
   if (legacyMode) {
     const cached = palette.legacyLookup.get(key);
@@ -622,13 +622,13 @@ function extractSliceMasks(rgbaData, imgW, meta, alphaThreshold, stripWaterBase 
     sliceMasks[layer] = mask;
   }
 
-  // S5: bỏ các lát đế nước xanh hình vuông ở đáy (như khối nước dưới Hòn Trống Mái / Sầm Sơn)
+  // S5: bỏ hoàn toàn các lát đế nước xanh hình vuông ở đáy (như khối nước vuông dưới Hòn Trống Mái / Sầm Sơn)
   if (stripWaterBase) {
-    for (let layer = 0; layer < count; layer++) {
+    for (let layer = 0; layer < Math.min(count, 4); layer++) {
       if (!sliceHasPixels[layer]) continue;
       const fillRatio = sliceOpaqueCounts[layer] / totalPx;
       const waterRatio = sliceWaterCounts[layer] / Math.max(1, sliceOpaqueCounts[layer]);
-      if (fillRatio >= 0.85 && waterRatio >= 0.70) {
+      if (fillRatio >= 0.85 && waterRatio >= 0.30) {
         sliceHasPixels[layer] = 0;
         sliceMasks[layer].fill(0);
       } else {
