@@ -13,14 +13,19 @@ export function buildInkDragonBridge() {
   const hw = riverHalfWidth(DRAGON_Z);
   group.position.set(cx, 0, DRAGON_Z);
 
+  // S5c: hạ độ sáng/độ đậm vàng Cầu Rồng (OKLCH L≈0.71/0.77, C≈0.12, lệch sắc ≤ 4° so với #EAB22C) để dịu mắt
+  const DRAGON_GOLD = '#C99A3E';
+  const DRAGON_GOLD_LIGHT = '#D8B058';
+  const DRAGON_LANTERN = '#D8C37A';
+
   const stoneMat = createCelMaterial({ color: PALETTE_INK.arch.bridgePier, threshold: 0.14 });
   const deckMat = createCelMaterial({ color: PALETTE_INK.arch.bridgeDeck, threshold: 0.14 });
-  const goldMat = createCelMaterial({ color: PALETTE_INK.arch.gold, threshold: 0.12 });
-  const goldBrightMat = createCelMaterial({ color: PALETTE_INK.arch.goldLight, threshold: 0.10 });
+  const goldMat = createCelMaterial({ color: DRAGON_GOLD, threshold: 0.16 });
+  const goldBrightMat = createCelMaterial({ color: DRAGON_GOLD_LIGHT, threshold: 0.14 });
   const redAccentMat = createCelMaterial({ color: PALETTE_INK.accent, threshold: 0.14 });
   const woodMat = createCelMaterial({ color: PALETTE_INK.arch.wood, threshold: 0.16 });
-  const flagMat = createCelMaterial({ color: PALETTE_INK.arch.gold, threshold: 0.12 });
-  const lanternMat = new THREE.MeshBasicMaterial({ color: '#EAD688' });
+  const flagMat = createCelMaterial({ color: DRAGON_GOLD, threshold: 0.16 });
+  const lanternMat = new THREE.MeshBasicMaterial({ color: DRAGON_LANTERN });
 
   const spanHalf = hw + 0.58;
   const totalLen = spanHalf * 2 + 0.56;
@@ -173,7 +178,7 @@ export function buildInkDragonBridge() {
 
   // Gộp toàn bộ phần tĩnh của Cầu Rồng thành 1 lưới duy nhất (1 lần vẽ thay vì ~40 lần vẽ)
   group.position.set(0, 0, 0);
-  const staticBridge = mergeGroupToCelMesh(group, { threshold: 0.12 });
+  const staticBridge = mergeGroupToCelMesh(group, { threshold: 0.16 });
   staticBridge.name = 'ink-dragon-bridge-merged';
   while (group.children.length > 0) group.remove(group.children[0]);
   group.position.set(cx, 0, DRAGON_Z);
@@ -204,10 +209,10 @@ export function buildInkDragonBridge() {
   function setOwnerHighlight(colorHex) {
     if (colorHex) {
       flagMat.color.set(colorHex);
-      lanternMat.color.set('#F0DF9C');
+      lanternMat.color.set('#DEC982');
     } else {
-      flagMat.color.set(PALETTE_INK.arch.gold);
-      lanternMat.color.set('#E2C886');
+      flagMat.color.set(DRAGON_GOLD);
+      lanternMat.color.set('#D2BC74');
     }
   }
 

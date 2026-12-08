@@ -1,6 +1,6 @@
 {
   "map": "vietnam",
-  "testSentence": "Sa bàn có trông như một bức tranh màu nước vẽ nét mực tay về dải đất Việt Nam, dịu mắt và gọn gàng không?",
+  "testSentence": "Sa bàn có trông như một bức tranh tô phẳng vẽ nét mực tay về dải đất Việt Nam, dịu mắt và gọn gàng không?",
   "paletteFile": "palette-vietnam.json",
   "maxChroma": 0.2,
   "maxLightness": 0.94,
