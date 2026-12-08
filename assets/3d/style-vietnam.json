@@ -1,0 +1,35 @@
+{
+  "map": "vietnam",
+  "testSentence": "Sa bàn có trông như một bức tranh màu nước vẽ nét mực tay về dải đất Việt Nam, dịu mắt và gọn gàng không?",
+  "paletteFile": "assets/3d/palette-vietnam.json",
+  "maxSaturation": 0.9,
+  "maxHueShift": 25,
+  "ink": {
+    "color": "#1B263B",
+    "outerPx": 2.0,
+    "innerPx": 1.0
+  },
+  "shadowTint": "#677E96",
+  "scale": {
+    "tile": 1,
+    "person": 0.6,
+    "house1": 0.6,
+    "street": 1.3,
+    "landmarkMax": 2.5
+  },
+  "budgets": {
+    "drawCalls": 300,
+    "trisHouse": 1500,
+    "trisLandmark": 5000,
+    "trisCharacter": 3000,
+    "firstLoadKB": 3072
+  },
+  "minFaceVisible": 0.6,
+  "minTouchPx": 44,
+  "feelChecklist": [
+    "Cảnh có đạt đúng câu kiểm tra của bản đồ không?",
+    "Mọi vật thể có tô phẳng 2 tông, bóng nhuộm màu lạnh và nét mực rõ không?",
+    "Có chi tiết nào trông máy móc như sọc ngang, bậc thang răng cưa, hình tròn cứng hay ô lưới vuông không?",
+    "Có vật thể nào lạc màu hoặc tối hẳn so với bảng màu chung không?"
+  ]
+}
