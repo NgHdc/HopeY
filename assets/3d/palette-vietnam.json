@@ -59,8 +59,22 @@
     "accents": {
       "dragonGold": "#EAB22C",
       "playerRed": "#C93A2B",
-      "playerAmber": "#D99B1E",
+      "playerAmber": "#D49524",
       "playerRose": "#B84274"
+    },
+    "characterAccents": {
+      "non-la": "#C93A2B",
+      "xich-lo": "#D49524",
+      "ao-dai": "#B84274",
+      "ong-do": "#2F7D87",
+      "ngu-dan": "#3B75A8",
+      "tha-dieu": "#5D9648",
+      "chu-do": "#485E96",
+      "co-hoa": "#85589E",
+      "tho-gom": "#B86432",
+      "be-den-long": "#D6B438",
+      "co-vuon": "#2E7A5C",
+      "hai-dang": "#A6384C"
     },
     "sky": {
       "top": "#8AC4C8",
