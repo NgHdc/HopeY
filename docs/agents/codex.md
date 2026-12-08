@@ -136,3 +136,9 @@
 - K5 gọi `mountJuice(document.querySelector('.game.go'))` sau render và gọi hàm tháo trả về trước khi thay màn. Test render kiểm tra chuột, cảm ứng, giảm chuyển động và tháo listener.
 - Lab và hai tài nguyên `src/` trả HTTP 200; `npm test` 124/124, render 19/19. Trình duyệt headless lỗi GPU nên chưa chụp lại ảnh U16.
 - Tiếp theo: Claude ghép thuộc tính và vòng đời vào `goHtml`/`main.js`, kiểm tra hình trong trình duyệt.
+
+## 2026-12-08 · U21
+- Thêm `tools/art/style_check.mjs` dùng Edge CDP đọc `__styleReport()` và lỗi console từ nhiều lab; JSON kết quả gọn, exit 1 khi trượt.
+- `tools/art/style_check_core.mjs` đo saturation, lệch hue, ngân sách draw call/tam giác và màu palette; bỏ hue khi một màu có saturation < 8%.
+- `tests/render/style_check.test.mjs` tái hiện lỗi S4 đá chuyển xanh; render 23/23 và test dự án 130/130 xanh.
+- Cổng 5173 không phản hồi nên chưa chạy checker trên lab S5; tiếp theo Claude kiểm tra sau khi đưa file S5 của Agy vào nhánh tích hợp.
