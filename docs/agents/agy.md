@@ -1,5 +1,11 @@
 # Nhật ký agent Agy
 
+## 2026-12-08 · A21 (12 nhân vật nét mực Đợt 1 — chờ Claude duyệt)
+- **Đã làm:** tô lại đủ 12 GLB có xương (`assets/avatars/lab/*-rigged.glb`) sang bảng màu dịu Việt Nam (`assets/3d/palette-vietnam.json` mục `inkStyle.characterAccents`, lưu linear RGB chuẩn glTF 2.0), mỗi nhân vật đúng **1 màu nhấn riêng biệt**; vẽ thêm mặt nét mực `#1B263B` (mắt đậm, mày mảnh, miệng cười cong) đọc rõ ở cỡ bàn cờ; chỉnh góc nón/mũ/khăn/râu (`non-la`, `chu-do`, `co-vuon`, `xich-lo`, `ngu-dan`, `ong-do`) và gắn cố định diều `tha-dieu` vào vai; giữ đủ 4 hoạt ảnh `Idle`/`Jump`/`Happy_Wave`/`Sad` và vòng màu người chơi dưới chân (`design/lab/ink/characters.js`).
+- **File:** `assets/avatars/lab/*-rigged.glb` (12 file), `assets/3d/palette-vietnam.json`, `assets/avatars/SOURCES.md`, `design/lab/ink/characters.js`, `design/lab/characters-ink.html`, `design/lab/check/a21-{closeup,board-scale,happy,sad,jump}.png` (`95,5–130,6 KB < 400 KB`).
+- **Số đo & kiểm thử:** dung lượng 12 GLB `664,0 KB → 701,9 KB` (`+37,9 KB`); tam giác lớn nhất `1 748△` (`co-hoa`, gồm vòng chân `2 004△ ≤ 3 000`); `style_check.mjs` xanh 2/2 (`characters-ink.html`: `127` lần vẽ, `board-ink.html`: `241` lần vẽ; `chroma 0,182 ≤ 0,20`, `lightness 0,938 ≤ 0,94`, `hueShift 17,679° ≤ 25°`, `0` lỗi console); subagent soi ảnh đạt; `npm test` xanh `136/136`.
+- **Tiếp theo:** chờ **Claude** duyệt A21 (rồi sang A22/A26 khi được giao). **Vướng:** không.
+
 ## 2026-12-08 · S5c (Hạ chói Cầu Rồng vàng + đổi `testSentence` sang "tô phẳng" — chờ Claude duyệt)
 - **Đã làm & file:** hạ sáng/độ đậm vàng Cầu Rồng trong `design/lab/ink/dragonBridge.js` (`#EAB22C/#F5CA52` → `#C99A3E/#D8B058`, OKLCH `L≈0.71/0.77`, `C≈0.12`, lệch sắc `≤ 4°`, `threshold: 0.16`, đèn lồng `#D8C37A`); đổi `testSentence` sang "tranh tô phẳng vẽ nét mực tay" trong `assets/3d/style-vietnam.json` và `docs/ART_3D.md` mục S; chụp `design/lab/check/s5c-1440.png` (`139,6 KB < 400 KB`).
 - **Số đo & tiếp theo:** `style_check.mjs` xanh 2/2 (`board-ink`: 256 calls, hueShift `17.679°`, chroma `0.182`, lightness `0.93`, 0 lỗi; `stack-gallery-ink`: 159 calls, hueShift `24.923°`, chroma `0.182`, lightness `0.938`, 0 lỗi); `npm test` 136/136 xanh. Chờ **Claude** duyệt; **vướng:** không.
