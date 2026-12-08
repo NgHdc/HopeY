@@ -42,19 +42,21 @@ const LANDMARK_PLACES = [
     tile: 6,
     onRiver: true,
     z: 1.18,
-    targetWidth: 2.08,
-    rotY: Math.PI * 0.5 - 0.14, // Trục dài cầu (h=52 theo Z gốc) xoay ngang sông (+X)
-    yOffset: WATER_Y + 0.16,
+    targetWidth: 2.18,
+    rotY: Math.PI * 0.5 - 0.14, // Trục dài cầu xoay ngang sông (+X)
+    yOffset: WATER_Y - 0.04,
+    legacyYOffset: WATER_Y + 0.16,
   },
   {
     id: 'th-sam-son-hon-trong-mai',
     tile: 8,
     nearRiverWest: true,
     z: 0.36,
-    westMargin: 0.72,
-    targetWidth: 1.40,
+    westMargin: 0.44,
+    legacyWestMargin: 0.72,
+    targetWidth: 1.36,
     rotY: 0.35,
-    sinkY: 0.05,
+    sinkY: 0.07,
   },
   {
     id: 'th-thanh-nha-ho',
@@ -69,6 +71,7 @@ const LANDMARK_PLACES = [
 
 export function buildInkStackScenery(options = {}) {
   const legacyS3 = Boolean(options.legacyS3);
+  const legacyS4 = Boolean(options.legacyS4);
   const iouThreshold = options.iouThreshold != null ? options.iouThreshold : 0.85;
 
   const group = new THREE.Group();
@@ -88,6 +91,7 @@ export function buildInkStackScenery(options = {}) {
     const landmarkPromises = LANDMARK_PLACES.map(async place => {
       const asset = await loadStackPaperAsset(place.id, {
         legacyS3,
+        legacyS4,
         iouThreshold,
         maxTriangles: legacyS3 ? 4000 : 1500,
         targetWidth: place.targetWidth,
@@ -104,10 +108,11 @@ export function buildInkStackScenery(options = {}) {
       let py = 0;
       if (place.onRiver) {
         px = riverCenterX(place.z);
-        py = place.yOffset;
+        py = (legacyS3 || legacyS4) && place.legacyYOffset != null ? place.legacyYOffset : place.yOffset;
       } else if (place.nearRiverWest) {
-        px = riverCenterX(place.z) - riverHalfWidth(place.z) - place.westMargin;
-        py = Math.max(WATER_Y + 0.04, terrainHeight(px, place.z) - (place.sinkY || 0));
+        const margin = (legacyS3 || legacyS4) && place.legacyWestMargin != null ? place.legacyWestMargin : place.westMargin;
+        px = riverCenterX(place.z) - riverHalfWidth(place.z) - margin;
+        py = Math.max(WATER_Y + 0.01, terrainHeight(px, place.z) - (place.sinkY || 0));
       } else {
         py = terrainHeight(px, place.z) - (place.sinkY || 0);
       }
@@ -125,6 +130,8 @@ export function buildInkStackScenery(options = {}) {
         layerGroups: asset.layerGroups,
         rawSlices: asset.rawSlices,
         heightTiles: Number((asset.size.y * mesh.scale.y).toFixed(2)),
+        colors: asset.colors || [],
+        pos: { x: Number(px.toFixed(2)), y: Number(py.toFixed(2)), z: place.z },
       });
     });
 

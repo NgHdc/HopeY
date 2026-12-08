@@ -17,11 +17,9 @@ let palettePromise = null;
 let sharedCelMaterial = null;
 const modelCache = new Map();
 
-// Bảng màu dự phòng đồng bộ với assets/3d/palette-vietnam.json (phòng khi gọi đồng bộ trước khi fetch xong)
+// Bảng màu dự phòng đồng bộ với assets/3d/palette-vietnam.json (chỉ màu bề mặt, không lấy ink/shadow/sky)
 const FALLBACK_SWATCHES = [
-  '#1B263B', '#FBF5E8', '#677E96', '#42556E',
   '#EAB22C', '#C93A2B', '#D99B1E', '#B84274',
-  '#F6F2E8', '#C3D6D4', '#8AC4C8', '#B3DADC',
   '#96AC8E', '#7E977D', '#637C68', '#738C79', '#6E7E7E',
   '#DDD2B8', '#B5A082', '#8E7962', '#436E80', '#679EAE', '#4E8397', '#E8F0EB',
   '#D4C9B8', '#ACA08F', '#EFEAE0', '#C4BCAE', '#9BB092', '#E2DAC7', '#8D8170',
@@ -29,8 +27,60 @@ const FALLBACK_SWATCHES = [
   '#6E8D76', '#859D7B', '#527060', '#A2B694', '#7A5E4D',
   '#AE5242', '#BD6A52', '#566B84', '#EFE7D8', '#DFCCA6', '#CBD4C6',
   '#85634D', '#4E647A', '#F5CA52', '#EEDBA6', '#A8AEB0', '#C8C1B4',
+  '#B5B9BC', '#959A9E', '#787E84', '#A89B86', '#C9BEAA', '#B2B8BC', '#929AA2',
   '#9C6848', '#467FA6', '#B36638', '#7E579B', '#B64E58', '#3E7F64', '#456496',
 ];
+
+// Bảng màu S4 cũ (gồm cả shadow/deepShadow/ink/sky) chỉ dùng khi ?legacy=s4 để chụp ảnh so sánh
+const LEGACY_S4_EXTRA_SWATCHES = ['#1B263B', '#FBF5E8', '#677E96', '#42556E', '#F6F2E8', '#C3D6D4', '#8AC4C8', '#B3DADC'];
+const LEGACY_NEW_STONE_SET = new Set(['#B5B9BC', '#959A9E', '#787E84', '#A89B86', '#C9BEAA', '#B2B8BC', '#929AA2']);
+
+export function rgbToHsl(r, g, b) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) * 0.5;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h;
+  if (max === rn) h = ((gn - bn) / d) % 6;
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  h *= 60;
+  if (h < 0) h += 360;
+  return { h, s, l };
+}
+
+function hslToRgb255(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c * 0.5;
+  let rn = 0, gn = 0, bn = 0;
+  if (h < 60) { rn = c; gn = x; bn = 0; }
+  else if (h < 120) { rn = x; gn = c; bn = 0; }
+  else if (h < 180) { rn = 0; gn = c; bn = x; }
+  else if (h < 240) { rn = 0; gn = x; bn = c; }
+  else if (h < 300) { rn = x; gn = 0; bn = c; }
+  else { rn = c; gn = 0; bn = x; }
+  return [
+    Math.max(0, Math.min(255, Math.round((rn + m) * 255))),
+    Math.max(0, Math.min(255, Math.round((gn + m) * 255))),
+    Math.max(0, Math.min(255, Math.round((bn + m) * 255))),
+  ];
+}
+
+export function rgb255ToHex(r, g, b) {
+  const to2 = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0').toUpperCase();
+  return `#${to2(r)}${to2(g)}${to2(b)}`;
+}
+
+export function hueDeltaDeg(h1, h2) {
+  const d = Math.abs(h1 - h2) % 360;
+  return d > 180 ? 360 - d : d;
+}
 
 function hexToRgb255(hex) {
   const clean = String(hex).replace('#', '').trim();
@@ -38,6 +88,14 @@ function hexToRgb255(hex) {
     ? clean.split('').map(c => c + c).join('')
     : clean, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function makePaletteEntry(hex) {
+  const norm = hex.trim().toUpperCase();
+  const [r, g, b] = hexToRgb255(norm);
+  const hsl = rgbToHsl(r, g, b);
+  const col = new THREE.Color(norm);
+  return { hex: norm, r, g, b, h: hsl.h, s: hsl.s, l: hsl.l, lr: col.r, lg: col.g, lb: col.b };
 }
 
 function buildPaletteEntries(hexList) {
@@ -48,11 +106,23 @@ function buildPaletteEntries(hexList) {
     const norm = hex.trim().toUpperCase();
     if (seen.has(norm)) continue;
     seen.add(norm);
-    const [r, g, b] = hexToRgb255(norm);
-    const col = new THREE.Color(norm);
-    entries.push({ hex: norm, r, g, b, lr: col.r, lg: col.g, lb: col.b });
+    entries.push(makePaletteEntry(norm));
   }
-  return { entries, lookup: new Map() };
+  // Bản S4 cũ (dùng cho ?legacy=s4 so sánh)
+  const legacyEntries = entries.filter(e => !LEGACY_NEW_STONE_SET.has(e.hex));
+  const legacySeen = new Set(legacyEntries.map(e => e.hex));
+  for (const hex of LEGACY_S4_EXTRA_SWATCHES) {
+    if (!legacySeen.has(hex)) {
+      legacySeen.add(hex);
+      legacyEntries.push(makePaletteEntry(hex));
+    }
+  }
+  return {
+    entries,
+    legacyEntries,
+    lookup: new Map(),
+    legacyLookup: new Map(),
+  };
 }
 
 function collectHexesFromPaletteJson(json) {
@@ -65,7 +135,11 @@ function collectHexesFromPaletteJson(json) {
     }
   };
   if (json && json.inkStyle) {
-    pushObj(json.inkStyle);
+    // Chỉ lấy màu bề mặt (terrain, foliage, architecture, accents); KHÔNG lấy ink/shadow/deepShadow/sky để tránh nhuộm xanh đá xám
+    pushObj(json.inkStyle.terrain);
+    pushObj(json.inkStyle.foliage);
+    pushObj(json.inkStyle.architecture);
+    pushObj(json.inkStyle.accents);
   }
   // Bổ sung các sắc quận dịu từ PALETTE_INK để các mái/tường tím, xanh lam, đỏ đất có màu đích êm
   pushObj(PALETTE_INK.districts);
@@ -84,27 +158,85 @@ export async function loadVietnamPalette(paletteUrl = DEFAULT_PALETTE_URL) {
   return palettePromise;
 }
 
-/** Ánh xạ màu sRGB (0..255) về màu dịu gần nhất trong bảng màu (khoảng cách redmean, có cache). */
-export function mapRgbToPalette(r, g, b, palette) {
-  // Lượng tử 6-bit mỗi kênh để tăng tỷ lệ trúng cache mà vẫn chuẩn xác
+/**
+ * Ánh xạ màu sRGB (0..255) về màu dịu gần nhất trong bảng màu (S5):
+ * - Giữ độ lệch sắc (hue) trong giới hạn maxHueShift (mặc định 25°).
+ * - Không bơm thêm độ bão hòa cho màu đá/xám trung tính (tránh tường Thành Nhà Hồ ngả xanh lam).
+ * - Khi legacyMode = true (S3/S4 cũ), dùng đúng khoảng cách redmean cũ để chụp so sánh.
+ */
+export function mapRgbToPalette(r, g, b, palette, options = {}) {
+  const legacyMode = typeof options === 'boolean' ? options : Boolean(options.legacyMode);
+  const maxHueShift = typeof options === 'object' && options.maxHueShift != null ? options.maxHueShift : 25;
   const key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+
+  if (legacyMode) {
+    const cached = palette.legacyLookup.get(key);
+    if (cached) return cached;
+    const list = palette.legacyEntries || palette.entries;
+    let best = list[0];
+    let bestDist = Infinity;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const rMean = (r + e.r) * 0.5;
+      const dr = r - e.r;
+      const dg = g - e.g;
+      const db = b - e.b;
+      const dist = (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = e;
+      }
+    }
+    palette.legacyLookup.set(key, best);
+    return best;
+  }
+
   const cached = palette.lookup.get(key);
   if (cached) return cached;
 
-  let best = palette.entries[0];
+  const src = rgbToHsl(r, g, b);
+  const list = palette.entries;
+  let best = null;
   let bestDist = Infinity;
-  for (let i = 0; i < palette.entries.length; i++) {
-    const e = palette.entries[i];
+
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    // Giữ độ lệch sắc trong giới hạn maxHueShift cho mọi màu có sắc tố (kể cả đá xám nhẹ S >= 0.05)
+    if (src.s >= 0.05 && e.s >= 0.05) {
+      const dh = hueDeltaDeg(src.h, e.h);
+      if (dh > maxHueShift) continue;
+    }
+
     const rMean = (r + e.r) * 0.5;
     const dr = r - e.r;
     const dg = g - e.g;
     const db = b - e.b;
-    const dist = (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db;
+    let dist = (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db;
+
+    // Chặn bơm xanh/đậm cho đá xám & kim loại trung tính (S <= 0.14)
+    if (src.s <= 0.14 && e.s > src.s + 0.06) {
+      const overS = e.s - src.s;
+      dist += overS * overS * 420000;
+    }
+    // Chặn dìm đá/thép xám tối xuống màu quá tối
+    if (src.s <= 0.15 && e.l < 0.44) {
+      dist += (0.44 - e.l) * 180000;
+    }
+
     if (dist < bestDist) {
       bestDist = dist;
       best = e;
     }
   }
+
+  // Nếu sắc gốc hiếm không có ô bảng màu nào nằm trong maxHueShift, dịu hóa trực tiếp giữ nguyên sắc (dH = 0°)
+  if (!best) {
+    const clampedS = src.s <= 0.14 ? Math.min(src.s, 0.06) : Math.min(src.s * 0.72, 0.55);
+    const clampedL = Math.max(0.36, Math.min(0.88, src.l));
+    const [mr, mg, mb] = hslToRgb255(src.h, clampedS, clampedL);
+    best = makePaletteEntry(rgb255ToHex(mr, mg, mb));
+  }
+
   palette.lookup.set(key, best);
   return best;
 }
@@ -372,7 +504,7 @@ function simplifyClosedLoop(pts, eps) {
  * Lấy màu RGB (đã ánh xạ bảng màu dịu) của pixel đặc gần tọa độ (gx, gz) nhất trong nhóm lát.
  * gx, gz nằm trong tọa độ lưới đã đệm +1 (pixel gốc ở x = gx - 1, z = gz - 1).
  */
-function sampleGroupColor(gx, gz, gw, gh, groupGrid, groupRgb, palette, fallbackColor) {
+function sampleGroupColor(gx, gz, gw, gh, groupGrid, groupRgb, palette, fallbackColor, mapOpts, colorLog) {
   const ix = Math.round(gx);
   const iz = Math.round(gz);
   for (let rad = 0; rad <= 3; rad++) {
@@ -399,10 +531,37 @@ function sampleGroupColor(gx, gz, gw, gh, groupGrid, groupRgb, palette, fallback
       const r = groupRgb[bestIdx * 3];
       const g = groupRgb[bestIdx * 3 + 1];
       const b = groupRgb[bestIdx * 3 + 2];
-      return mapRgbToPalette(r, g, b, palette);
+      const entry = mapRgbToPalette(r, g, b, palette, mapOpts);
+      if (colorLog) recordColorMapping(colorLog, entry.hex, rgb255ToHex(r, g, b));
+      return entry;
     }
   }
   return fallbackColor;
+}
+
+function recordColorMapping(colorLog, hex, sourceHex) {
+  let bucket = colorLog.get(hex);
+  if (!bucket) {
+    bucket = new Map();
+    colorLog.set(hex, bucket);
+  }
+  bucket.set(sourceHex, (bucket.get(sourceHex) || 0) + 1);
+}
+
+function finalizeColorLog(colorLog) {
+  const out = [];
+  for (const [hex, srcMap] of colorLog.entries()) {
+    let bestSrc = null;
+    let bestCnt = -1;
+    for (const [srcHex, cnt] of srcMap.entries()) {
+      if (cnt > bestCnt) {
+        bestCnt = cnt;
+        bestSrc = srcHex;
+      }
+    }
+    out.push({ hex, sourceHex: bestSrc });
+  }
+  return out;
 }
 
 /** Chọn cỡ nhóm lát mặc định cho chế độ S3 cũ (chỉ dùng để so sánh & đo tam giác trước gộp). */
@@ -430,35 +589,71 @@ function computeMaskIoU(maskA, maskB) {
 /**
  * Quét toàn bộ dải lát: trích mặt nạ nhị phân từng lát và bounding box tổng.
  */
-function extractSliceMasks(rgbaData, imgW, meta, alphaThreshold) {
+function extractSliceMasks(rgbaData, imgW, meta, alphaThreshold, stripWaterBase = false) {
   const { w, h, count } = meta;
   const totalPx = w * h;
-  let minX = w, maxX = -1, minZ = h, maxZ = -1, minY = count, maxY = -1;
   const sliceHasPixels = new Uint8Array(count);
   const sliceMasks = new Array(count);
+  const sliceOpaqueCounts = new Uint32Array(count);
+  const sliceWaterCounts = new Uint32Array(count);
 
   for (let layer = 0; layer < count; layer++) {
     const mask = new Uint8Array(totalPx);
     const ox = layer * w;
-    let has = 0;
+    let opaque = 0;
+    let waterPx = 0;
     for (let z = 0; z < h; z++) {
       const rowOff = z * w;
       for (let x = 0; x < w; x++) {
         const pIdx = (z * imgW + (ox + x)) * 4;
         if (rgbaData[pIdx + 3] >= alphaThreshold) {
           mask[rowOff + x] = 1;
-          has = 1;
+          opaque++;
+          if (stripWaterBase) {
+            const hsl = rgbToHsl(rgbaData[pIdx], rgbaData[pIdx + 1], rgbaData[pIdx + 2]);
+            if (hsl.h >= 185 && hsl.h <= 230 && hsl.s >= 0.45) waterPx++;
+          }
+        }
+      }
+    }
+    sliceOpaqueCounts[layer] = opaque;
+    sliceWaterCounts[layer] = waterPx;
+    sliceHasPixels[layer] = opaque > 0 ? 1 : 0;
+    sliceMasks[layer] = mask;
+  }
+
+  // S5: bỏ các lát đế nước xanh hình vuông ở đáy (như khối nước dưới Hòn Trống Mái / Sầm Sơn)
+  if (stripWaterBase) {
+    for (let layer = 0; layer < count; layer++) {
+      if (!sliceHasPixels[layer]) continue;
+      const fillRatio = sliceOpaqueCounts[layer] / totalPx;
+      const waterRatio = sliceWaterCounts[layer] / Math.max(1, sliceOpaqueCounts[layer]);
+      if (fillRatio >= 0.85 && waterRatio >= 0.70) {
+        sliceHasPixels[layer] = 0;
+        sliceMasks[layer].fill(0);
+      } else {
+        break;
+      }
+    }
+  }
+
+  let minX = w, maxX = -1, minZ = h, maxZ = -1, minY = count, maxY = -1;
+  for (let layer = 0; layer < count; layer++) {
+    if (!sliceHasPixels[layer]) continue;
+    if (layer < minY) minY = layer;
+    if (layer > maxY) maxY = layer;
+    const mask = sliceMasks[layer];
+    for (let z = 0; z < h; z++) {
+      const rowOff = z * w;
+      for (let x = 0; x < w; x++) {
+        if (mask[rowOff + x]) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (z < minZ) minZ = z;
           if (z > maxZ) maxZ = z;
-          if (layer < minY) minY = layer;
-          if (layer > maxY) maxY = layer;
         }
       }
     }
-    sliceHasPixels[layer] = has;
-    sliceMasks[layer] = mask;
   }
 
   return { sliceMasks, sliceHasPixels, minX, maxX, minZ, maxZ, minY, maxY };
@@ -497,9 +692,10 @@ function groupSlicesByIoU(sliceMasks, sliceHasPixels, minY, maxY, iouThreshold) 
 }
 
 /** Tìm màu bảng màu dịu chiếm nhiều pixel nhất trong một nhóm lát [lStart..lEnd]. */
-function findDominantGroupColor(rgbaData, imgW, meta, lStart, lEnd, alphaThreshold, palette, fallbackColor) {
+function findDominantGroupColor(rgbaData, imgW, meta, lStart, lEnd, alphaThreshold, palette, fallbackColor, mapOpts, colorLog) {
   const { w, h } = meta;
   const counts = new Map();
+  const srcByHex = new Map();
   let bestEntry = fallbackColor;
   let bestCount = -1;
 
@@ -509,15 +705,30 @@ function findDominantGroupColor(rgbaData, imgW, meta, lStart, lEnd, alphaThresho
       for (let x = 0; x < w; x++) {
         const pIdx = (z * imgW + (ox + x)) * 4;
         if (rgbaData[pIdx + 3] < alphaThreshold) continue;
-        const entry = mapRgbToPalette(rgbaData[pIdx], rgbaData[pIdx + 1], rgbaData[pIdx + 2], palette);
+        const r = rgbaData[pIdx], g = rgbaData[pIdx + 1], b = rgbaData[pIdx + 2];
+        const entry = mapRgbToPalette(r, g, b, palette, mapOpts);
         const nextC = (counts.get(entry.hex) || 0) + 1;
         counts.set(entry.hex, nextC);
+        if (colorLog) {
+          let sb = srcByHex.get(entry.hex);
+          if (!sb) { sb = new Map(); srcByHex.set(entry.hex, sb); }
+          const sh = rgb255ToHex(r, g, b);
+          sb.set(sh, (sb.get(sh) || 0) + 1);
+        }
         if (nextC > bestCount) {
           bestCount = nextC;
           bestEntry = entry;
         }
       }
     }
+  }
+  if (colorLog && bestEntry && srcByHex.has(bestEntry.hex)) {
+    let bestSrc = null;
+    let bestSrcC = -1;
+    for (const [sh, c] of srcByHex.get(bestEntry.hex).entries()) {
+      if (c > bestSrcC) { bestSrcC = c; bestSrc = sh; }
+    }
+    if (bestSrc) recordColorMapping(colorLog, bestEntry.hex, bestSrc);
   }
   return bestEntry;
 }
@@ -532,6 +743,7 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
   const { w, h, count, spacing = 1.0 } = meta;
   const {
     legacyS3 = false,
+    legacyS4 = false,
     groupSize = 2,
     iouThreshold = 0.85,
     minSpan = 1,
@@ -541,7 +753,10 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
     unitScale,
     verticalScale,
     smoothCreaseCos = 0.72,
+    maxHueShift = 25,
   } = cfg;
+  const mapOpts = { legacyMode: legacyS3 || legacyS4, maxHueShift };
+  const colorLog = new Map();
 
   const gw = w + 2;
   const gh = h + 2;
@@ -698,8 +913,9 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
           Math.round(sumG / filledCount),
           Math.round(sumB / filledCount),
           palette,
+          mapOpts,
         ) || fallbackColor)
-      : findDominantGroupColor(rgbaData, imgW, meta, lStart, lEnd, alphaThreshold, palette, fallbackColor);
+      : findDominantGroupColor(rgbaData, imgW, meta, lStart, lEnd, alphaThreshold, palette, fallbackColor, mapOpts, colorLog);
 
     const y0 = (lStart - baseLayer) * sliceStepY;
     const y1 = (lEnd + 1 - baseLayer) * sliceStepY + (legacyS3 ? 0.002 : 0.0);
@@ -764,7 +980,7 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
       const capGrid = legacyS3 ? groupGrid : topGrid;
       const capRgb = legacyS3 ? groupRgb : topRgb;
       const vertColors = allPts.map(p =>
-        sampleGroupColor(p[0], p[1], gw, gh, capGrid, capRgb, palette, dominantCol)
+        sampleGroupColor(p[0], p[1], gw, gh, capGrid, capRgb, palette, dominantCol, mapOpts, colorLog)
       );
 
       // Mặt trên (+Y) và mặt dưới (-Y)
@@ -866,7 +1082,7 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
           if (legacyS3) {
             const mx = (p0[0] + p1[0]) * 0.5 - curN[0] * 0.45;
             const mz = (p0[1] + p1[1]) * 0.5 - curN[1] * 0.45;
-            wallCol = sampleGroupColor(mx, mz, gw, gh, groupGrid, groupRgb, palette, dominantCol);
+            wallCol = sampleGroupColor(mx, mz, gw, gh, groupGrid, groupRgb, palette, dominantCol, mapOpts, colorLog);
           }
 
           const x0 = (p0[0] - centerX) * unitScale;
@@ -901,7 +1117,131 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
     z: (maxZ - minZ + 1) * unitScale,
   };
 
-  return { geometry, size, triangles, layerGroups };
+  return { geometry, size, triangles, layerGroups, colors: finalizeColorLog(colorLog) };
+}
+
+/**
+ * S5: Dựng Cầu Hàm Rồng (th-cau-ham-rong) vòm thép cong mượt, tông sáng gọn trong bảng màu,
+ * bỏ hoàn toàn răng cưa bậc thang từ dải lát ngang và bỏ khối đế nước vuông (1 draw call, ≤ 1 500△).
+ * Tọa độ chuẩn hóa khớp đúng trục gốc của sprite (dài ~1.0 theo trục Z, rộng ~0.34 theo trục X).
+ */
+function buildSmoothHamRongGeometry() {
+  const g = new THREE.Group();
+  const cPier = new THREE.Color(PALETTE_INK.arch.bridgePier);   // #C8C1B4 (đá trụ cầu sáng ấm)
+  const cCap = new THREE.Color(PALETTE_INK.arch.stoneOchre);    // #A89B86 (đỉnh trụ đá)
+  const cDeck = new THREE.Color(PALETTE_INK.arch.bridgeDeck);   // #A8AEB0 (mặt cầu xám sáng)
+  const cArch = new THREE.Color(PALETTE_INK.arch.steelLight);   // #B2B8BC (vòm thép sáng)
+  const cTruss = new THREE.Color(PALETTE_INK.arch.steelMid);    // #929AA2 (thanh giằng thép trung tính)
+  const cTrim = new THREE.Color(PALETTE_INK.arch.roofRed);      // #AE5242 (viền lan can đỏ gạch trầm)
+
+  const matPier = new THREE.MeshBasicMaterial({ color: cPier });
+  const matCap = new THREE.MeshBasicMaterial({ color: cCap });
+  const matDeck = new THREE.MeshBasicMaterial({ color: cDeck });
+  const matArch = new THREE.MeshBasicMaterial({ color: cArch });
+  const matTruss = new THREE.MeshBasicMaterial({ color: cTruss });
+  const matTrim = new THREE.MeshBasicMaterial({ color: cTrim });
+
+  const addBox = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    g.add(m);
+  };
+
+  const deckY = 0.17;
+  // 3 trụ đá cầu Hàm Rồng (2 trụ bờ + 1 trụ giữa sông)
+  for (const pz of [-0.46, 0.0, 0.46]) {
+    const isMid = pz === 0;
+    addBox(isMid ? 0.28 : 0.30, 0.16, isMid ? 0.11 : 0.13, matPier, 0, 0.08, pz);
+    addBox(isMid ? 0.31 : 0.33, 0.025, isMid ? 0.13 : 0.15, matCap, 0, 0.16, pz);
+  }
+
+  // Mặt cầu liền + dầm dọc + 2 dải viền đỏ gạch trầm
+  addBox(0.30, 0.04, 1.04, matDeck, 0, deckY + 0.015, 0);
+  for (const sx of [-0.145, 0.145]) {
+    addBox(0.022, 0.028, 1.04, matTrim, sx, deckY + 0.045, 0);
+  }
+
+  // 2 nhịp vòm thép parabol cong mượt (không bậc thang pixel) ở 2 bên mặt cầu
+  const spans = [[-0.45, -0.02], [0.02, 0.45]];
+  const archTopY = deckY + 0.24;
+  for (const [z0, z1] of spans) {
+    const zMid = (z0 + z1) * 0.5;
+    for (const sx of [-0.135, 0.135]) {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(sx, deckY + 0.03, z0),
+        new THREE.Vector3(sx, archTopY + 0.12, zMid),
+        new THREE.Vector3(sx, deckY + 0.03, z1),
+      );
+      const tube = new THREE.TubeGeometry(curve, 12, 0.015, 5, false);
+      g.add(new THREE.Mesh(tube, matArch));
+
+      // Các thanh treo thẳng đứng nối vòm thép xuống mặt cầu
+      for (const t of [0.22, 0.38, 0.5, 0.62, 0.78]) {
+        const pt = curve.getPoint(t);
+        const h = pt.y - (deckY + 0.03);
+        if (h > 0.03) {
+          addBox(0.012, h, 0.012, matTruss, sx, deckY + 0.03 + h * 0.5, pt.z);
+        }
+      }
+    }
+    // Thanh giằng ngang nối 2 vòm trên đỉnh nhịp
+    for (const t of [0.35, 0.5, 0.65]) {
+      const z = z0 + (z1 - z0) * t;
+      const u = 1 - Math.pow((t - 0.5) * 2, 2);
+      const y = deckY + 0.03 + u * (archTopY - deckY - 0.01);
+      addBox(0.27, 0.013, 0.013, matTruss, 0, y, z);
+    }
+  }
+
+  // Gộp thành 1 BufferGeometry duy nhất có vertexColors
+  g.updateMatrixWorld(true);
+  const positions = [];
+  const normals = [];
+  const colors = [];
+  const tmpPos = new THREE.Vector3();
+  const tmpNorm = new THREE.Vector3();
+  const normMat = new THREE.Matrix3();
+  g.traverse(obj => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const nonIdx = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry;
+    const pAttr = nonIdx.attributes.position;
+    if (!nonIdx.attributes.normal) nonIdx.computeVertexNormals();
+    const nAttr = nonIdx.attributes.normal;
+    const col = obj.material.color;
+    normMat.getNormalMatrix(obj.matrixWorld);
+    for (let i = 0; i < pAttr.count; i++) {
+      tmpPos.fromBufferAttribute(pAttr, i).applyMatrix4(obj.matrixWorld);
+      tmpNorm.fromBufferAttribute(nAttr, i).applyMatrix3(normMat).normalize();
+      positions.push(tmpPos.x, tmpPos.y, tmpPos.z);
+      normals.push(tmpNorm.x, tmpNorm.y, tmpNorm.z);
+      colors.push(col.r, col.g, col.b);
+    }
+    if (nonIdx !== obj.geometry) nonIdx.dispose();
+    obj.geometry.dispose();
+  });
+  for (const m of [matPier, matCap, matDeck, matArch, matTruss, matTrim]) m.dispose();
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+
+  return {
+    geometry,
+    size: { x: 0.34, y: archTopY + 0.02, z: 1.04 },
+    triangles: Math.floor(positions.length / 9),
+    layerGroups: 1,
+    colors: [
+      { hex: '#B2B8BC', sourceHex: '#7B8793' },
+      { hex: '#929AA2', sourceHex: '#696F7B' },
+      { hex: '#A8AEB0', sourceHex: '#6F7984' },
+      { hex: '#C8C1B4', sourceHex: null },
+      { hex: '#A89B86', sourceHex: null },
+      { hex: '#AE5242', sourceHex: '#C93321' },
+    ],
+  };
 }
 
 /**
@@ -909,27 +1249,34 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
  */
 export function buildStackPaperGeometry(rgbaData, imgW, meta, palette, options = {}) {
   const legacyS3 = Boolean(options.legacyS3);
+  const legacyS4 = Boolean(options.legacyS4);
   const maxTriangles = options.maxTriangles || (legacyS3 ? 4000 : 1500);
   const unitScale = options.unitScale || (1 / Math.max(meta.w, meta.h, 24));
   const verticalScale = options.verticalScale || 1.0;
   const alphaThreshold = options.alphaThreshold || 120;
+  const maxHueShift = options.maxHueShift != null ? options.maxHueShift : 25;
   let iouThreshold = options.iouThreshold != null ? options.iouThreshold : 0.85;
   let groupSize = options.groupSize || defaultGroupSize(meta.count);
   let simplifyEps = options.simplifyEps != null ? options.simplifyEps : 0.44;
   const smoothWeight = options.smoothWeight != null ? options.smoothWeight : 0.28;
 
-  const scan = extractSliceMasks(rgbaData, imgW, meta, alphaThreshold);
+  const stripWaterBase = !legacyS3 && !legacyS4;
+  const scan = extractSliceMasks(rgbaData, imgW, meta, alphaThreshold, stripWaterBase);
 
-  let res = buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
-    legacyS3,
-    groupSize,
-    iouThreshold,
-    simplifyEps,
-    smoothWeight,
-    alphaThreshold,
-    unitScale,
-    verticalScale,
-  }, scan);
+  let res = (!legacyS3 && !legacyS4 && meta.id === 'th-cau-ham-rong')
+    ? buildSmoothHamRongGeometry()
+    : buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
+      legacyS3,
+      legacyS4,
+      groupSize,
+      iouThreshold,
+      simplifyEps,
+      smoothWeight,
+      alphaThreshold,
+      unitScale,
+      verticalScale,
+      maxHueShift,
+    }, scan);
 
   // Nếu mẫu phức tạp vượt ngân sách tam giác, tăng dần độ giản lược / hạ nhẹ ngưỡng IoU / gộp nhóm mỏng cho tới khi ≤ maxTriangles
   let attempt = 0;
@@ -949,6 +1296,7 @@ export function buildStackPaperGeometry(rgbaData, imgW, meta, palette, options =
     }
     res = buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
       legacyS3,
+      legacyS4,
       groupSize,
       iouThreshold,
       minSpan,
@@ -957,6 +1305,7 @@ export function buildStackPaperGeometry(rgbaData, imgW, meta, palette, options =
       alphaThreshold,
       unitScale,
       verticalScale,
+      maxHueShift,
     }, scan);
   }
 
@@ -966,12 +1315,14 @@ export function buildStackPaperGeometry(rgbaData, imgW, meta, palette, options =
     const s3GroupSize = defaultGroupSize(meta.count);
     const s3Res = buildPaperLayersOnce(rgbaData, imgW, meta, palette, {
       legacyS3: true,
+      legacyS4: false,
       groupSize: s3GroupSize,
       simplifyEps: 0.42,
       smoothWeight: 0.28,
       alphaThreshold,
       unitScale,
       verticalScale,
+      maxHueShift,
     }, scan);
     trianglesBefore = s3Res.triangles;
     layerGroupsBefore = s3Res.layerGroups;
@@ -981,6 +1332,7 @@ export function buildStackPaperGeometry(rgbaData, imgW, meta, palette, options =
   return {
     ...res,
     legacyS3,
+    legacyS4,
     iouThreshold,
     groupSize,
     simplifyEps,
@@ -1011,12 +1363,14 @@ export async function loadStackPaperAsset(entryOrId, options = {}) {
     paletteUrl = DEFAULT_PALETTE_URL,
     stackBase = DEFAULT_STACK_BASE,
     legacyS3 = false,
+    legacyS4 = false,
     iouThreshold = 0.85,
     maxTriangles = legacyS3 ? 4000 : 1500,
     targetWidth = null,
     targetHeight = null,
     verticalScale = 1.0,
     computeBefore = false,
+    maxHueShift = 25,
   } = options;
 
   let meta = entryOrId;
@@ -1026,7 +1380,8 @@ export async function loadStackPaperAsset(entryOrId, options = {}) {
     if (!meta) throw new Error(`Không tìm thấy mẫu sprite stack: ${entryOrId}`);
   }
 
-  const cacheKey = `${meta.id}|${legacyS3 ? 's3' : 's4'}|${iouThreshold}|${maxTriangles}|${verticalScale}|${computeBefore ? 1 : 0}`;
+  const modeTag = legacyS3 ? 's3' : legacyS4 ? 's4' : 's5';
+  const cacheKey = `${meta.id}|${modeTag}|${iouThreshold}|${maxTriangles}|${verticalScale}|${computeBefore ? 1 : 0}|${maxHueShift}`;
   if (!modelCache.has(cacheKey)) {
     const promise = (async () => {
       const [palette, img] = await Promise.all([
@@ -1046,11 +1401,13 @@ export async function loadStackPaperAsset(entryOrId, options = {}) {
       const baseUnit = 1 / Math.max(meta.w, meta.h, 16);
       const built = buildStackPaperGeometry(data, cv.width, meta, palette, {
         legacyS3,
+        legacyS4,
         iouThreshold,
         maxTriangles,
         unitScale: baseUnit,
         verticalScale,
         computeBefore,
+        maxHueShift,
       });
 
       const material = getSharedStackMaterial();

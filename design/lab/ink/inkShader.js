@@ -60,6 +60,13 @@ export const PALETTE_INK = {
     dragonBelly: '#EEDBA6',
     bridgeDeck: '#A8AEB0',
     bridgePier: '#C8C1B4',
+    stoneLight: '#B5B9BC',
+    stoneMid: '#959A9E',
+    stoneDark: '#787E84',
+    stoneOchre: '#A89B86',
+    stoneOchreLight: '#C9BEAA',
+    steelLight: '#B2B8BC',
+    steelMid: '#929AA2',
   },
   districts: {
     1: '#9C6848',

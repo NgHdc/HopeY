@@ -20,7 +20,7 @@ export function buildInkDragonBridge() {
   const redAccentMat = createCelMaterial({ color: PALETTE_INK.accent, threshold: 0.14 });
   const woodMat = createCelMaterial({ color: PALETTE_INK.arch.wood, threshold: 0.16 });
   const flagMat = createCelMaterial({ color: PALETTE_INK.arch.gold, threshold: 0.12 });
-  const lanternMat = new THREE.MeshBasicMaterial({ color: '#FFE478' });
+  const lanternMat = new THREE.MeshBasicMaterial({ color: '#EAD688' });
 
   const spanHalf = hw + 0.58;
   const totalLen = spanHalf * 2 + 0.56;
@@ -189,7 +189,7 @@ export function buildInkDragonBridge() {
   function setOwnerHighlight(colorHex) {
     if (colorHex) {
       flagMat.color.set(colorHex);
-      lanternMat.color.set('#FFF29A');
+      lanternMat.color.set('#F0DF9C');
     } else {
       flagMat.color.set(PALETTE_INK.arch.gold);
       lanternMat.color.set('#E2C886');
