@@ -5,6 +5,7 @@
   "maxChroma": 0.2,
   "maxLightness": 0.94,
   "minAccentDeltaE": 0.10,
+  "minAccentAbDist": 0.10,
   "accentIds": [
     "player-0-non-la",
     "player-1-xich-lo",
@@ -14,7 +15,8 @@
     "maxChroma": "0.20 — nhỉnh hơn vật thể đậm nhất của S5 (0.182 #C93A2B) và bảng màu (0.194), vẫn chặn màu chói như #FF0000 (0.258).",
     "maxLightness": "0.94 — nhỉnh hơn vật thể thường sáng nhất của S5 (0.938 #EFEAE0, 0.930 #EFE7D8), chặn trắng gắt #FFFFFF (1.0). Cầu Hàm Rồng S5 đo 0.813 (nổi sáng do tương phản nền nước 0.665) đã hạ riêng về ≤ 0.727.",
     "accentIds": "Chỉ miễn trần sáng cho 3 quân người chơi cần nổi bật trên bàn.",
-    "minAccentDeltaE": "0.10 — khoảng cách Euclidean tối thiểu trong OKLab (L,a,b) giữa mọi cặp màu nhấn nhân vật (K12)."
+    "minAccentDeltaE": "0.10 — khoảng cách Euclidean tối thiểu trong OKLab (L,a,b) giữa mọi cặp màu nhấn nhân vật (K12).",
+    "minAccentAbDist": "0.10 — khoảng cách tối thiểu trên mặt phẳng OKLab (a,b) (bỏ độ sáng L); mọi cặp gần hơn phải khác ringPattern (plain/stripes/dots/ticks) (K12)."
   },
   "maxHueShift": 25,
   "ink": {

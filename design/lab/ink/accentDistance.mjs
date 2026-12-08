@@ -32,21 +32,32 @@ export function oklabDeltaE(hexA, hexB) {
   return Math.hypot(x.L - y.L, x.a - y.a, x.b - y.b);
 }
 
+const VALID_PATTERNS = new Set(['plain', 'stripes', 'dots', 'ticks']);
+
 const rosterBlock = charsSrc.match(/export const CHARACTER_ROSTER = \[([\s\S]*?)\];/);
 const entries = [];
 if (rosterBlock) {
-  for (const m of rosterBlock[1].matchAll(/id:\s*'([^']+)',\s*name:\s*'([^']+)'[\s\S]*?color:\s*'(#[0-9A-Fa-f]{6})'/g)) {
-    entries.push({ id: m[1], name: m[2], hex: m[3].toUpperCase(), ...hexToOklab(m[3]) });
+  for (const m of rosterBlock[1].matchAll(/id:\s*'([^']+)',\s*name:\s*'([^']+)'[\s\S]*?color:\s*'(#[0-9A-Fa-f]{6})'[\s\S]*?ringPattern:\s*'([^']+)'/g)) {
+    entries.push({ id: m[1], name: m[2], hex: m[3].toUpperCase(), ringPattern: m[4], ...hexToOklab(m[3]) });
   }
 }
 
 const palAccents = palette.inkStyle?.characterAccents || {};
-const mismatches = entries.filter(e => (palAccents[e.id] || '').toUpperCase() !== e.hex);
+const mismatches = entries.filter(e => {
+  const raw = palAccents[e.id];
+  const palHex = (typeof raw === 'string' ? raw : raw?.hex || '').toUpperCase();
+  const palPat = typeof raw === 'string' ? null : raw?.ringPattern;
+  return palHex !== e.hex || palPat !== e.ringPattern;
+});
+const invalidPatterns = entries.filter(e => !VALID_PATTERNS.has(e.ringPattern));
 const minLimit = style.minAccentDeltaE ?? 0.10;
+const minAbDist = style.minAccentAbDist ?? 0.10;
 const maxChroma = style.maxChroma ?? 0.20;
 const maxLightness = style.maxLightness ?? 0.94;
 
 const pairs = [];
+const abClosePairs = [];
+const abFailingPairs = [];
 for (let i = 0; i < entries.length; i++) {
   for (let j = i + 1; j < entries.length; j++) {
     const d = Math.hypot(
@@ -54,30 +65,64 @@ for (let i = 0; i < entries.length; i++) {
       entries[i].a - entries[j].a,
       entries[i].b - entries[j].b,
     );
-    pairs.push({ a: entries[i], b: entries[j], d });
+    const ab = Math.hypot(
+      entries[i].a - entries[j].a,
+      entries[i].b - entries[j].b,
+    );
+    const pair = { a: entries[i], b: entries[j], d, ab };
+    pairs.push(pair);
+    if (ab < minAbDist) {
+      abClosePairs.push(pair);
+      if (entries[i].ringPattern === entries[j].ringPattern) {
+        abFailingPairs.push(pair);
+      }
+    }
   }
 }
 pairs.sort((x, y) => x.d - y.d);
+abClosePairs.sort((x, y) => x.ab - y.ab);
+abFailingPairs.sort((x, y) => x.ab - y.ab);
 
-const worstC = Math.max(...entries.map(e => e.C));
-const worstL = Math.max(...entries.map(e => e.L));
+const worstC = entries.length ? Math.max(...entries.map(e => e.C)) : Infinity;
+const worstL = entries.length ? Math.max(...entries.map(e => e.L)) : Infinity;
 const minPair = pairs[0];
 const ok =
   entries.length === 12 &&
   mismatches.length === 0 &&
+  invalidPatterns.length === 0 &&
   minPair &&
   minPair.d >= minLimit &&
+  abFailingPairs.length === 0 &&
   worstC <= maxChroma &&
   worstL <= maxLightness;
 
 console.log(`Checked ${entries.length} accents (${pairs.length} pairs) against style-vietnam.json:`);
-console.log(`  minAccentDeltaE = ${minPair.d.toFixed(4)} (limit >= ${minLimit.toFixed(2)}) — ${minPair.a.name} ${minPair.a.hex} <-> ${minPair.b.name} ${minPair.b.hex}`);
+if (minPair) {
+  console.log(`  minAccentDeltaE = ${minPair.d.toFixed(4)} (limit >= ${minLimit.toFixed(2)}) — ${minPair.a.name} ${minPair.a.hex} <-> ${minPair.b.name} ${minPair.b.hex}`);
+}
+console.log(`  minAccentAbDist = ${minAbDist.toFixed(2)} — ${abClosePairs.length} close pairs, ${abFailingPairs.length} pattern collisions`);
 console.log(`  maxChroma       = ${worstC.toFixed(4)} (limit <= ${maxChroma.toFixed(2)})`);
 console.log(`  maxLightness    = ${worstL.toFixed(4)} (limit <= ${maxLightness.toFixed(2)})`);
 console.log(`  palette sync    = ${mismatches.length === 0 ? 'OK' : `MISMATCH (${mismatches.map(m => m.id).join(', ')})`}`);
-console.log('Closest 5 pairs:');
+if (invalidPatterns.length > 0) {
+  console.log(`  invalid patterns= ${invalidPatterns.map(e => `${e.id}:${e.ringPattern}`).join(', ')}`);
+}
+console.log('Closest 5 ΔE pairs:');
 for (const p of pairs.slice(0, 5)) {
-  console.log(`  ΔE=${p.d.toFixed(4)}  ${p.a.name} (${p.a.hex}) <-> ${p.b.name} (${p.b.hex})`);
+  console.log(`  ΔE=${p.d.toFixed(4)} ab=${p.ab.toFixed(4)}  ${p.a.name} (${p.a.hex}/${p.a.ringPattern}) <-> ${p.b.name} (${p.b.hex}/${p.b.ringPattern})`);
+}
+if (abClosePairs.length > 0) {
+  console.log(`Pairs with OKLab ab < ${minAbDist.toFixed(2)} (${abClosePairs.length}):`);
+  for (const p of abClosePairs) {
+    const status = p.a.ringPattern !== p.b.ringPattern ? 'OK' : 'FAIL(same pattern)';
+    console.log(`  ab=${p.ab.toFixed(4)} [${status}] ${p.a.name} (${p.a.hex}/${p.a.ringPattern}) <-> ${p.b.name} (${p.b.hex}/${p.b.ringPattern})`);
+  }
+}
+if (abFailingPairs.length > 0) {
+  console.log('Failing ab-distance pairs (same ringPattern):');
+  for (const p of abFailingPairs) {
+    console.log(`  FAIL ab=${p.ab.toFixed(4)} ${p.a.id} (${p.a.ringPattern}) <-> ${p.b.id} (${p.b.ringPattern})`);
+  }
 }
 console.log(`Result: ${ok ? 'PASS' : 'FAIL'}`);
 process.exit(ok ? 0 : 1);
