@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>S5 · Thư viện 38 mẫu giấy cắt lớp đã gộp lát</title>
+  <link rel="icon" href="../../assets/ui/favicon-32.png">
+  <style>
+    :root {
+      --paper: #FFFDF7;
+      --paper-2: #F4EAD2;
+      --ink: #1B263B;
+      --ink-2: #4B5B73;
+      --accent: #C93A2B;
+      --accent-2: #EAB22C;
+      --sky: #DCEBE7;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+    #gallery-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+    .tag {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: rgba(255, 253, 247, 0.90);
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font: 700 10px/1.25 ui-monospace, "Cascadia Mono", Consolas, monospace;
+      color: var(--ink);
+      white-space: nowrap;
+      box-shadow: 1px 1.5px 0 rgba(27, 38, 59, 0.55);
+    }
+    .tag .tri {
+      color: var(--ink-2);
+      font-weight: 600;
+      margin-left: 3px;
+    }
+    .tag.over {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 11px 9px 12px 8px;
+      box-shadow: 3px 4px 0 var(--ink);
+      padding: 6px 10px;
+    }
+    .title-badge {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--accent);
+      margin-right: 4px;
+    }
+    button.btn {
+      font: 700 12px/1.15 inherit;
+      color: var(--ink);
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 1.5px 2px 0 var(--ink);
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+    button.btn:hover { background: #FBE5A8; }
+    button.btn.active { background: var(--accent-2); }
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font: 700 12px/1.1 inherit;
+      padding: 4px 8px;
+      background: #FAF3E3;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    label.toggle input { accent-color: var(--accent); margin: 0; }
+    .stats-pill {
+      margin-left: auto;
+      pointer-events: auto;
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font: 700 12px/1.25 ui-monospace, "Cascadia Mono", Consolas, monospace;
+      box-shadow: 2px 3px 0 rgba(27, 38, 59, 0.35);
+      white-space: nowrap;
+    }
+    .back-link {
+      pointer-events: auto;
+      font: 700 12px/1.15 inherit;
+      color: var(--ink);
+      text-decoration: none;
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 5px 9px;
+      box-shadow: 1.5px 2px 0 var(--ink);
+    }
+    .back-link:hover { background: #FBE5A8; }
+    @media (max-width: 700px) {
+      .tag { font-size: 8px; padding: 0 3px; }
+      .stats-pill { font-size: 10px; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gallery-canvas"></canvas>
+    <div id="labels"></div>
+  </div>
+
+  <header class="hud-top">
+    <div class="panel">
+      <span class="title-badge">S5 · 38 mẫu giấy cắt lớp</span>
+      <a class="back-link" href="./board-ink.html">← Sa bàn S5</a>
+      <button id="btn-rot" class="btn" type="button">Xoay +45°</button>
+      <label class="toggle"><input id="chk-spin" type="checkbox"> Tự xoay</label>
+      <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
+      <label class="toggle"><input id="chk-labels" type="checkbox" checked> Nhãn</label>
+    </div>
+    <div id="stats" class="stats-pill">Đang dựng 38 mẫu…</div>
+  </header>
+
+  <script type="module">
+    import * as THREE from './vendor/three/three.module.js';
+    import { PALETTE_INK, createCelMaterial } from './ink/inkShader.js';
+    import { createInkPipeline } from './ink/inkPass.js';
+    import { loadStackManifest, loadStackPaperAsset } from './ink/stackMesh.js';
+
+    const canvas = document.getElementById('gallery-canvas');
+    const labelsEl = document.getElementById('labels');
+    const statsEl = document.getElementById('stats');
+    const btnRot = document.getElementById('btn-rot');
+    const chkSpin = document.getElementById('chk-spin');
+    const chkInk = document.getElementById('chk-ink');
+    const chkLabels = document.getElementById('chk-labels');
+
+    const params = new URLSearchParams(location.search);
+    const initSpin = params.get('spin') === '1';
+    const initInk = params.get('ink') !== '0';
+    const legacyParam = params.get('legacy');
+    const initLegacyS3 = legacyParam === '1' || legacyParam === 's3';
+    const initLegacyS4 = legacyParam === 's4';
+    const iouParam = Number(params.get('iou'));
+    const initIou = Number.isFinite(iouParam) && iouParam > 0 && iouParam <= 1 ? iouParam : 0.85;
+    chkSpin.checked = initSpin;
+    chkInk.checked = initInk;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.setClearColor(new THREE.Color(PALETTE_INK.sky.horizon), 1);
+    renderer.info.autoReset = false;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(PALETTE_INK.sky.horizon);
+
+    const camera = new THREE.OrthographicCamera(-8, 8, 5, -5, 0.5, 80);
+    const sun = new THREE.DirectionalLight(PALETTE_INK.light, 1.0);
+    sun.position.set(-10, 18, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 50;
+    sun.shadow.camera.left = -14;
+    sun.shadow.camera.right = 14;
+    sun.shadow.camera.top = 11;
+    sun.shadow.camera.bottom = -11;
+    sun.shadow.bias = -0.0008;
+    sun.shadow.normalBias = 0.025;
+    scene.add(sun);
+
+    const inkPipeline = createInkPipeline(renderer);
+    inkPipeline.setInkEnabled(initInk);
+    inkPipeline.setThickness(1.65);
+    inkPipeline.setWobble(0.75);
+
+    // Nền bàn trưng bày giấy dịu
+    const floorGeom = new THREE.PlaneGeometry(36, 26);
+    floorGeom.rotateX(-Math.PI / 2);
+    const floorMat = createCelMaterial({ color: '#E4ECE5', threshold: 0.08, shadowStrength: 0.45 });
+    const floor = new THREE.Mesh(floorGeom, floorMat);
+    floor.position.y = -0.02;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const COLS = 8;
+    const CELL_X = 2.05;
+    const CELL_Z = 2.15;
+
+    const items = [];
+    let modelAngle = -0.42;
+    let width = 1;
+    let height = 1;
+
+    function updateCamera() {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+      const h = Math.max(1, Math.round(rect.height || window.innerHeight));
+      if (w !== width || h !== height) {
+        width = w;
+        height = h;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(width, height, false);
+        inkPipeline.resize(width, height);
+      }
+      const aspect = width / height;
+      const rows = Math.max(1, Math.ceil(items.length / COLS) || 5);
+      const gridW = COLS * CELL_X + 1.2;
+      const gridH = rows * CELL_Z + 1.8;
+      // Chiếu isometric nhẹ (góc nâng ~38 độ) để nhìn rõ cả chiều cao xếp lớp lẫn mặt bằng
+      const frustumH = Math.max(gridH * 0.86, gridW / aspect);
+      camera.left = (-frustumH * aspect) / 2;
+      camera.right = (frustumH * aspect) / 2;
+      camera.top = frustumH / 2;
+      camera.bottom = -frustumH / 2;
+      camera.position.set(0, 15.5, 18.0);
+      camera.lookAt(0, 0.25, 0.35);
+      camera.updateProjectionMatrix();
+    }
+
+    const projVec = new THREE.Vector3();
+    function updateLabels() {
+      const show = chkLabels.checked;
+      labelsEl.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        projVec.set(it.x, 0.02, it.z + 0.66);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        const sy = (-projVec.y * 0.5 + 0.5) * height;
+        it.tagEl.style.left = `${sx}px`;
+        it.tagEl.style.top = `${sy}px`;
+      }
+    }
+
+    let summary = {
+      count: 0,
+      maxTriangles: 0,
+      maxTrianglesBefore: 0,
+      totalTriangles: 0,
+      totalTrianglesBefore: 0,
+      iouThreshold: initIou,
+      calls: 0,
+    };
+
+    const readyPromise = (async () => {
+      const manifest = await loadStackManifest();
+      const assets = manifest.assets || [];
+      const rows = Math.ceil(assets.length / COLS);
+
+      // 1 InstancedMesh cho toàn bộ 38 bệ đế giấy tròn-vuông
+      const padGeom = new THREE.CylinderGeometry(0.68, 0.72, 0.08, 8);
+      const padMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.14 });
+      const pads = new THREE.InstancedMesh(padGeom, padMat, assets.length);
+      pads.receiveShadow = true;
+      pads.castShadow = true;
+      const dummy = new THREE.Object3D();
+
+      const loaded = await Promise.all(assets.map(entry => loadStackPaperAsset(entry, {
+        legacyS3: initLegacyS3,
+        legacyS4: initLegacyS4,
+        iouThreshold: initIou,
+        maxTriangles: initLegacyS3 ? 4000 : 1500,
+        targetWidth: 1.15,
+        computeBefore: !initLegacyS3,
+      })));
+
+      let maxTri = 0;
+      let maxTriBefore = 0;
+      let totalTri = 0;
+      let totalTriBefore = 0;
+
+      loaded.forEach((res, idx) => {
+        const col = idx % COLS;
+        const row = Math.floor(idx / COLS);
+        const x = (col - (COLS - 1) * 0.5) * CELL_X;
+        const z = (row - (rows - 1) * 0.5) * CELL_Z;
+
+        dummy.position.set(x, 0.04, z);
+        dummy.rotation.set(0, Math.PI / 8, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        pads.setMatrixAt(idx, dummy.matrix);
+
+        const pivot = new THREE.Group();
+        pivot.position.set(x, 0.08, z);
+        pivot.rotation.y = modelAngle;
+
+        // Giữ chiều cao không vượt 1.22 đơn vị trong ô lưới để không che hàng trên
+        const mesh = res.mesh;
+        const scaledH = res.size.y * mesh.scale.y;
+        if (scaledH > 1.22) {
+          mesh.scale.multiplyScalar(1.22 / scaledH);
+        }
+        pivot.add(mesh);
+        scene.add(pivot);
+
+        const triBefore = res.trianglesBefore != null ? res.trianglesBefore : res.triangles;
+        maxTri = Math.max(maxTri, res.triangles);
+        maxTriBefore = Math.max(maxTriBefore, triBefore);
+        totalTri += res.triangles;
+        totalTriBefore += triBefore;
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'tag' + (res.triangles > 1500 ? ' over' : '');
+        const shortId = res.meta.id.replace(/^(ct|dn|hcm|hn|hp|hue|hy|th)-/, '');
+        tagEl.innerHTML = res.trianglesBefore != null
+          ? `${shortId}<span class="tri">${triBefore}→${res.triangles}△</span>`
+          : `${shortId}<span class="tri">${res.triangles}△</span>`;
+        labelsEl.appendChild(tagEl);
+
+        items.push({
+          id: res.meta.id,
+          tile: res.meta.tile ?? null,
+          kind: /^(house-|hotel)/.test(res.meta.id) ? 'house' : 'landmark',
+          triangles: res.triangles,
+          trianglesBefore: triBefore,
+          layerGroups: res.layerGroups,
+          layerGroupsBefore: res.layerGroupsBefore ?? res.layerGroups,
+          rawSlices: res.rawSlices,
+          colors: res.colors || [],
+          x,
+          z,
+          pivot,
+          tagEl,
+        });
+      });
+
+      pads.instanceMatrix.needsUpdate = true;
+      scene.add(pads);
+
+      summary = {
+        count: items.length,
+        maxTriangles: maxTri,
+        maxTrianglesBefore: maxTriBefore,
+        totalTriangles: totalTri,
+        totalTrianglesBefore: totalTriBefore,
+        iouThreshold: initIou,
+        calls: 0,
+      };
+      updateCamera();
+      updateLabels();
+    })();
+
+    btnRot.addEventListener('click', () => {
+      modelAngle += Math.PI / 4;
+    });
+    chkInk.addEventListener('change', () => inkPipeline.setInkEnabled(chkInk.checked));
+    chkLabels.addEventListener('change', updateLabels);
+
+    let lastTime = performance.now();
+    let statTimer = lastTime;
+    let fpsCount = 0;
+    let lastDrawCalls = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      updateCamera();
+      if (chkSpin.checked) modelAngle += dt * 0.55;
+      for (let i = 0; i < items.length; i++) {
+        items[i].pivot.rotation.y = modelAngle;
+      }
+
+      renderer.info.reset();
+      inkPipeline.render(scene, camera, []);
+      lastDrawCalls = renderer.info.render.calls;
+      updateLabels();
+
+      fpsCount++;
+      if (now - statTimer >= 450) {
+        const fps = Math.round((fpsCount * 1000) / (now - statTimer));
+        fpsCount = 0;
+        statTimer = now;
+        summary.calls = renderer.info.render.calls;
+        statsEl.textContent = `${summary.count}/38 mẫu · max ${summary.maxTriangles}△ (≤1500) · ${summary.totalTrianglesBefore}→${summary.totalTriangles}△ · ${summary.calls} lần vẽ · ${fps} FPS`;
+      }
+    }
+    requestAnimationFrame(animate);
+
+    let isReady = false;
+    readyPromise.then(() => { isReady = true; });
+    window.__s3Gallery = {
+      isReady: () => isReady,
+      getSummary: () => ({
+        ...summary,
+        items: items.map(({ id, triangles, trianglesBefore, layerGroups, layerGroupsBefore, rawSlices }) => ({
+          id, triangles, trianglesBefore, layerGroups, layerGroupsBefore, rawSlices,
+        })),
+      }),
+      setAngle: a => { modelAngle = a; },
+    };
+    window.__s4Gallery = window.__s3Gallery;
+    window.__s5Gallery = window.__s3Gallery;
+    window.__styleReport = () => ({
+      drawCalls: lastDrawCalls || summary.calls || renderer.info.render.calls,
+      objects: items.map(it => ({
+        id: it.id,
+        kind: it.kind,
+        tris: it.triangles,
+        colors: (it.colors || []).map(c => ({ hex: c.hex, sourceHex: c.sourceHex ?? null })),
+      })),
+    });
+  </script>
+</body>
+</html>

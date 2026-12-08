@@ -14,31 +14,32 @@ Quan sát Messenger (chụp trong game 2026-12-07):
 - **Đồ vật đời thường nhiều chi tiết:** cột điện, rào chắn, biển báo.
 - **Giao diện vẽ tay:** khung trắng viền đậm hơi méo, chữ in hoa viết tay, 1–2 màu nhấn.
 
-Kỹ thuật cho Phố Giấy:
+Kỹ thuật cho Phố Giấy (mọi thông số đo được — màu nét, độ dày nét, bóng nhuộm, độ bão hòa tối đa, lệch sắc, tỉ lệ, ngân sách tam giác/lần vẽ, kích thước chạm — đặt trong `assets/3d/style-<map>.json`, xem `docs/DESIGN_FORMULA.md`):
 1. **Tô phẳng:**
-   - `MeshToonMaterial` hoặc shader riêng: 2 bậc sáng (thêm bậc 3 cho vùng rất tối), bóng nhuộm màu theo bảng màu map.
+   - `MeshToonMaterial` hoặc shader riêng: 2 bậc sáng (thêm bậc 3 cho vùng rất tối), bóng nhuộm màu lạnh theo `shadowTint` trong file style.
    - Dùng bóng đổ thật (shadow map), mép bóng cứng.
 2. **Nét mực (hậu kỳ):**
    - So độ sâu + pháp tuyến (Sobel) ở **độ phân giải thật**.
-   - Nhiễu dịch nhẹ tọa độ để nét run như vẽ tay. Nét dày hơn ở viền ngoài, mảnh hơn ở nếp bên trong.
-   - Màu nét: `#1B263B` (đúng màu ink hiện có).
+   - Nhiễu dịch nhẹ tọa độ để nét run như vẽ tay. Viền ngoài dày hơn nếp bên trong theo `ink.outerPx` / `ink.innerPx`, dùng màu `ink.color`.
    - Tham khảo kỹ thuật kiểu "Moebius post-processing" phổ biến trong cộng đồng three.js.
 3. **Không còn lọc pixel.** Nhân vật là **mô hình 3D thật** (đã có 12 file `assets/avatars/lab/*-rigged.glb` từ đợt Mesh2Motion), tô cùng shader. Nhờ vậy hết vấn đề nhân vật mờ.
 4. **Mô hình:**
    - Low-poly gọn (nhà ống, mái ngói, cột điện, cây chùm). Style chủ yếu đến từ shader, bảng màu và nét, nên mô hình CC0 (Kenney, KayKit, Quaternius) dùng được sau khi tô lại.
    - Địa danh làm riêng theo đường làm nhân vật trước đây (ảnh → mesh → chỉnh).
-   - Voxel lập phương A20 không dùng tiếp. **Mô hình sprite stack cũ (38 mẫu) được dùng lại làm cảnh vật** dưới dạng giấy cắt lớp: mỗi lát thành tấm đùn có viền trơn, màu ánh xạ về bảng màu dịu, tô cùng shader và nét mực (người dùng yêu cầu 2026-12-07, việc S3).
-5. **Bảng màu theo map:**
+   - Voxel lập phương A20 không dùng tiếp. **Mô hình sprite stack cũ (38 mẫu) được dùng lại làm cảnh vật** dưới dạng giấy cắt lớp: mỗi lát thành tấm đùn có viền trơn, màu ánh xạ về bảng màu dịu giữ nguyên sắc gốc trong giới hạn `maxHueShift`, tô cùng shader và nét mực (người dùng yêu cầu 2026-12-07, việc S3).
+5. **Bảng màu & ngôn ngữ thiết kế theo map:**
    - Dải đất: trời ngọc lam nhạt, ruộng xanh, ngói đỏ gạch, đất son; nhấn vàng.
    - Phố Giấy: giấy ngà, mực xanh đen, đỏ son; như một mô hình giấy.
-   - Mỗi map có một file bảng: `assets/3d/palette-<map>.json` (sáng, bóng, nét, trời).
+   - Mỗi map có một file ngôn ngữ thiết kế `assets/3d/style-<map>.json` tham chiếu bảng màu cùng thư mục (`palette-<map>.json`).
+   - Ngưỡng đo OKLCH của Dải đất (`assets/3d/style-vietnam.json`): `maxChroma: 0.20` (nhỉnh hơn vật thể đậm nhất S5 `0.182` `#C93A2B`, vẫn chặn màu chói như `#FF0000` `0.258`); `maxLightness: 0.94` (nhỉnh hơn vật thể thường sáng nhất S5 `0.938` `#EFEAE0` / `0.930` `#EFE7D8`, chặn trắng gắt `#FFFFFF` `1.0`; Cầu Hàm Rồng S5 đo `0.813` nhưng nổi sáng trên nền sông `0.665` nên đã hạ riêng xuống `≤ 0.727`); `accentIds` chỉ miễn trần sáng cho 3 quân người chơi (`player-0-non-la`, `player-1-xich-lo`, `player-2-ao-dai`).
+   - Kiểm tra cảm giác (văn xuôi, không đo bằng số): cảnh đọc ra tranh màu nước vẽ nét mực tay; bóng lạnh rõ ranh giới; lan can không lặp đều như máy.
 6. **Giao diện cùng style:** bỏ khung pixel 9 ô và VT323 trong màn chơi.
    - Khung giấy trắng viền mực hơi méo (SVG hoặc `border-image`).
    - 1 font viết tay **có dấu tiếng Việt** cho chữ, 1 font khối cho tiêu đề và số.
    - Font phải hỗ trợ đầy đủ tiếng Việt, kiểm từng dấu.
 7. **Hiệu năng:**
-   - Nét mực là 1 lần vẽ toàn màn hình. Shadow map 2048 trên máy tính, 1024 trên điện thoại.
-   - Chất lượng thấp: tắt bóng, giảm độ phân giải còn 0,75.
+   - Nét mực là 1 lần vẽ toàn màn hình. Shadow map độ phân giải cao hơn trên máy tính, giảm trên điện thoại; chất lượng thấp tắt bóng và hạ độ phân giải render.
+   - Mọi giới hạn lần vẽ, tam giác theo loại vật thể và dung lượng tải đầu nằm trong mục `budgets` của `assets/3d/style-<map>.json`.
 
 ## 0. Vì sao làm lại
 

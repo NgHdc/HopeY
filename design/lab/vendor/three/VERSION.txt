@@ -1,0 +1,10 @@
+three.js
+Version: 0.187.0 (r187)
+License: MIT (see ./LICENSE)
+Source: https://cdn.jsdelivr.net/npm/three@0.187.0/
+Files copied (static local ES modules, no CDN at runtime):
+- three.module.js (from build/three.module.min.js)
+- three.core.js (from build/three.core.min.js)
+- LICENSE (from LICENSE)
+Copied on: 2026-12-07
+Agent: agy

@@ -1,0 +1,48 @@
+{
+  "note": "Danh mục lát cắt pixel dùng dựng mô hình voxel 3D (A20). Tỉ lệ quy về thước đo chung 1.0 = 1 ô.",
+  "models": {
+    "dn-cau-rong": {
+      "src": "../../assets/stacks/out/dn-cau-rong-pixel.png",
+      "w": 18,
+      "h": 58,
+      "count": 25,
+      "targetLength": 3.55,
+      "maxHeight": 1.65
+    },
+    "house-1": {
+      "src": "../../assets/stacks/out/house-1.png",
+      "w": 16,
+      "h": 18,
+      "count": 12,
+      "targetHeight": 0.56
+    },
+    "house-2": {
+      "src": "../../assets/stacks/out/house-2.png",
+      "w": 16,
+      "h": 18,
+      "count": 16,
+      "targetHeight": 0.62
+    },
+    "house-3": {
+      "src": "../../assets/stacks/out/house-3.png",
+      "w": 16,
+      "h": 18,
+      "count": 21,
+      "targetHeight": 0.68
+    },
+    "house-4": {
+      "src": "../../assets/stacks/out/house-4.png",
+      "w": 18,
+      "h": 18,
+      "count": 26,
+      "targetHeight": 0.74
+    },
+    "hotel": {
+      "src": "../../assets/stacks/out/hotel.png",
+      "w": 22,
+      "h": 22,
+      "count": 33,
+      "targetHeight": 1.18
+    }
+  }
+}

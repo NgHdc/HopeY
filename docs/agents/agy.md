@@ -1,5 +1,120 @@
 # Nhật ký agent Agy
 
+## 2026-12-08 · S5b (Ngưỡng OKLCH trong `style-vietnam.json`, hạ sáng Cầu Hàm Rồng, lan can không lặp đều — chờ Claude duyệt)
+- **Đã làm:** cập nhật `assets/3d/style-vietnam.json` (`paletteFile: "palette-vietnam.json"`, bỏ `maxSaturation`, đặt `maxChroma: 0.2`, `maxLightness: 0.94`, `accentIds` 3 quân người chơi, ghi giải thích từng ngưỡng trong `notes` và `docs/ART_3D.md` mục S kèm dòng `"lan can không lặp đều như máy"`); sửa `boardInk.js` bỏ màu nhân `#FFFFFF` mặc định trên ô có texture; hạ sáng Cầu Hàm Rồng (`L` từ `0.813 → 0.727`, thép sáng trung tính không ám xanh, lệch sắc `≤ 12.3°`); làm lan can Cầu Hàm Rồng, Cầu Rồng và cầu đường nhỏ gom cụm lệch nhịp.
+- **File:** `assets/3d/style-vietnam.json`, `docs/ART_3D.md`, `design/lab/ink/{boardInk,stackMesh,dragonBridge,terrainInk}.js`, `design/lab/check/{s5b-compare,s5b-1440}.png`.
+- **Số đo:** `style_check.mjs` xanh 2/2 (`board-ink`: `pass:true`, 256 calls, chroma `0.182`, lightness `0.93`, hueShift `17.679°`, 0 lỗi; `stack-gallery-ink`: `pass:true`, 159 calls, chroma `0.182`, lightness `0.938`, hueShift `24.923°`, 0 lỗi); `s5b-compare.png` 300,8 KB, `s5b-1440.png` 159,2 KB; `npm test` xanh 136/136.
+- **Tiếp theo:** chờ **Claude** duyệt S5b (lưu ý: `th-cau-ham-rong` S5 đo `0.813` thấp hơn tường kem `#EFE7D8` `0.930` / đá `#EFEAE0` `0.938` nên trần toàn cục đặt `0.94` và hạ riêng Cầu Hàm Rồng xuống `≤ 0.727`). **Vướng:** không.
+
+## 2026-12-08 · S5 (Vòng thử công thức thiết kế + sửa 3 lỗi S4 — chờ Claude duyệt)
+- **Đã làm:** tạo `assets/3d/style-vietnam.json` (đủ khóa đo được + 4 câu `feelChecklist`) và chuyển thông số đo ra khỏi `docs/ART_3D.md` mục S; gắn `window.__styleReport()` đúng hợp đồng vào `board-ink.html` và `stack-gallery-ink.html`; sửa 3 lỗi S4 (Thành Nhà Hồ giữ đá xám-vàng đất lệch sắc ≤ 17,7°; Cầu Hàm Rồng sáng hơn trong bảng màu với 2 nhịp vòm parabol mượt 900△; bỏ lát đế nước vuông dưới Hòn Trống Mái – Sầm Sơn).
+- **File:** `assets/3d/style-vietnam.json`, `assets/3d/palette-vietnam.json`, `docs/ART_3D.md`, `design/lab/ink/{stackMesh,stackScenery,boardInk,inkShader,dragonBridge,characters}.js`, `design/lab/{board-ink,stack-gallery-ink}.html`, `design/lab/check/{s5-compare,s5-1440-canh}.png`.
+- **Số đo:** `board-ink.html` 262 lần vẽ (≤300), `maxSat` 0,891 (≤0,9), `maxHueShift` 17,7° (≤25°), 0 lỗi console; `stack-gallery-ink.html` 159 lần vẽ, 38/38 mẫu `maxHueShift` 24,9°, 0 vi phạm; `npm test` xanh 136/136.
+- **Tiếp theo:** chờ **Claude** duyệt S5 và **Codex** dựng `tools/art/style_check.mjs` (U21). **Vướng:** không.
+
+## 2026-12-08 · S4 (Bỏ sọc cắt lớp bằng gộp lát IoU + chỉ dùng low-poly cho nhà & Cầu Rồng — 0.11 Đợt 0, chờ duyệt)
+- Đã `git fetch && git rebase origin/dev`, không sửa `src/`, không thêm npm/CDN, giữ nguyên `image.png` (không commit). Commit theo 4 mốc nhỏ (`7426564`, `00d3058`, `3c950f0`, mốc 4 ảnh kiểm & số đo):
+  - **Mốc 1 · `design/lab/ink/stackMesh.js`:** nâng cấp bộ dựng giấy cắt lớp để gộp các lát liền nhau có đường viền gần giống nhau theo chỉ số **IoU mặt nạ** (`iouThreshold = 0.85`, chỉnh được) thành khối đùn cao liền duy nhất; mặt bên tô **một màu duy nhất** (màu chiếm nhiều pixel nhất trong bảng màu dịu của nhóm lát), nắp trên tô theo màu lát trên cùng (`lEnd`); làm trơn pháp tuyến mặt bên ở góc cong nhẹ (`dot > 0.72`) và giữ pháp tuyến cứng ở góc vuông thật để Sobel pháp tuyến không vẽ vạch thừa giữa các lát; tự khống chế ngân sách **`≤ 1 500` tam giác/mẫu** (hỗ trợ `computeBefore` đo số tam giác trước/sau gộp và `legacyS3` để chụp so sánh).
+  - **Mốc 2 · `design/lab/stack-gallery-ink.html`:** cập nhật thư viện 38 mẫu hiển thị rõ **số tam giác trước→sau gộp** trên từng nhãn và thanh tổng hợp; đạt **38/38 mẫu `≤ 1 500` tam giác** (không mẫu nào vượt ngưỡng).
+  - **Mốc 3 · `design/lab/ink/houses.js`, `stackScenery.js`, `boardInk.js`, `board-ink.html`:** nhà trên lô (`house-1..4`, `hotel`) và Cầu Rồng chỉ dùng bản **low-poly**; bỏ bản cắt lớp của nhà và Cầu Rồng khỏi sa bàn; bỏ công tắc **"Cảnh: Sprite cũ / Low-poly"** và `?scenery=compare`, giữ 1 cảnh thống nhất (5 địa danh cắt lớp đã gộp + nhà & Cầu Rồng low-poly).
+  - **Mốc 4 · Số đo & 4 ảnh kiểm trong `design/lab/check/`:**
+    - **Gallery (`stack-gallery-ink.html`, `s4-gallery.png`):** **38/38 mẫu**, mẫu nhiều tam giác nhất **`1 412` tam giác** (`dn-cau-rong-pixel`, giảm từ max S3 `1 508`; `ct-cau-can-tho` `1 364` ≤ `1 500`), tổng tam giác 38 mẫu giảm **`22 868 → 18 708`** (`-18,2%`), `0` lỗi console.
+    - **5 địa danh trên bàn (`≤ 1 500` tam giác, cao `0,73–1,07` ô):**
+      - Ô 1 · `hy-lang-nom`: `944 → 1 068△` (`0,73` ô)
+      - Ô 3 · `hy-pho-hien-chua-chuong`: `460 → 452△` (`1,07` ô)
+      - Ô 6 · `th-cau-ham-rong`: `1 120 → 1 288△` (`0,92` ô)
+      - Ô 8 · `th-sam-son-hon-trong-mai`: `668 → 424△` (`0,96` ô)
+      - Ô 9 · `th-thanh-nha-ho`: **`924 → 180△`** (`13 → 4` khối liền, `0,92` ô)
+    - **Sa bàn (`board-ink.html`, `s4-1440-canh.png`, `s4-390-canh.png`, `s4-compare.png`):** **`262` lần vẽ/khung** (`≤ 300`, `111 634` tam giác), `pick(tile3) === 3`, `0` lỗi console.
+- **Kiểm thử:** `npm test` xanh **130/130**.
+- Việc tiếp theo: chờ **người dùng & Claude** duyệt S4. Đang vướng: không.
+
+| Thư viện 38 mẫu đã gộp lát (`s4-gallery.png`) | So sánh cận cảnh S3 (trái) vs S4 (phải) (`s4-compare.png`) |
+|---|---|
+| ![S4 gallery 38 mẫu](../../design/lab/check/s4-gallery.png) | ![S4 compare S3 vs S4](../../design/lab/check/s4-compare.png) |
+
+## 2026-12-07 · S3 (Tận dụng 38 mô hình sprite stack cũ dạng giấy cắt lớp + nét mực — Đợt 12, chờ duyệt)
+- Không sửa `src/`, không thêm npm/CDN, giữ nguyên `image.png`. Commit đủ 4 mốc (`eb259c0`, `9bac8d7`, `66edf78`, mốc 4 ảnh kiểm & tinh chỉnh):
+  - **Mốc 1 · `design/lab/ink/stackMesh.js`:** đọc dải lát `assets/stacks/out/<id>.png` (`w`, `h`, `count`, `spacing`), nhóm 1–3 lát thành tấm giấy đùn dày; trích đường bao điểm ảnh bằng Marching Squares + làm trơn Laplacian nhẹ + giản lược Ramer-Douglas-Peucker (không ra khối lập phương); ánh xạ màu gần nhất (khoảng cách redmean) về bảng màu dịu `assets/3d/palette-vietnam.json`; tô bằng shader tô phẳng `createCelMaterial` + nét mực `inkPass.js` chung; gộp mỗi mẫu thành đúng **1 Mesh / 1 lần vẽ** có cache và tự động khống chế `≤ 4 000` tam giác.
+  - **Mốc 2 · `design/lab/stack-gallery-ink.html`:** xếp lưới 8×5 đủ **38/38 mẫu** trong `assets/stacks/manifest.json` trên bệ giấy (`InstancedMesh`), kèm nút xoay, công tắc nét mực/nhãn và số tam giác từng mẫu.
+  - **Mốc 3 · `design/lab/ink/stackScenery.js`, `houses.js`, `boardInk.js`, `board-ink.html`:**
+    - Đặt đủ **5 địa danh** các ô `tile 1, 3, 6, 8, 9` phía trong bàn gần ô của nó, hợp địa hình, cao `0,73–1,26` ô (`≤ 2,5` ô), không đè đường hay lô: Làng Nôm (ô 1, đồng bằng đông), Phố Hiến – Chùa Chuông (ô 3, bãi cỏ đông), Cầu Hàm Rồng (ô 6, bắc ngang sông), Sầm Sơn – Hòn Trống Mái (ô 8, mép nước bờ tây), Thành Nhà Hồ (ô 9, trên sườn đồi tây-bắc).
+    - Đặt **Cầu Rồng cắt lớp** (`dn-cau-rong-pixel`, cao `1,26` ô, `1 260` tam giác) bắc ngang sông ngay cạnh Cầu Rồng low-poly S1 để người dùng chọn.
+    - Hỗ trợ nhà giấy cắt lớp **`house-1..4` và `hotel`** trên 5 lô `[1, 3, 6, 8, 9]`, có công tắc **"Cảnh: Sprite cũ / Low-poly"** (và `?scenery=compare` đặt từng cặp nhà cắt lớp cạnh nhà low-poly ngay trên lô).
+  - **Mốc 4 · Số đo & 4 ảnh kiểm trong `design/lab/check/`:**
+    - **Gallery (`stack-gallery-ink.html`, `s3-gallery.png`):** **38/38 mẫu**, mẫu nhiều tam giác nhất **`1 508` tam giác** (`dn-cau-rong-paper`, `≤ 4 000`), tổng `22 868` tam giác, **`159` lần vẽ**, `0` lỗi console.
+    - **Sa bàn (`board-ink.html`, `s3-1440-canh.png`, `s3-390-canh.png`, `s3-compare.png`):** chế độ sprite cũ **`262` lần vẽ/khung** (`< 300`, `118 582` tam giác), chế độ low-poly **`247` lần vẽ/khung** (`101 398` tam giác), `0` lỗi console.
+- **Kiểm thử:** `npm test` xanh **130/130**.
+- Việc tiếp theo: chờ **Claude & người dùng** xem 4 ảnh kiểm và duyệt S3. Đang vướng: không.
+
+| Thư viện 38 mẫu giấy cắt lớp (`s3-gallery.png`) | So sánh Low-poly (S2) vs Giấy cắt lớp (S3) (`s3-compare.png`) |
+|---|---|
+| ![S3 gallery 38 mẫu](../../design/lab/check/s3-gallery.png) | ![S3 compare](../../design/lab/check/s3-compare.png) |
+
+## 2026-12-07 · S2 (Hoàn thiện style nét mực vẽ tay trên `board-ink.html` — 0.11 Đợt 0 vòng 2, chờ duyệt)
+- Đã `git fetch && git rebase origin/dev` (`c6b032a`, giữ nguyên `image.png`), sửa thẳng các file S1 trong `design/lab/board-ink.html`, `design/lab/ink/*.js`, `assets/3d/palette-vietnam.json` (không sửa `src/`, không thêm npm, không CDN).
+- **6 commit theo từng mục + tinh chỉnh sau khi tự soi ảnh kiểm:**
+  - **Mục 1 (`9b9a0b7` + chỉnh chính xác lưới nón lá theo tọa độ đỉnh `non-la-rigged.glb`):** thu nhỏ nón lá Cô Hai còn `0,46×` (`r = 0,29`, rộng `≤ 1,3×` vai) và ngả ra sau gáy `~25°` để góc camera `44°` nhìn rõ mặt, mắt, má hồng; chuẩn hóa chiều cao `~0,60` ô (hơi cao hơn mái hiên nhà cấp 1); vòng màu người chơi mỏng sát mặt ô (`0,014`); thêm 2 nhân vật từ `assets/avatars/lab/*-rigged.glb` (**Bác Ba** `xich-lo-rigged.glb` và **Minh Thư** `ao-dai-rigged.glb`), tự xếp lệch nếu đứng chung ô.
+  - **Mục 2 (`939c37e`):** hậu kỳ nét mực vẽ tay (`inkPass.js`): viền ngoài `~2 px` (depth Sobel theo CSS px), nếp bên trong `~1 px` (normal Sobel mảnh hơn), vật ở xa nét mảnh dần (`distFactor` `0,52..1,12`), nhiễu run tĩnh theo tọa độ màn hình biên độ `~1 px` (tuyệt đối không nhấp nháy); thêm 2 thanh trượt **Dày** (`0.8–3.2`) và **Run** (`0–2.0`) trong `board-ink.html` (kèm tham số URL `thick`, `wobble`).
+  - **Mục 3 (`cff37fc`):** trời 3 dải màu phẳng cắt bậc cứng (`sky.js`), mây mảng màu phẳng 2 tông (mảng sáng + bóng lạnh) vẽ bằng vệt cọ ngang có mép răng cưa cắt ngưỡng cứng (bỏ hẳn mây tròn phồng).
+  - **Mục 4 (`b51e619`):** bảng màu dịu gouache/màu nước trong `assets/3d/palette-vietnam.json` và `inkShader.js`: trời ngọc lam nhạt (`#8AC4C8`/`#B3DADC`/`#DCEBE7`), cỏ xanh xám (`#96AC8E`/`#7E977D`), đất son (`#966852`), đường be xám (`#D4C9B8`), ngói đỏ gạch trầm (`#AE5242`); giữ điểm nhấn đậm cho vàng rồng (`#EAB22C`) và màu người chơi (`#C93A2B`, `#D99B1E`, `#B84274`).
+  - **Mục 5 (`72d95b3`):** sông bỏ hoàn toàn các ô trắng vuông (`terrainInk.js`), thay bằng gợn nét cong ngắn vẽ mực và vệt sáng dài mảnh trôi chậm dọc dòng chảy; thêm dải bờ bùn (`#8E7962`) và chuỗi đá cuội viền 2 bên bờ sông (`InstancedMesh`, `+1` lần vẽ).
+  - **Mục 6 (`4e17bfc`):** thêm `design/lab/ink/props.js` gồm 4 cột điện có dây võng, 2 quán nước vỉa hè (ô dù, bàn trà, ghế nhựa con), 2 xe máy đỗ sát lề (gộp lưới bằng `mergeGroupToCelMesh`) và bụi cỏ vẽ chùm 3 lá ở mép các lô đất (`InstancedMesh`).
+- **Số đo hiệu năng (Edge headless + SwiftShader phần mềm, `0` lỗi console, `pick(tile3) === 3` trên mọi ảnh):**
+  - `1440×900` (`thuong`, `nha`, `nhanvat`): **2–3 FPS** *(SwiftShader)* · **172–238 lần vẽ/khung** (`< 300`, `95 442–99 718` tam giác).
+  - `390×844` (`thuong`, `nha`, `nhanvat`): **5–6 FPS** *(SwiftShader)* · **148–234 lần vẽ/khung** (`< 300`, `94 846–99 546` tam giác).
+- **8 ảnh kiểm trong `design/lab/check/`:** `s2-1440-thuong.png`, `s2-1440-nha.png`, `s2-1440-nhanvat.png`, `s2-390-thuong.png`, `s2-390-nha.png`, `s2-390-nhanvat.png`, `s2-compare.png` (S1 cạnh S2) và `s2-palette.png` (dải màu mẫu từ `palette-vietnam.json`).
+- **Kiểm thử:** `npm test` xanh **130/130** (`0` fail).
+- Việc tiếp theo: chờ **Claude & người dùng** xem ảnh so S1/S2 và duyệt S2 trước khi chuyển sang Đợt 1 (`A21`/`A22`). Đang vướng: không.
+
+| So sánh S1 (trái) vs S2 (phải) | Bảng màu dịu S2 (`palette-vietnam.json`) |
+|---|---|
+| ![S2 so sánh S1 và S2](../../design/lab/check/s2-compare.png) | ![S2 bảng màu dịu](../../design/lab/check/s2-palette.png) |
+
+## 2026-12-07 · S1 (Bản thử style nét mực + tô phẳng 2 bậc — 0.11 Đợt 0, chờ người dùng duyệt Cổng 0)
+- Đã `git fetch && git rebase origin/dev` (giữ nguyên `image.png` chưa commit), đọc kỹ `docs/NEXT_RELEASE.md` (mục 4, 5·S1) và `docs/ART_3D.md` (mục S). Giữ nguyên lab A20 để so; không sửa `src/`, không npm, không CDN lúc chạy.
+- **5 commit theo từng mốc:**
+  - **Mốc 1 (`6084b72`):** cập nhật `assets/3d/palette-vietnam.json` (bổ sung mục `inkStyle`: sáng `#FFF8E8`, bóng lạnh `#637E9C`, nét mực `#1B263B`, trời ngọc lam nhạt, xanh xô thơm, ngói đỏ gạch), dựng shader tô phẳng 2 bậc bóng nhuộm màu lạnh (`design/lab/ink/inkShader.js`), hậu kỳ nét mực Sobel độ sâu + pháp tuyến ở độ phân giải thật có nhiễu run tay (`inkPass.js`), địa hình/đường/11 ô vẽ mực/sông/khung lô rào tre (`terrainInk.js`), khung hợp đồng `createBoard3D` đủ `focus`/`setQuality`/`fx` (`boardInk.js`) và trang lab `design/lab/board-ink.html`.
+  - **Mốc 2 (`3bc2796`):** trời mảng màu 3 bậc với mây mép cọ răng cưa + bóng mây lạnh (`sky.js`), cây chùm 3 tán low-poly có vân lá vẽ tay procedural + đá & bụi cỏ `InstancedMesh` (`trees.js`).
+  - **Mốc 3 (`a7bf575`):** bộ nạp GLB 2.0 cục bộ không phụ thuộc CDN (`glbLoader.js`) và nhân vật 3D Cô Hai (`characters.js` từ `assets/avatars/lab/non-la-rigged.glb`, 16 khớp xương, cao ~0,68 ô, vòng màu người chơi dưới chân, hoạt ảnh `Idle` & `Jump` + squash & stretch khi nhảy).
+  - **Mốc 4 (`8947153`):** 3 mẫu nhà low-poly Việt Nam (`houses.js`: cấp 1 mái ngói đỏ, cấp 3 cụm nhà ống 2 tầng ban công, phố 3 tầng mái giật cấp + đèn lồng; kèm công trình ô đặc biệt & cờ chủ) và Cầu Rồng Đà Nẵng low-poly (`dragonBridge.js`: thân rồng vàng uốn sóng, vây sống lưng, dây treo, đầu rồng hướng Đông, đèn/cờ đổi màu theo chủ ô), cập nhật `assets/3d/SOURCES.md`.
+  - **Mốc 5 (tối ưu lần vẽ, sửa macro cel shader, ảnh kiểm & số đo):** bổ sung `#define RE_Direct`/`RE_IndirectDiffuse` cho `onBeforeCompile` của `MeshToonMaterial` trên three.js 0.187, gộp lưới tĩnh nhà & Cầu Rồng (`mergeGroupToCelMesh`) giảm số lần vẽ từ `361–486` xuống **`168–210` lần vẽ/khung** (`< 300`), chuyển `PCFShadowMap` xóa sạch cảnh báo console.
+- **Số đo hiệu năng (đo bằng Edge headless + phần mềm WebGL SwiftShader `--use-angle=swiftshader --enable-unsafe-swiftshader`):**
+  - `1440×900` (`s1-1440-thuong`, `nha`, `nhanvat`): **2–3 FPS** *(SwiftShader phần mềm)* · **178–210 lần vẽ/khung** (`77 030–78 898` tam giác, `pick(tile3) === 3`, 0 lỗi console).
+  - `390×844` (`s1-390-thuong`, `nha`, `nhanvat`): **5–6 FPS** *(SwiftShader phần mềm)* · **168–206 lần vẽ/khung** (`76 842–78 726` tam giác).
+  - **Dung lượng tải đầu (không tính three.js):** **~209,9 KB** (HTML/JS + `palette-vietnam.json` + `non-la-rigged.glb` 61,4 KB). *Lưu ý:* số FPS trên do SwiftShader dựng CPU phần mềm; đề nghị người dùng mở trực tiếp `design/lab/board-ink.html` trên máy thật để xem độ mượt GPU thực tế và duyệt Cổng 0 (style, bảng màu, độ dày/độ run nét mực).
+- **7 ảnh kiểm trong `design/lab/check/`:** `s1-1440-thuong.png`, `s1-1440-nha.png`, `s1-1440-nhanvat.png`, `s1-390-thuong.png`, `s1-390-nha.png`, `s1-390-nhanvat.png`, và `s1-compare.png` (ba cột: bàn cũ 0.10 / A20 pixel / S1 nét mực).
+- **Kiểm thử:** `npm test` xanh **130/130** (`0` fail).
+- Việc tiếp theo: chờ **người dùng** duyệt **Cổng 0** (`S1`) trước khi sang Đợt 1 (`A21` 12 nhân vật nét mực, `A22` sa bàn 40 ô). Đang vướng: không.
+
+| So sánh 3 cột: Bàn cũ / A20 pixel / S1 nét mực | Cận cảnh nhân vật 3D Cô Hai (1440px) |
+|---|---|
+| ![S1 so sánh 3 cột](../../design/lab/check/s1-compare.png) | ![S1 cận cảnh nhân vật](../../design/lab/check/s1-1440-nhanvat.png) |
+
+## 2026-12-07 · A20 (Bản thử sa bàn three.js có lọc pixel — Đợt 11, chờ người dùng duyệt hướng B)
+- Đã `git fetch && git rebase origin/dev` (giữ nguyên `image.png` chưa commit), đọc kỹ `docs/ART_3D.md` và dựng hoàn chỉnh bản thử sa bàn 3D theo đúng 5 mốc (không sửa `src/**`, không npm, không CDN lúc chạy):
+  - **Mốc 1 (`5dd8108`):** chép cục bộ `three@0.187.0` (`design/lab/vendor/three/three.module.js`, `three.core.js`, `LICENSE` MIT, `VERSION.txt`), dựng địa hình heightmap liền khối (`terrain.js`), đường liền mạch và 11 ô phiến đá thấp (`tiles.js`, chỉ có màu quận + số ô + biểu tượng nhỏ, không chữ trên 3D), theo đúng hợp đồng `createBoard3D(canvas, { map })` (`update`, `tileScreen`, `pick`, `moveToken`, `dispose`).
+  - **Mốc 2 (`658cc7e`):** tách lớp lô đất mép ngoài đường (`lots.js`) và bộ dựng voxel có loại mặt ẩn (`voxel.js`) từ `assets/stacks/out/house-1..4.png` & `hotel.png` (cấp 1–4 thêm nhà trong lô, cấp phố là 1 khối lớn, không vượt biên lô; kèm `assets/3d/palette-vietnam.json`, `models.json`, `SOURCES.md`).
+  - **Mốc 3 (`0f8fab1`):** dòng sông uốn lượn có sóng bọt + 2 thuyền gỗ (`river.js`), cầu nhỏ trên đường giữa ô 5–6, Cầu Rồng voxel dựng trực tiếp từ 25 lát ngang `assets/stacks/out/dn-cau-rong-pixel.png` bắc ngang sông phía trong bàn (đầu rồng hướng Đông, cờ/đèn đổi màu theo chủ ô), và cảnh quan cây/đá `InstancedMesh` (`scenery.js`).
+  - **Mốc 4 (`2e0d131`):** bộ lọc pixel kiểu t3ssel8r (`pixelPass.js`, render target ÷3 trên máy tính / ÷2 trên điện thoại, phóng to `NearestFilter`, toon 3 bậc bảng màu A1, viền mực 1px `#1B263B` từ depth + normal), công tắc lọc pixel & bóng đổ PCF 1024, camera trực giao cố định ~46° xoay 4 hướng + zoom, 3 quân cờ pixel (Cô Hai, Bác Ba, Minh Thư) nhảy từng ô có squash & stretch (`tokens.js`), nhãn HTML tên/giá qua `tileScreen(i)`.
+  - **Mốc 5 (tối ưu draw calls, ảnh kiểm & số đo):** gộp đế ô, nền lô, bó vỉa, cọc rào bằng `InstancedMesh` và tắt vẽ lại shadow map ở lượt normal pass, giảm từ `653` xuống **`252–289` lần vẽ/khung** (`< 300`).
+- **Số đo hiệu năng (đo bằng Edge headless + phần mềm WebGL SwiftShader `--use-angle=swiftshader --enable-unsafe-swiftshader`):**
+  - `1440×900` bật lọc pixel (`480×300`, ÷3): **4–6 FPS** *(SwiftShader phần mềm)* · **268–289 lần vẽ/khung** (`pick(tile3) === 3`).
+  - `1440×900` tắt lọc pixel (`1440×900`): **2–3 FPS** *(SwiftShader phần mềm)* · **181 lần vẽ/khung**.
+  - `390×844` bật lọc pixel (`195×422`, ÷2): **8–9 FPS** *(SwiftShader phần mềm)* · **252–277 lần vẽ/khung**.
+  - **Dung lượng tải đầu (không tính three.js):** **~143,7 KB** (`< 1,5 MB`: HTML/JS ~107 KB + `assets/3d/*.json` 2,4 KB + 6 PNG lát cắt voxel 14,1 KB + 3 sprite sheet nhân vật 22,8 KB). *Lưu ý:* số FPS trên do CPU SwiftShader dựng phần mềm nên thấp; đề nghị người dùng mở trực tiếp `design/lab/board-three.html` qua server dev trên máy thật để đánh giá độ mượt GPU thực tế.
+- **8 ảnh kiểm trong `design/lab/check/`:** `a20-1440-thuong.png`, `a20-1440-nha.png`, `a20-1440-camera.png`, `a20-1440-mo.png`, `a20-390-thuong.png`, `a20-390-nha.png`, `a20-390-camera.png`, `a20-compare.png`.
+- **Kiểm thử:** `npm test` xanh **130/130** (`0` fail).
+- Việc tiếp theo: chờ **người dùng** xem ảnh & mở thử lab để chốt đi tiếp hướng B (A21/U17/K7) hay quay về A. Đang vướng: không.
+
+| So sánh bàn hiện tại vs bản thử A20 (lọc pixel) | Góc xoay camera (2/4) |
+|---|---|
+| ![A20 so sánh bàn hiện tại vs three.js](../../design/lab/check/a20-compare.png) | ![A20 camera xoay](../../design/lab/check/a20-1440-camera.png) |
+
+| Máy tính 1440px · Bật lọc pixel (÷3) | Máy tính 1440px · Tắt lọc pixel |
+|---|---|
+| ![A20 1440 lọc pixel](../../design/lab/check/a20-1440-nha.png) | ![A20 1440 tắt lọc](../../design/lab/check/a20-1440-mo.png) |
+
 ## 2026-12-07 · G12 (Hướng dẫn lệ làng + `noClaim` + `teaser` 8 lệ trong `content/xomla.json` — chờ Claude duyệt)
 - Đã `git fetch && git rebase dev` (lên `64f49a0`, giữ nguyên `image.png` chưa commit) và cập nhật `content/xomla.json`:
   - Thêm `customsHelp` (5 đoạn, `177–188 ≤ 200` ký tự): lệ là gì (3 lệ, 19 điều kiện), sổ tay (`✓/✗/?`), trình làng (1 lần/lượt, sai nộp `{fine}` vào quỹ, đúng ẵm nửa quỹ + 2 uy tín + thành chủ lệ), mẹo giữ bí mật vs trình sớm, và ghi chú "chủ phòng biết hết" (I.9).
