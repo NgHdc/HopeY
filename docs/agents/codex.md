@@ -160,3 +160,10 @@
 - Files: `src/render/board3d.js`, `src/render/three/*`, `tools/art/board3d-{demo,compare}.html`, `tools/art/capture_u17b.mjs`, `tools/art/fixtures/u17b-compare.png`.
 - Checks: style checker on local files passes at 284–286 draw calls, 1,286 landmark triangles, 1,696 character triangles, 0 console errors; 29 render and 136 project tests pass. Fixture is 181 KB.
 - Next: Claude reviews the fixed-camera two-column image; the 40-tile ring occupies more foreground than the eleven-tile lab. `bash scripts/check.sh` remains blocked by WSL access denial; `npm.cmd test` passed.
+
+## 2026-12-08 · U17c
+- Done: fitted the full board bounds in the default camera, removed stray outer bridge blocks, made cel lighting exactly two steps, and reported camera-visible scenery layers plus per-material shading steps.
+- Files: `src/render/board3d.js`, `src/render/three/{ink,terrainInk}.js`, `tools/art/{style_check*,style.schema.json,capture_u17c.mjs,fixtures/u17c-*}`, `tests/render/style_check.test.mjs`.
+- Checks: demo style passes with 8 required layers and max 2 shading steps; 278 draw calls, 1,286 landmark triangles, 1,696 character triangles, zero console errors; `npm.cmd test` 136/136. Captures: 232,347 B compare and 29,312 B mobile. `bash scripts/check.sh` blocked by WSL access denial.
+- Proposal for Agy's `assets/3d/style-vietnam.json`: `"requiredLayers":["terrain","sky","clouds","trees","props","river","river-ripples","river-banks"]`, `"maxShadingSteps":2`; for Claude's `KAIZEN.md`: K12, checker passed while scenery/shading diverged because it measured only budget/color; now `layers` and `shadingSteps` checks, status `auto`.
+- Next: Claude reviews the U17c captures. The lab's eleven-tile camera still clips its own image; the 390 px full-board view has small tiles. Real-device FPS and gameplay integration were not verified.

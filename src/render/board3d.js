@@ -2,7 +2,7 @@ import * as THREE from '../../vendor/three/three.module.js';
 import { MAPS, mapOf } from '../core/maps/index.js';
 import { TILE_COUNT, TILE_POSITIONS } from './three/layout.js';
 import { tileScreen as projectTile, pickTile } from './three/projection.js';
-import { PALETTE_INK, createCelMaterial, createInkPipeline } from './three/ink.js';
+import { PALETTE_INK, createInkPipeline } from './three/ink.js';
 import { buildTerrain } from './three/terrain.js';
 import { buildTiles } from './three/tiles.js';
 import { buildLots } from './three/lots.js';
@@ -15,7 +15,7 @@ import { buildInkTerrain, buildInkRiverAndRoadBridge } from './three/terrainInk.
 import { buildInkDragonBridge } from './three/dragonBridge.js';
 import { buildInkCharacters } from './three/characters.js';
 import { buildInkHousesLayer } from './three/houses.js';
-import { riverCenterX as scenicRiverCenterX } from './three/scenicLayout.js';
+import { BOARD_MIN_X, BOARD_MAX_X, BOARD_MIN_Z, BOARD_MAX_Z } from './three/scenicLayout.js';
 
 export function detectWebGL() {
   try {
@@ -69,26 +69,17 @@ export function createBoard3D(canvas, options = {}) {
   const trees = scenicEnabled ? buildInkTrees() : null;
   const props = scenicEnabled ? buildInkStreetProps() : null;
   const scenicRiver = scenicEnabled ? buildInkRiverAndRoadBridge() : null;
-  const outerBridges = new THREE.Group();
-  if (scenicEnabled) for (const z of [-5.5, 5.5]) {
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.15, 0.86),
-      createCelMaterial({ color: PALETTE_INK.arch.bridgeDeck }));
-    deck.position.set(scenicRiverCenterX(z), 0.17, z);
-    deck.castShadow = true;
-    outerBridges.add(deck);
-  }
   const dragon = scenicEnabled ? buildInkDragonBridge() : null;
   const scenicHouses = scenicEnabled ? buildInkHousesLayer() : null;
   // The official ring already draws special tiles; retain the low-poly houses without duplicating those props.
   if (scenicHouses) for (const i of [0, 2, 4, 5, 7, 10]) scenicHouses.group.children[i].visible = false;
   const characters = scenicEnabled && options.characters !== false ? buildInkCharacters() : null;
   if (scenicEnabled) scene.add(sky.mesh, trees.group, props.group, scenicRiver.group, dragon.group);
-  scene.add(outerBridges);
   if (scenicHouses) scene.add(scenicHouses.group);
   if (characters) scene.add(characters.group);
   const tokens = characters?.group.children.slice(0, 4) || [];
   let width = 1, height = 1, frustum = 17, yaw = ANGLES[0], zoom = 1, quality = options.quality === 'low' ? 'low' : 'high';
-  let target = options.view === 'lab' ? { x: 0, y: 0.25, z: 1.25 } : { x: 0, y: 0, z: 0 }, disposed = false, raf = 0;
+  let target = { x: 0, y: 0.55, z: 0 }, disposed = false, raf = 0;
   let lastStats = { fps: 0, calls: 0, triangles: 0 };
   let frameCount = 0, fpsStart = 0;
   const tokenTimers = new Set();
@@ -103,16 +94,28 @@ export function createBoard3D(canvas, options = {}) {
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
   }
-  function resize() {
+  function resize(force = false) {
     const rect = canvas.getBoundingClientRect?.() || {};
     const w = Math.max(1, Math.round(rect.width || canvas.clientWidth || 800));
     const h = Math.max(1, Math.round(rect.height || canvas.clientHeight || 600));
-    if (w === width && h === height) return;
+    if (!force && w === width && h === height) return;
     width = w; height = h;
     const dpr = quality === 'low' ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); ink.resize(w, h);
     const aspect = w / h;
-    frustum = options.view === 'lab' ? (aspect < 0.75 ? 10.6 * 1.88 : w < 700 ? 10.6 * 1.18 : 10.6) : Math.max(17, 16 / aspect);
+    // Fit the whole 40-tile ring, terrain edge and tallest landmark in both orientations.
+    const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+    const upX = -Math.sin(yaw) * Math.sin(PITCH), upY = Math.cos(PITCH);
+    const upZ = -Math.cos(yaw) * Math.sin(PITCH);
+    let minR = Infinity, maxR = -Infinity, minU = Infinity, maxU = -Infinity;
+    for (const x of [BOARD_MIN_X, BOARD_MAX_X]) for (const z of [BOARD_MIN_Z, BOARD_MAX_Z]) for (const y of [-0.6, 2.6]) {
+      const r = rightX * (x - target.x) + rightZ * (z - target.z);
+      const u = upX * (x - target.x) + upY * (y - target.y) + upZ * (z - target.z);
+      minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+      minU = Math.min(minU, u); maxU = Math.max(maxU, u);
+    }
+    frustum = Math.max(2 * Math.max(Math.abs(minU), Math.abs(maxU)),
+      2 * Math.max(Math.abs(minR), Math.abs(maxR)) / aspect) * 1.12;
     camera.left = -frustum * aspect / 2; camera.right = frustum * aspect / 2;
     camera.top = frustum / 2; camera.bottom = -frustum / 2;
     camera.updateProjectionMatrix();
@@ -161,8 +164,8 @@ export function createBoard3D(canvas, options = {}) {
   }
   function focus(i) {
     const p = TILE_POSITIONS[i];
-    target = p ? { x: p.x, y: 0, z: p.z } : { x: 0, y: 0, z: 0 };
-    zoom = p ? 1.65 : 1; updateCamera();
+    target = p ? { x: p.x, y: 0, z: p.z } : { x: 0, y: 0.55, z: 0 };
+    zoom = p ? 1.65 : 1; resize(true); updateCamera();
   }
   function setQuality(value) {
     quality = value === 'low' ? 'low' : 'high';
@@ -174,7 +177,7 @@ export function createBoard3D(canvas, options = {}) {
   function fx(_name, _i) { /* Effects join in Đợt 2. */ }
   function rotateCamera(step = 1) {
     const index = (ANGLES.findIndex(a => Math.abs(a - yaw) < 0.001) + step + 4) % 4;
-    yaw = ANGLES[index]; updateCamera(); return index;
+    yaw = ANGLES[index]; resize(true); updateCamera(); return index;
   }
   function frame(now) {
     if (disposed) return;
@@ -196,10 +199,41 @@ export function createBoard3D(canvas, options = {}) {
   }
   if (!options.headless && globalThis.requestAnimationFrame) raf = globalThis.requestAnimationFrame(frame);
   function getStyleReport() {
+    camera.updateMatrixWorld();
+    const viewFrustum = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    function visibleInCamera(root) {
+      if (!root || !root.visible) return false;
+      let ancestor = root;
+      while (ancestor && ancestor !== scene) { if (!ancestor.visible) return false; ancestor = ancestor.parent; }
+      if (ancestor !== scene) return false;
+      if (root === sky?.mesh) return true; // screen-space backdrop
+      let visible = false;
+      root.traverse(o => {
+        if (!visible && o.isMesh && o.visible && viewFrustum.intersectsObject(o)) visible = true;
+      });
+      return visible;
+    }
+    const layers = [
+      ['terrain', terrain], ['sky', sky?.mesh], ['clouds', sky?.mesh],
+      ['trees', trees?.group], ['props', props?.group], ['river', scenicRiver?.group],
+      ['river-ripples', scenicRiver?.group?.getObjectByName('ink-river-surface')],
+      ['river-banks', scenicRiver?.group?.getObjectByName('ink-river-banks')],
+    ].filter(([, root]) => visibleInCamera(root)).map(([name]) => name);
+    const shadingSteps = [];
+    const seenMaterials = new Set();
+    scene.traverse(o => {
+      if (!o.isMesh || !o.visible) return;
+      for (const mat of (Array.isArray(o.material) ? o.material : [o.material])) {
+        if (!mat || seenMaterials.has(mat)) continue;
+        seenMaterials.add(mat);
+        shadingSteps.push({ material: mat.type, steps: mat.userData?.shadingSteps ??
+          (mat.isMeshBasicMaterial || mat.isShaderMaterial ? 1 : 3) });
+      }
+    });
     const objects = [];
     for (const [id, kind, root] of [['terrain', 'terrain', terrain], ['tiles', 'terrain', tiles.group],
       ['lots', 'terrain', lots.group], ['river', 'terrain', scenicRiver?.group || river],
-      ['outer-bridges', 'terrain', outerBridges],
       ['trees-scenery', 'prop', trees?.group], ['street-props', 'prop', props?.group]]) {
       if (!root) continue;
       let tris = 0; const colors = new Set();
@@ -234,7 +268,7 @@ export function createBoard3D(canvas, options = {}) {
       colors: item.colors.map(c => ({ hex: c.hex, sourceHex: c.sourceHex ?? null })) });
     if (dragon) { let dragonTris = 0; dragon.group.traverse(o => { if (o.isMesh) dragonTris += (o.geometry?.index?.count || o.geometry?.attributes?.position?.count || 0) / 3; });
       objects.push({ id: 'dn-cau-rong', kind: 'landmark', tris: dragonTris, colors: [] }); }
-    return { drawCalls: lastStats.calls || renderer.info.render.calls, objects };
+    return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, shadingSteps, objects };
   }
   function dispose() {
     if (disposed) return;

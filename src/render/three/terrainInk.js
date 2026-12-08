@@ -636,6 +636,7 @@ export function buildInkRiverAndRoadBridge() {
   });
   bankStones.instanceMatrix.needsUpdate = true;
   if (bankStones.instanceColor) bankStones.instanceColor.needsUpdate = true;
+  bankStones.name = 'ink-river-banks';
   group.add(bankStones);
 
   // Mặt cắt nước 2 biên bắc/nam
