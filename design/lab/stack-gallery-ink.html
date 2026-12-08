@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>S4 · Thư viện 38 mẫu giấy cắt lớp đã gộp lát</title>
+  <title>S5 · Thư viện 38 mẫu giấy cắt lớp đã gộp lát</title>
   <link rel="icon" href="../../assets/ui/favicon-32.png">
   <style>
     :root {
@@ -156,8 +156,8 @@
 
   <header class="hud-top">
     <div class="panel">
-      <span class="title-badge">S4 · 38 mẫu giấy cắt lớp</span>
-      <a class="back-link" href="./board-ink.html">← Sa bàn S4</a>
+      <span class="title-badge">S5 · 38 mẫu giấy cắt lớp</span>
+      <a class="back-link" href="./board-ink.html">← Sa bàn S5</a>
       <button id="btn-rot" class="btn" type="button">Xoay +45°</button>
       <label class="toggle"><input id="chk-spin" type="checkbox"> Tự xoay</label>
       <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
@@ -183,7 +183,9 @@
     const params = new URLSearchParams(location.search);
     const initSpin = params.get('spin') === '1';
     const initInk = params.get('ink') !== '0';
-    const initLegacyS3 = params.get('legacy') === '1';
+    const legacyParam = params.get('legacy');
+    const initLegacyS3 = legacyParam === '1' || legacyParam === 's3';
+    const initLegacyS4 = legacyParam === 's4';
     const iouParam = Number(params.get('iou'));
     const initIou = Number.isFinite(iouParam) && iouParam > 0 && iouParam <= 1 ? iouParam : 0.85;
     chkSpin.checked = initSpin;
@@ -310,6 +312,7 @@
 
       const loaded = await Promise.all(assets.map(entry => loadStackPaperAsset(entry, {
         legacyS3: initLegacyS3,
+        legacyS4: initLegacyS4,
         iouThreshold: initIou,
         maxTriangles: initLegacyS3 ? 4000 : 1500,
         targetWidth: 1.15,
@@ -363,12 +366,13 @@
         items.push({
           id: res.meta.id,
           tile: res.meta.tile ?? null,
-          kind: res.meta.kind ?? 'landmark',
+          kind: /^(house-|hotel)/.test(res.meta.id) ? 'house' : 'landmark',
           triangles: res.triangles,
           trianglesBefore: triBefore,
           layerGroups: res.layerGroups,
           layerGroupsBefore: res.layerGroupsBefore ?? res.layerGroups,
           rawSlices: res.rawSlices,
+          colors: res.colors || [],
           x,
           z,
           pivot,
@@ -401,6 +405,7 @@
     let lastTime = performance.now();
     let statTimer = lastTime;
     let fpsCount = 0;
+    let lastDrawCalls = 0;
 
     function animate(now) {
       requestAnimationFrame(animate);
@@ -415,6 +420,7 @@
 
       renderer.info.reset();
       inkPipeline.render(scene, camera, []);
+      lastDrawCalls = renderer.info.render.calls;
       updateLabels();
 
       fpsCount++;
@@ -441,6 +447,16 @@
       setAngle: a => { modelAngle = a; },
     };
     window.__s4Gallery = window.__s3Gallery;
+    window.__s5Gallery = window.__s3Gallery;
+    window.__styleReport = () => ({
+      drawCalls: lastDrawCalls || summary.calls || renderer.info.render.calls,
+      objects: items.map(it => ({
+        id: it.id,
+        kind: it.kind,
+        tris: it.triangles,
+        colors: (it.colors || []).map(c => ({ hex: c.hex, sourceHex: c.sourceHex ?? null })),
+      })),
+    });
   </script>
 </body>
 </html>

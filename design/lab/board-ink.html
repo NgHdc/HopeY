@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>S4 · Sa bàn 3D nét mực</title>
+  <title>S5 · Sa bàn 3D nét mực</title>
   <link rel="icon" href="../../assets/ui/favicon-32.png">
   <style>
     :root {
@@ -212,7 +212,7 @@
 
   <header class="hud-top">
     <div class="panel">
-      <span class="title-badge">S4 · Sa bàn nét mực</span>
+      <span class="title-badge">S5 · Sa bàn nét mực</span>
       <a class="btn" href="./stack-gallery-ink.html" style="text-decoration:none;display:inline-block;">38 mẫu ↗</a>
       <button id="btn-build" class="btn primary" type="button">Xây nhà (5 lô): Cấp 0</button>
       <button id="btn-hop" class="btn" type="button">Quân nhảy 0 → 7</button>
@@ -276,7 +276,9 @@
     const params = new URLSearchParams(location.search);
     const initInk = params.get('ink') !== '0';
     const initShadow = params.get('shadow') !== '0';
-    const initLegacyS3 = params.get('legacy') === '1';
+    const legacyParam = params.get('legacy');
+    const initLegacyS3 = legacyParam === '1' || legacyParam === 's3';
+    const initLegacyS4 = legacyParam === 's4';
     const iouParam = Number(params.get('iou'));
     const initIou = Number.isFinite(iouParam) && iouParam > 0 && iouParam <= 1 ? iouParam : 0.85;
     chkInk.checked = initInk;
@@ -287,6 +289,7 @@
       ink: initInk,
       shadows: initShadow,
       legacyS3: initLegacyS3,
+      legacyS4: initLegacyS4,
       iouThreshold: initIou,
       onStats(s) {
         statsEl.textContent = `FPS ${s.fps} · ${s.calls} lần vẽ · ${s.rtW}×${s.rtH}`;
@@ -456,6 +459,8 @@
     window.__s2 = window.__s1;
     window.__s3 = window.__s1;
     window.__s4 = window.__s1;
+    window.__s5 = window.__s1;
+    window.__styleReport = () => board.getStyleReport();
   </script>
 </body>
 </html>

@@ -128,9 +128,10 @@ export function createBoard3D(canvas, options = {}) {
   const propsLayer = buildInkStreetProps();
   scene.add(propsLayer.group);
 
-  // S4: 5 địa danh cắt lớp đã gộp lát theo IoU (ô 1, 3, 6, 8, 9); nhà trên lô & Cầu Rồng chỉ dùng low-poly
+  // S5: 5 địa danh cắt lớp đã gộp lát + sửa 3 lỗi S4 (hỗ trợ legacyS3/legacyS4 để chụp so sánh)
   const stackScenery = buildInkStackScenery({
     legacyS3: Boolean(options.legacyS3),
+    legacyS4: Boolean(options.legacyS4),
     iouThreshold: options.iouThreshold,
   });
   scene.add(stackScenery.group);
@@ -196,9 +197,12 @@ export function createBoard3D(canvas, options = {}) {
     return diff;
   }
 
+  let lastDrawCalls = 0;
+
   function renderFrame() {
     renderer.info.reset();
     inkPipeline.render(scene, camera, skipNormalMeshes);
+    lastDrawCalls = renderer.info.render.calls;
   }
 
   function animate(now) {
@@ -433,6 +437,124 @@ export function createBoard3D(canvas, options = {}) {
     renderer.dispose();
   }
 
+  // Thu thập số tam giác và danh sách màu thực tế của một nhóm 3D cho hợp đồng window.__styleReport()
+  function collectSubtreeReport(root) {
+    let tris = 0;
+    const hexSet = new Set();
+    const tmpCol = new THREE.Color();
+
+    const addHex = col => {
+      if (!col) return;
+      hexSet.add('#' + col.getHexString().toUpperCase());
+    };
+
+    root.traverse(obj => {
+      if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+      const geom = obj.geometry;
+      const pos = geom.attributes?.position;
+      if (!pos) return;
+      const baseTris = geom.index ? Math.floor(geom.index.count / 3) : Math.floor(pos.count / 3);
+      const count = obj.isInstancedMesh ? obj.count : 1;
+      tris += baseTris * count;
+
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const hasVertCol = Boolean(geom.attributes?.color);
+      const hasInstCol = Boolean(obj.isInstancedMesh && obj.instanceColor);
+
+      if (hasVertCol) {
+        const cAttr = geom.attributes.color;
+        const step = Math.max(1, Math.floor(cAttr.count / 600));
+        for (let i = 0; i < cAttr.count; i += step) {
+          tmpCol.setRGB(cAttr.getX(i), cAttr.getY(i), cAttr.getZ(i));
+          addHex(tmpCol);
+        }
+      }
+      if (hasInstCol) {
+        for (let i = 0; i < obj.count; i++) {
+          obj.getColorAt(i, tmpCol);
+          addHex(tmpCol);
+        }
+      }
+      if (!hasVertCol && !hasInstCol) {
+        for (const m of mats) {
+          if (m && m.color) addHex(m.color);
+        }
+      }
+    });
+
+    return {
+      tris,
+      colors: Array.from(hexSet).map(hex => ({ hex, sourceHex: null })),
+    };
+  }
+
+  function getStyleReport() {
+    const objects = [];
+
+    // 1. Địa hình, đường, sông, nền lô (kind: 'terrain')
+    const terrainPairs = [
+      ['terrain-surface', terrain],
+      ['road-tiles', roadLayer.group],
+      ['river-bridge', riverLayer.group],
+      ['lot-pads', lotPads.group],
+    ];
+    for (const [id, node] of terrainPairs) {
+      const r = collectSubtreeReport(node);
+      objects.push({ id, kind: 'terrain', tris: r.tris, colors: r.colors });
+    }
+
+    // 2. Địa danh (kind: 'landmark'): Cầu Rồng low-poly + 5 địa danh cắt lớp
+    const dr = collectSubtreeReport(dragonBridge.group);
+    objects.push({ id: 'dn-cau-rong', kind: 'landmark', tris: dr.tris, colors: dr.colors });
+    const sceneryStats = stackScenery.getStats();
+    for (const it of sceneryStats.items) {
+      objects.push({
+        id: it.id,
+        kind: 'landmark',
+        tris: it.triangles,
+        colors: (it.colors || []).map(c => ({ hex: c.hex, sourceHex: c.sourceHex ?? null })),
+      });
+    }
+
+    // 3. Nhà trên lô & công trình ô đặc biệt (kind: 'house' / 'prop')
+    for (let i = 0; i < housesLayer.group.children.length; i++) {
+      const lotRoot = housesLayer.group.children[i];
+      const tile = EDGE_TILES[i];
+      if (!tile) continue;
+      if (tile.buildable) {
+        // lotRoot.children: [flagGroup, housesGroup]
+        const housesGroup = lotRoot.children[1];
+        if (housesGroup && housesGroup.children.length > 0) {
+          const r = collectSubtreeReport(housesGroup);
+          objects.push({ id: `house-tile-${tile.index}`, kind: 'house', tris: r.tris, colors: r.colors });
+        }
+      } else {
+        const r = collectSubtreeReport(lotRoot);
+        if (r.tris > 0) {
+          objects.push({ id: `lot-prop-${tile.index}`, kind: 'prop', tris: r.tris, colors: r.colors });
+        }
+      }
+    }
+
+    // 4. Nhân vật 3D (kind: 'character')
+    for (const slotRoot of charsLayer.group.children) {
+      if (!slotRoot.visible) continue;
+      const r = collectSubtreeReport(slotRoot);
+      objects.push({ id: slotRoot.name || 'character', kind: 'character', tris: r.tris, colors: r.colors });
+    }
+
+    // 5. Cây cối & vật đời thường (kind: 'prop')
+    const tr = collectSubtreeReport(treesLayer.group);
+    objects.push({ id: 'trees-scenery', kind: 'prop', tris: tr.tris, colors: tr.colors });
+    const pr = collectSubtreeReport(propsLayer.group);
+    objects.push({ id: 'street-props', kind: 'prop', tris: pr.tris, colors: pr.colors });
+
+    return {
+      drawCalls: lastDrawCalls || lastStats.calls || renderer.info.render.calls,
+      objects,
+    };
+  }
+
   return {
     map: mapId,
     tiles: EDGE_TILES,
@@ -454,6 +576,7 @@ export function createBoard3D(canvas, options = {}) {
     setShadows,
     focusPoint,
     getSceneryStats: () => stackScenery.getStats(),
+    getStyleReport,
     ready: Promise.all([charsLayer.ready, stackScenery.ready, housesLayer.ready]),
     getStats: () => lastStats,
   };
