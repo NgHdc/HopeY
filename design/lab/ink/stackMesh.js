@@ -1127,12 +1127,13 @@ function buildPaperLayersOnce(rgbaData, imgW, meta, palette, cfg, precomputed) {
  */
 function buildSmoothHamRongGeometry() {
   const g = new THREE.Group();
-  const cPier = new THREE.Color(PALETTE_INK.arch.bridgePier);   // #C8C1B4 (đá trụ cầu sáng ấm)
-  const cCap = new THREE.Color(PALETTE_INK.arch.stoneOchre);    // #A89B86 (đỉnh trụ đá)
-  const cDeck = new THREE.Color(PALETTE_INK.arch.bridgeDeck);   // #A8AEB0 (mặt cầu xám sáng)
-  const cArch = new THREE.Color(PALETTE_INK.arch.steelLight);   // #B2B8BC (vòm thép sáng)
-  const cTruss = new THREE.Color(PALETTE_INK.arch.steelMid);    // #929AA2 (thanh giằng thép trung tính)
-  const cTrim = new THREE.Color(PALETTE_INK.arch.roofRed);      // #AE5242 (viền lan can đỏ gạch trầm)
+  // S5b: hạ độ sáng OKLCH của Cầu Hàm Rồng về dải thép sáng dịu (L ≤ 0.727, không ám xanh, lệch sắc ≤ 12.3°)
+  const cPier = new THREE.Color('#ADA699');   // đá trụ cầu xám ấm dịu (L=0.727, giảm từ #C8C1B4 L=0.813)
+  const cCap = new THREE.Color('#948875');    // đỉnh trụ đá trầm (L=0.632)
+  const cDeck = new THREE.Color('#909699');   // mặt cầu thép-bê tông dịu (L=0.669, lệch sắc 11.4°)
+  const cArch = new THREE.Color('#9DA3A6');   // vòm thép sáng dịu (L=0.712, lệch sắc 10.0°)
+  const cTruss = new THREE.Color('#7F868C');  // thanh giằng & cọc lan can thép (L=0.616, lệch sắc 12.3°)
+  const cTrim = new THREE.Color(PALETTE_INK.arch.roofRed); // #AE5242 (viền lan can đỏ gạch trầm)
 
   const matPier = new THREE.MeshBasicMaterial({ color: cPier });
   const matCap = new THREE.MeshBasicMaterial({ color: cCap });
@@ -1155,16 +1156,32 @@ function buildSmoothHamRongGeometry() {
     addBox(isMid ? 0.31 : 0.33, 0.025, isMid ? 0.13 : 0.15, matCap, 0, 0.16, pz);
   }
 
-  // Mặt cầu liền + dầm dọc + 2 dải viền đỏ gạch trầm
+  // Mặt cầu liền + lan can phân đoạn theo nhịp với cọc gom cụm lệch nhịp (không lặp đều như máy)
   addBox(0.30, 0.04, 1.04, matDeck, 0, deckY + 0.015, 0);
+  const railPostGroups = [
+    [-0.47, 0.052, 0.024], [-0.36, 0.038, 0.014], [-0.29, 0.034, 0.013],
+    [-0.14, 0.040, 0.014], [-0.01, 0.050, 0.022], [0.11, 0.036, 0.013],
+    [0.26, 0.041, 0.014], [0.34, 0.035, 0.013], [0.47, 0.052, 0.024],
+  ];
   for (const sx of [-0.145, 0.145]) {
-    addBox(0.022, 0.028, 1.04, matTrim, sx, deckY + 0.045, 0);
+    // Hai đoạn tay vịn tách nhẹ ở trụ giữa sông thay vì 1 thanh dài đều tăm tắp
+    addBox(0.020, 0.022, 0.47, matTrim, sx, deckY + 0.046, -0.25);
+    addBox(0.020, 0.022, 0.47, matTrim, sx, deckY + 0.044, 0.25);
+    const zShift = sx < 0 ? 0 : 0.018;
+    for (const [pz, ph, pw] of railPostGroups) {
+      const clampedZ = Math.max(-0.48, Math.min(0.48, pz + (Math.abs(pz) > 0.45 ? 0 : zShift)));
+      const mat = pw > 0.02 ? matCap : matTruss;
+      addBox(pw, ph, pw, mat, sx, deckY + 0.03 + ph * 0.5, clampedZ);
+    }
   }
 
   // 2 nhịp vòm thép parabol cong mượt (không bậc thang pixel) ở 2 bên mặt cầu
-  const spans = [[-0.45, -0.02], [0.02, 0.45]];
+  const spans = [
+    { z0: -0.45, z1: -0.02, hangers: [0.20, 0.34, 0.51, 0.68, 0.82], cross: [0.33, 0.51, 0.67] },
+    { z0: 0.02, z1: 0.45, hangers: [0.18, 0.33, 0.49, 0.65, 0.80], cross: [0.36, 0.50, 0.68] },
+  ];
   const archTopY = deckY + 0.24;
-  for (const [z0, z1] of spans) {
+  for (const { z0, z1, hangers, cross } of spans) {
     const zMid = (z0 + z1) * 0.5;
     for (const sx of [-0.135, 0.135]) {
       const curve = new THREE.QuadraticBezierCurve3(
@@ -1175,17 +1192,18 @@ function buildSmoothHamRongGeometry() {
       const tube = new THREE.TubeGeometry(curve, 12, 0.015, 5, false);
       g.add(new THREE.Mesh(tube, matArch));
 
-      // Các thanh treo thẳng đứng nối vòm thép xuống mặt cầu
-      for (const t of [0.22, 0.38, 0.5, 0.62, 0.78]) {
+      // Các thanh treo thẳng đứng với tiết diện chính/phụ xen kẽ, lệch nhịp nhẹ giữa 2 nhịp
+      hangers.forEach((t, idx) => {
         const pt = curve.getPoint(t);
         const h = pt.y - (deckY + 0.03);
         if (h > 0.03) {
-          addBox(0.012, h, 0.012, matTruss, sx, deckY + 0.03 + h * 0.5, pt.z);
+          const thick = idx % 2 === 0 ? 0.013 : 0.010;
+          addBox(thick, h, thick, matTruss, sx, deckY + 0.03 + h * 0.5, pt.z);
         }
-      }
+      });
     }
     // Thanh giằng ngang nối 2 vòm trên đỉnh nhịp
-    for (const t of [0.35, 0.5, 0.65]) {
+    for (const t of cross) {
       const z = z0 + (z1 - z0) * t;
       const u = 1 - Math.pow((t - 0.5) * 2, 2);
       const y = deckY + 0.03 + u * (archTopY - deckY - 0.01);
@@ -1234,11 +1252,11 @@ function buildSmoothHamRongGeometry() {
     triangles: Math.floor(positions.length / 9),
     layerGroups: 1,
     colors: [
-      { hex: '#B2B8BC', sourceHex: '#7B8793' },
-      { hex: '#929AA2', sourceHex: '#696F7B' },
-      { hex: '#A8AEB0', sourceHex: '#6F7984' },
-      { hex: '#C8C1B4', sourceHex: null },
-      { hex: '#A89B86', sourceHex: null },
+      { hex: '#9DA3A6', sourceHex: '#7B8793' },
+      { hex: '#7F868C', sourceHex: '#696F7B' },
+      { hex: '#909699', sourceHex: '#6F7984' },
+      { hex: '#ADA699', sourceHex: null },
+      { hex: '#948875', sourceHex: null },
       { hex: '#AE5242', sourceHex: '#C93321' },
     ],
   };

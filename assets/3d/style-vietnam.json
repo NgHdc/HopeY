@@ -1,8 +1,19 @@
 {
   "map": "vietnam",
   "testSentence": "Sa bàn có trông như một bức tranh màu nước vẽ nét mực tay về dải đất Việt Nam, dịu mắt và gọn gàng không?",
-  "paletteFile": "assets/3d/palette-vietnam.json",
-  "maxSaturation": 0.9,
+  "paletteFile": "palette-vietnam.json",
+  "maxChroma": 0.2,
+  "maxLightness": 0.94,
+  "accentIds": [
+    "player-0-non-la",
+    "player-1-xich-lo",
+    "player-2-ao-dai"
+  ],
+  "notes": {
+    "maxChroma": "0.20 — nhỉnh hơn vật thể đậm nhất của S5 (0.182 #C93A2B) và bảng màu (0.194), vẫn chặn màu chói như #FF0000 (0.258).",
+    "maxLightness": "0.94 — nhỉnh hơn vật thể thường sáng nhất của S5 (0.938 #EFEAE0, 0.930 #EFE7D8), chặn trắng gắt #FFFFFF (1.0). Cầu Hàm Rồng S5 đo 0.813 (nổi sáng do tương phản nền nước 0.665) đã hạ riêng về ≤ 0.727.",
+    "accentIds": "Chỉ miễn trần sáng cho 3 quân người chơi cần nổi bật trên bàn."
+  },
   "maxHueShift": 25,
   "ink": {
     "color": "#1B263B",
@@ -30,6 +41,7 @@
     "Cảnh có đạt đúng câu kiểm tra của bản đồ không?",
     "Mọi vật thể có tô phẳng 2 tông, bóng nhuộm màu lạnh và nét mực rõ không?",
     "Có chi tiết nào trông máy móc như sọc ngang, bậc thang răng cưa, hình tròn cứng hay ô lưới vuông không?",
-    "Có vật thể nào lạc màu hoặc tối hẳn so với bảng màu chung không?"
+    "Có vật thể nào lạc màu hoặc tối hẳn so với bảng màu chung không?",
+    "Lan can cầu có nhịp cọc/thanh đỡ tự nhiên, không lặp đều như máy không?"
   ]
 }

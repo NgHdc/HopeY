@@ -1,5 +1,11 @@
 # Nhật ký agent Agy
 
+## 2026-12-08 · S5b (Ngưỡng OKLCH trong `style-vietnam.json`, hạ sáng Cầu Hàm Rồng, lan can không lặp đều — chờ Claude duyệt)
+- **Đã làm:** cập nhật `assets/3d/style-vietnam.json` (`paletteFile: "palette-vietnam.json"`, bỏ `maxSaturation`, đặt `maxChroma: 0.2`, `maxLightness: 0.94`, `accentIds` 3 quân người chơi, ghi giải thích từng ngưỡng trong `notes` và `docs/ART_3D.md` mục S kèm dòng `"lan can không lặp đều như máy"`); sửa `boardInk.js` bỏ màu nhân `#FFFFFF` mặc định trên ô có texture; hạ sáng Cầu Hàm Rồng (`L` từ `0.813 → 0.727`, thép sáng trung tính không ám xanh, lệch sắc `≤ 12.3°`); làm lan can Cầu Hàm Rồng, Cầu Rồng và cầu đường nhỏ gom cụm lệch nhịp.
+- **File:** `assets/3d/style-vietnam.json`, `docs/ART_3D.md`, `design/lab/ink/{boardInk,stackMesh,dragonBridge,terrainInk}.js`, `design/lab/check/{s5b-compare,s5b-1440}.png`.
+- **Số đo:** `style_check.mjs` xanh 2/2 (`board-ink`: `pass:true`, 256 calls, chroma `0.182`, lightness `0.93`, hueShift `17.679°`, 0 lỗi; `stack-gallery-ink`: `pass:true`, 159 calls, chroma `0.182`, lightness `0.938`, hueShift `24.923°`, 0 lỗi); `s5b-compare.png` 300,8 KB, `s5b-1440.png` 159,2 KB; `npm test` xanh 136/136.
+- **Tiếp theo:** chờ **Claude** duyệt S5b (lưu ý: `th-cau-ham-rong` S5 đo `0.813` thấp hơn tường kem `#EFE7D8` `0.930` / đá `#EFEAE0` `0.938` nên trần toàn cục đặt `0.94` và hạ riêng Cầu Hàm Rồng xuống `≤ 0.727`). **Vướng:** không.
+
 ## 2026-12-08 · S5 (Vòng thử công thức thiết kế + sửa 3 lỗi S4 — chờ Claude duyệt)
 - **Đã làm:** tạo `assets/3d/style-vietnam.json` (đủ khóa đo được + 4 câu `feelChecklist`) và chuyển thông số đo ra khỏi `docs/ART_3D.md` mục S; gắn `window.__styleReport()` đúng hợp đồng vào `board-ink.html` và `stack-gallery-ink.html`; sửa 3 lỗi S4 (Thành Nhà Hồ giữ đá xám-vàng đất lệch sắc ≤ 17,7°; Cầu Hàm Rồng sáng hơn trong bảng màu với 2 nhịp vòm parabol mượt 900△; bỏ lát đế nước vuông dưới Hòn Trống Mái – Sầm Sơn).
 - **File:** `assets/3d/style-vietnam.json`, `assets/3d/palette-vietnam.json`, `docs/ART_3D.md`, `design/lab/ink/{stackMesh,stackScenery,boardInk,inkShader,dragonBridge,characters}.js`, `design/lab/{board-ink,stack-gallery-ink}.html`, `design/lab/check/{s5-compare,s5-1440-canh}.png`.

@@ -683,23 +683,35 @@ export function buildInkRiverAndRoadBridge() {
   rightSlope.receiveShadow = true;
   bridge.add(leftSlope, midDeck, rightSlope);
 
-  const railGeom = new THREE.BoxGeometry(span, 0.055, 0.055);
-  const postGeom = new THREE.CylinderGeometry(0.04, 0.045, 0.22, 6);
+  // Lan can cầu nhỏ: trụ đầu cầu đá to + cọc giữa gom lệch nhịp & cao thấp nhẹ (không lặp đều)
+  const railSegL = new THREE.BoxGeometry(span * 0.52, 0.052, 0.052);
+  const railSegR = new THREE.BoxGeometry(span * 0.50, 0.050, 0.052);
+  const endPostGeom = new THREE.CylinderGeometry(0.042, 0.048, 0.235, 6);
+  const midPostGeom = new THREE.CylinderGeometry(0.032, 0.036, 0.195, 6);
   const capGeom = new THREE.SphereGeometry(0.045, 6, 5);
+  const postLayouts = {
+    '-1': [[-0.47, true, 0.165], [-0.19, false, 0.172], [0.14, false, 0.162], [0.46, true, 0.168]],
+    '1': [[-0.46, true, 0.168], [-0.11, false, 0.164], [0.22, false, 0.174], [0.47, true, 0.165]],
+  };
   for (const side of [-1, 1]) {
     const rz = side * (depth * 0.5 - 0.03);
-    const rail = new THREE.Mesh(railGeom, woodMat);
-    rail.position.set(0, 0.22, rz);
-    rail.castShadow = true;
-    bridge.add(rail);
-    for (const bx of [-0.46, 0, 0.46]) {
-      const post = new THREE.Mesh(postGeom, stoneMat);
-      post.position.set(bx, 0.16 + (bx === 0 ? 0.025 : 0), rz);
+    const rL = new THREE.Mesh(railSegL, woodMat);
+    rL.position.set(-span * 0.24, 0.224, rz);
+    rL.rotation.z = 0.025;
+    rL.castShadow = true;
+    const rR = new THREE.Mesh(railSegR, woodMat);
+    rR.position.set(span * 0.25, 0.220, rz);
+    rR.rotation.z = -0.025;
+    rR.castShadow = true;
+    bridge.add(rL, rR);
+    for (const [bx, isEnd, py] of postLayouts[String(side)]) {
+      const post = new THREE.Mesh(isEnd ? endPostGeom : midPostGeom, isEnd ? stoneMat : woodMat);
+      post.position.set(bx, py, rz);
       post.castShadow = true;
       bridge.add(post);
-      if (bx !== 0) {
+      if (isEnd) {
         const cap = new THREE.Mesh(capGeom, lampMat);
-        cap.position.set(bx, 0.29, rz);
+        cap.position.set(bx, py + 0.128, rz);
         bridge.add(cap);
       }
     }

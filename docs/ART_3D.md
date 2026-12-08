@@ -30,7 +30,9 @@ Kỹ thuật cho Phố Giấy (mọi thông số đo được — màu nét, đ�
 5. **Bảng màu & ngôn ngữ thiết kế theo map:**
    - Dải đất: trời ngọc lam nhạt, ruộng xanh, ngói đỏ gạch, đất son; nhấn vàng.
    - Phố Giấy: giấy ngà, mực xanh đen, đỏ son; như một mô hình giấy.
-   - Mỗi map có một file ngôn ngữ thiết kế `assets/3d/style-<map>.json` tham chiếu bảng màu `assets/3d/palette-<map>.json`.
+   - Mỗi map có một file ngôn ngữ thiết kế `assets/3d/style-<map>.json` tham chiếu bảng màu cùng thư mục (`palette-<map>.json`).
+   - Ngưỡng đo OKLCH của Dải đất (`assets/3d/style-vietnam.json`): `maxChroma: 0.20` (nhỉnh hơn vật thể đậm nhất S5 `0.182` `#C93A2B`, vẫn chặn màu chói như `#FF0000` `0.258`); `maxLightness: 0.94` (nhỉnh hơn vật thể thường sáng nhất S5 `0.938` `#EFEAE0` / `0.930` `#EFE7D8`, chặn trắng gắt `#FFFFFF` `1.0`; Cầu Hàm Rồng S5 đo `0.813` nhưng nổi sáng trên nền sông `0.665` nên đã hạ riêng xuống `≤ 0.727`); `accentIds` chỉ miễn trần sáng cho 3 quân người chơi (`player-0-non-la`, `player-1-xich-lo`, `player-2-ao-dai`).
+   - Kiểm tra cảm giác (văn xuôi, không đo bằng số): cảnh đọc ra tranh màu nước vẽ nét mực tay; bóng lạnh rõ ranh giới; lan can không lặp đều như máy.
 6. **Giao diện cùng style:** bỏ khung pixel 9 ô và VT323 trong màn chơi.
    - Khung giấy trắng viền mực hơi méo (SVG hoặc `border-image`).
    - 1 font viết tay **có dấu tiếng Việt** cho chữ, 1 font khối cho tiêu đề và số.

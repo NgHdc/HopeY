@@ -38,12 +38,27 @@ export function buildInkDragonBridge() {
   centerLine.position.set(0, deckY + 0.062, 0);
   group.add(centerLine);
 
-  const railGeom = new THREE.BoxGeometry(totalLen, 0.06, 0.045);
+  // Lan can 2 bên: tay vịn + trụ gom cụm lệch nhịp nhẹ theo 3 trụ sông (không lặp đều như máy)
+  const railGeom = new THREE.BoxGeometry(totalLen, 0.055, 0.042);
+  const railPosts = [
+    [-1.26, 0.105, 0.068], [-1.04, 0.082, 0.046], [-0.72, 0.108, 0.072],
+    [-0.50, 0.080, 0.044], [-0.14, 0.084, 0.046], [0.06, 0.108, 0.072],
+    [0.44, 0.082, 0.046], [0.72, 0.106, 0.072], [1.02, 0.080, 0.044], [1.26, 0.105, 0.068],
+  ];
   for (const sz of [-1, 1]) {
+    const rz = sz * (deckW * 0.5 - 0.025);
     const rail = new THREE.Mesh(railGeom, stoneMat);
-    rail.position.set(0, deckY + 0.095, sz * (deckW * 0.5 - 0.025));
+    rail.position.set(0, deckY + 0.092, rz);
     rail.castShadow = true;
     group.add(rail);
+    const xShift = sz > 0 ? 0.035 : 0;
+    for (const [px, ph, pw] of railPosts) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, 0.056), stoneMat);
+      const isEnd = Math.abs(px) > 1.2;
+      post.position.set(px + (isEnd ? 0 : xShift), deckY + 0.055 + ph * 0.5, rz);
+      post.castShadow = true;
+      group.add(post);
+    }
   }
 
   // Hai mố bờ đông & tây + 3 trụ cầu cắm xuống lòng sông

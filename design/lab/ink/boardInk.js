@@ -477,7 +477,8 @@ export function createBoard3D(canvas, options = {}) {
       }
       if (!hasVertCol && !hasInstCol) {
         for (const m of mats) {
-          if (m && m.color) addHex(m.color);
+          // Bỏ qua màu nhân mặc định #FFFFFF trên vật liệu có texture map (màu thật nằm trên ảnh)
+          if (m && m.color && !(m.map && m.color.getHex() === 0xffffff)) addHex(m.color);
         }
       }
     });
