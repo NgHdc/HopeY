@@ -177,6 +177,7 @@
       <a class="back-link" href="./board-ink.html">← Sa bàn</a>
       <button id="btn-view-closeup" class="btn active" type="button">Cận cảnh</button>
       <button id="btn-view-board" class="btn" type="button">Cỡ bàn cờ</button>
+      <button id="btn-view-rings" class="btn" type="button">Vòng chân</button>
       <button id="btn-view-poses" class="btn" type="button">3 dáng (Poses)</button>
       <button data-anim="idle" class="btn active" type="button">Đứng (Idle)</button>
       <button data-anim="jump" class="btn" type="button">Nhảy (Jump)</button>
@@ -202,6 +203,7 @@
     const statsEl = document.getElementById('stats');
     const btnViewCloseup = document.getElementById('btn-view-closeup');
     const btnViewBoard = document.getElementById('btn-view-board');
+    const btnViewRings = document.getElementById('btn-view-rings');
     const btnViewPoses = document.getElementById('btn-view-poses');
     const animBtns = Array.from(document.querySelectorAll('button[data-anim]'));
     const btnRot = document.getElementById('btn-rot');
@@ -211,7 +213,7 @@
 
     const params = new URLSearchParams(location.search);
     const rawView = params.get('view');
-    let viewMode = rawView === 'board' ? 'board' : rawView === 'poses' ? 'poses' : 'closeup';
+    let viewMode = rawView === 'board' ? 'board' : rawView === 'poses' ? 'poses' : rawView === 'rings' ? 'rings' : 'closeup';
     let animMode = ['idle', 'jump', 'happy', 'sad'].includes(params.get('anim')) ? params.get('anim') : 'idle';
     const freezeTime = params.has('t') ? Number(params.get('t')) : null;
     chkSpin.checked = params.get('spin') === '1';
@@ -311,6 +313,17 @@
         camera.bottom = -frustumH / 2;
         camera.position.set(0, 12.2, 12.6);
         camera.lookAt(0, 0.20, -0.15);
+      } else if (viewMode === 'rings') {
+        // Cận cảnh 12 vòng chân từ góc cao ~68°, chừa khoảng trên cho thanh công cụ và dưới cho nhãn hàng 3
+        const gridW = COLS * CELL_X + 0.90;
+        const gridH = ROWS * CELL_Z + 1.40;
+        const frustumH = Math.max(gridH * 0.98, gridW / aspect);
+        camera.left = (-frustumH * aspect) / 2;
+        camera.right = (frustumH * aspect) / 2;
+        camera.top = frustumH / 2;
+        camera.bottom = -frustumH / 2;
+        camera.position.set(0, 13.0, 4.6);
+        camera.lookAt(0, 0.02, -0.35);
       } else if (viewMode === 'poses') {
         // 3 cột (Vui | Nhảy | Buồn) × 3 hàng nhân vật tiêu biểu, đủ thoáng khi nhảy cao
         const frustumH = Math.max(7.8, 9.4 / aspect);
@@ -483,7 +496,7 @@
         const root = new THREE.Group();
         root.name = `pose-${j.cfg.id}-${j.colCfg.mode}`;
         root.position.set(x, 0.0, z);
-        const ring = createThinPlayerRing(j.cfg.color);
+        const ring = createThinPlayerRing(j.cfg.color, j.cfg.ringPattern);
         root.add(ring.ringGroup);
 
         const pivot = new THREE.Group();
@@ -526,12 +539,20 @@
       viewMode = mode;
       btnViewCloseup.classList.toggle('active', mode === 'closeup');
       btnViewBoard.classList.toggle('active', mode === 'board');
+      btnViewRings.classList.toggle('active', mode === 'rings');
       btnViewPoses.classList.toggle('active', mode === 'poses');
       if (mode === 'poses') {
         await ensurePosesBuilt();
       }
       gridGroup.visible = mode !== 'poses';
       posesGroup.visible = mode === 'poses';
+      for (const s of slots) {
+        s.pivot.visible = mode !== 'rings';
+        if (s.triEl) {
+          s.triEl.style.display = mode === 'board' ? 'none' : 'inline';
+          s.triEl.textContent = mode === 'rings' ? s.cfg.ringPattern : `${s.cfg.ringPattern} · ${s.tris}△`;
+        }
+      }
       updateCamera();
       updateLabels();
     }
@@ -563,8 +584,8 @@
         root.name = `char-${cfg.id}`;
         root.position.set(x, 0.0, z);
 
-        // Vòng màu người chơi dưới chân (mỏng, viền mực, đồng bộ màu nhấn riêng)
-        const ring = createThinPlayerRing(cfg.color);
+        // Vòng màu người chơi dưới chân (mỏng, viền mực, đồng bộ màu nhấn + hoa văn K12)
+        const ring = createThinPlayerRing(cfg.color, cfg.ringPattern);
         root.add(ring.ringGroup);
 
         const pivot = new THREE.Group();
@@ -603,7 +624,8 @@
 
         const tagEl = document.createElement('div');
         tagEl.className = 'tag';
-        tagEl.innerHTML = `<span class="dot" style="background:${cfg.color}"></span>${cfg.name}<span class="tri">${rep.tris}△</span>`;
+        tagEl.innerHTML = `<span class="dot" style="background:${cfg.color}"></span>${cfg.name}<span class="tri">${cfg.ringPattern} · ${rep.tris}△</span>`;
+        const triEl = tagEl.querySelector('.tri');
         labelsEl.appendChild(tagEl);
 
         slots.push({
@@ -617,6 +639,8 @@
           x,
           z,
           tagEl,
+          triEl,
+          tris: rep.tris,
         });
       });
 
@@ -630,6 +654,7 @@
 
     btnViewCloseup.addEventListener('click', () => applyViewMode('closeup'));
     btnViewBoard.addEventListener('click', () => applyViewMode('board'));
+    btnViewRings.addEventListener('click', () => applyViewMode('rings'));
     btnViewPoses.addEventListener('click', () => applyViewMode('poses'));
     for (const b of animBtns) {
       b.addEventListener('click', () => applyAnimMode(b.dataset.anim));
