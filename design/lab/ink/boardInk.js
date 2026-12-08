@@ -128,13 +128,12 @@ export function createBoard3D(canvas, options = {}) {
   const propsLayer = buildInkStreetProps();
   scene.add(propsLayer.group);
 
-  // S3: cảnh vật từ sprite stack cũ (5 địa danh ô 1,3,6,8,9 + Cầu Rồng cắt lớp cạnh bản low-poly)
-  const stackScenery = buildInkStackScenery();
+  // S4: 5 địa danh cắt lớp đã gộp lát theo IoU (ô 1, 3, 6, 8, 9); nhà trên lô & Cầu Rồng chỉ dùng low-poly
+  const stackScenery = buildInkStackScenery({
+    legacyS3: Boolean(options.legacyS3),
+    iouThreshold: options.iouThreshold,
+  });
   scene.add(stackScenery.group);
-
-  let sceneryMode = options.scenery === 'lowpoly' || options.scenery === 'compare' ? options.scenery : 'stack';
-  stackScenery.setMode(sceneryMode);
-  housesLayer.setStyle(sceneryMode);
 
   // Hậu kỳ nét mực ở độ phân giải thật
   const inkPipeline = createInkPipeline(renderer);
@@ -388,11 +387,15 @@ export function createBoard3D(canvas, options = {}) {
     inkPipeline.setWobble(amount);
   }
 
-  function setSceneryMode(mode) {
-    sceneryMode = mode === 'lowpoly' || mode === 'compare' ? mode : 'stack';
-    stackScenery.setMode(sceneryMode);
-    housesLayer.setStyle(sceneryMode);
-    return sceneryMode;
+  function focusPoint(x, y, z, nextZoom = 2.0, instant = true) {
+    focusTile = null;
+    goalTarget.set(x, y, z);
+    targetZoom = Math.max(0.65, Math.min(3.2, nextZoom));
+    if (instant) {
+      curTarget.copy(goalTarget);
+      zoomLevel = targetZoom;
+      applyCameraTransform();
+    }
   }
 
   function setShadows(enabled) {
@@ -449,8 +452,7 @@ export function createBoard3D(canvas, options = {}) {
     setThickness,
     setWobble,
     setShadows,
-    setSceneryMode,
-    getSceneryMode: () => sceneryMode,
+    focusPoint,
     getSceneryStats: () => stackScenery.getStats(),
     ready: Promise.all([charsLayer.ready, stackScenery.ready, housesLayer.ready]),
     getStats: () => lastStats,

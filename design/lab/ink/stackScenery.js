@@ -1,8 +1,8 @@
-// Cảnh vật từ sprite stack cũ (giấy cắt lớp) đặt phía trong sa bàn S3:
+// Cảnh vật địa danh từ sprite stack đã gộp lát (S4 · không sọc ngang) đặt phía trong sa bàn:
 // - 5 địa danh của các ô tile 1, 3, 6, 8, 9 trên cạnh bàn (ô 0–10), đặt phía trong gần ô của nó,
 //   hợp địa hình (Sầm Sơn mép nước, Thành Nhà Hồ trên đồi, Cầu Hàm Rồng bắc sông, Làng Nôm & Phố Hiến trên đồng bằng),
-//   cao ≤ 2.5 ô, không đè đường (ROAD_Z = 3.15) hay lô đất (LOT_Z = 4.62).
-// - Cầu Rồng cắt lớp (dn-cau-rong-pixel) đặt cạnh bản low-poly S1 (DRAGON_Z = -0.65) để so sánh trực tiếp.
+//   cao ≤ 2.5 ô, mỗi địa danh ≤ 1 500 tam giác, không đè đường (ROAD_Z = 3.15) hay lô đất (LOT_Z = 4.62).
+// - Cầu Rồng và nhà trên lô chỉ dùng bản low-poly (dragonBridge.js, houses.js).
 import * as THREE from '../vendor/three/three.module.js';
 import { riverCenterX, riverHalfWidth, terrainHeight } from '../three/layout.js';
 import { WATER_Y } from '../three/river.js';
@@ -67,10 +67,10 @@ const LANDMARK_PLACES = [
   },
 ];
 
-// Cầu Rồng cắt lớp đặt bắc ngang sông ở z = -2.18 (ngay phía sau bản low-poly ở z = -0.65 để so sánh trực tiếp)
-const DRAGON_STACK_Z = -2.18;
+export function buildInkStackScenery(options = {}) {
+  const legacyS3 = Boolean(options.legacyS3);
+  const iouThreshold = options.iouThreshold != null ? options.iouThreshold : 0.85;
 
-export function buildInkStackScenery() {
   const group = new THREE.Group();
   group.name = 'ink-stack-scenery';
 
@@ -78,28 +78,18 @@ export function buildInkStackScenery() {
   landmarksGroup.name = 'ink-stack-landmarks';
   group.add(landmarksGroup);
 
-  const dragonStackGroup = new THREE.Group();
-  dragonStackGroup.name = 'ink-stack-dragon-bridge';
-  group.add(dragonStackGroup);
-
   const stats = {
     loaded: 0,
     maxTriangles: 0,
     items: [],
   };
 
-  let mode = 'stack'; // 'stack' | 'lowpoly' | 'compare'
-
-  function applyVisibility() {
-    const showStack = mode === 'stack' || mode === 'compare';
-    landmarksGroup.visible = showStack;
-    dragonStackGroup.visible = showStack;
-  }
-
   const ready = (async () => {
     const landmarkPromises = LANDMARK_PLACES.map(async place => {
       const asset = await loadStackPaperAsset(place.id, {
-        maxTriangles: 4000,
+        legacyS3,
+        iouThreshold,
+        maxTriangles: legacyS3 ? 4000 : 1500,
         targetWidth: place.targetWidth,
       });
 
@@ -132,50 +122,14 @@ export function buildInkStackScenery() {
         id: place.id,
         tile: place.tile,
         triangles: asset.triangles,
+        layerGroups: asset.layerGroups,
+        rawSlices: asset.rawSlices,
         heightTiles: Number((asset.size.y * mesh.scale.y).toFixed(2)),
       });
     });
 
-    // Cầu Rồng giấy cắt lớp (dn-cau-rong-pixel) bắc ngang khúc sông phía bắc Cầu Rồng low-poly
-    const dragonPromise = (async () => {
-      const cx = riverCenterX(DRAGON_STACK_Z);
-      const hw = riverHalfWidth(DRAGON_STACK_Z);
-      const spanLen = hw * 2 + 1.15;
-
-      const asset = await loadStackPaperAsset('dn-cau-rong-pixel', {
-        maxTriangles: 4000,
-        targetWidth: spanLen,
-      });
-      const mesh = asset.mesh;
-      const scaledH = asset.size.y * mesh.scale.y;
-      if (scaledH > MAX_HEIGHT_TILES) {
-        mesh.scale.multiplyScalar(MAX_HEIGHT_TILES / scaledH);
-      }
-
-      // Trong strip dn-cau-rong-pixel, w=18, h=58 (cầu dài theo Z), xoay 90° để bắc ngang sông theo trục X
-      const riverSlope = (riverCenterX(DRAGON_STACK_Z + 0.3) - riverCenterX(DRAGON_STACK_Z - 0.3)) / 0.6;
-      mesh.position.set(cx, WATER_Y + 0.14, DRAGON_STACK_Z);
-      mesh.rotation.y = Math.PI * 0.5 - Math.atan(riverSlope) * 0.55;
-      dragonStackGroup.add(mesh);
-
-      stats.loaded++;
-      stats.maxTriangles = Math.max(stats.maxTriangles, asset.triangles);
-      stats.items.push({
-        id: 'dn-cau-rong-pixel',
-        tile: 27,
-        triangles: asset.triangles,
-        heightTiles: Number((asset.size.y * mesh.scale.y).toFixed(2)),
-      });
-    })();
-
-    await Promise.all([...landmarkPromises, dragonPromise]);
-    applyVisibility();
+    await Promise.all(landmarkPromises);
   })();
-
-  function setMode(nextMode) {
-    mode = nextMode === 'lowpoly' || nextMode === 'compare' ? nextMode : 'stack';
-    applyVisibility();
-  }
 
   function dispose() {
     // Geometry & material được quản lý trong cache của stackMesh.js
@@ -184,8 +138,6 @@ export function buildInkStackScenery() {
   return {
     group,
     ready,
-    setMode,
-    getMode: () => mode,
     getStats: () => stats,
     dispose,
   };

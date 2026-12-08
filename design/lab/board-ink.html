@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>S3 · Sa bàn 3D nét mực + giấy cắt lớp</title>
+  <title>S4 · Sa bàn 3D nét mực</title>
   <link rel="icon" href="../../assets/ui/favicon-32.png">
   <style>
     :root {
@@ -212,8 +212,7 @@
 
   <header class="hud-top">
     <div class="panel">
-      <span class="title-badge">S3 · Sa bàn nét mực</span>
-      <button id="btn-scenery" class="btn active" type="button" title="Chuyển giữa cảnh vật từ sprite stack cũ và low-poly">Cảnh: Sprite cũ</button>
+      <span class="title-badge">S4 · Sa bàn nét mực</span>
       <a class="btn" href="./stack-gallery-ink.html" style="text-decoration:none;display:inline-block;">38 mẫu ↗</a>
       <button id="btn-build" class="btn primary" type="button">Xây nhà (5 lô): Cấp 0</button>
       <button id="btn-hop" class="btn" type="button">Quân nhảy 0 → 7</button>
@@ -250,7 +249,6 @@
     const ttSwatch = document.getElementById('tt-swatch');
     const ttName = document.getElementById('tt-name');
     const ttSub = document.getElementById('tt-sub');
-    const btnScenery = document.getElementById('btn-scenery');
     const btnBuild = document.getElementById('btn-build');
     const btnHop = document.getElementById('btn-hop');
     const btnFocus = document.getElementById('btn-focus');
@@ -278,8 +276,9 @@
     const params = new URLSearchParams(location.search);
     const initInk = params.get('ink') !== '0';
     const initShadow = params.get('shadow') !== '0';
-    const sceneryParam = params.get('scenery');
-    const initScenery = sceneryParam === 'lowpoly' || sceneryParam === 'compare' ? sceneryParam : 'stack';
+    const initLegacyS3 = params.get('legacy') === '1';
+    const iouParam = Number(params.get('iou'));
+    const initIou = Number.isFinite(iouParam) && iouParam > 0 && iouParam <= 1 ? iouParam : 0.85;
     chkInk.checked = initInk;
     chkShadow.checked = initShadow;
 
@@ -287,32 +286,13 @@
       map: 'vietnam',
       ink: initInk,
       shadows: initShadow,
-      scenery: initScenery,
+      legacyS3: initLegacyS3,
+      iouThreshold: initIou,
       onStats(s) {
         statsEl.textContent = `FPS ${s.fps} · ${s.calls} lần vẽ · ${s.rtW}×${s.rtH}`;
       },
     });
     board.update(viewState);
-
-    function applySceneryButton(mode) {
-      if (mode === 'lowpoly') {
-        btnScenery.textContent = 'Cảnh: Low-poly';
-        btnScenery.classList.remove('active');
-      } else if (mode === 'compare') {
-        btnScenery.textContent = 'Cảnh: So sánh';
-        btnScenery.classList.add('active');
-      } else {
-        btnScenery.textContent = 'Cảnh: Sprite cũ';
-        btnScenery.classList.add('active');
-      }
-    }
-    applySceneryButton(initScenery);
-    btnScenery.addEventListener('click', () => {
-      const cur = board.getSceneryMode();
-      const next = cur === 'stack' ? 'lowpoly' : 'stack';
-      board.setSceneryMode(next);
-      applySceneryButton(next);
-    });
 
     let hoverTile = -1;
     function showTooltipFor(idx) {
@@ -475,6 +455,7 @@
     window.__s1 = { board, viewState, showTooltipFor, isReady: () => readyDone };
     window.__s2 = window.__s1;
     window.__s3 = window.__s1;
+    window.__s4 = window.__s1;
   </script>
 </body>
 </html>
