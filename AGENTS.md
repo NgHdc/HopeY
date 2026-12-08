@@ -4,7 +4,7 @@ Read this file, then `KAIZEN.md`, then ONLY what your task needs.
 Goal: static web board game (Phố Giấy / HopeY), pure ES modules, no build, no npm deps. Local play + PeerJS online. Live: https://nghdc.github.io/HopeY/
 
 ## Start of every session
-1. `git fetch && git rebase origin/dev` (workers) so you have the latest engine.
+1. Workers: `git rebase dev` (the LOCAL `dev` branch: worktrees share one repo and the lead may not have pushed yet).
 2. Read your inbox `../agents-hub/inbox/<you>.md` (unread only) and your row in `../agents-hub/BOARD.md`.
 3. Read `docs/NEXT_RELEASE.md` (current plan). Before opening `src/` or `tools/`, check `docs/agents/REPOMAP.md`.
 4. Design/art work: follow `docs/DESIGN_FORMULA.md`.

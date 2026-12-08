@@ -11,7 +11,7 @@ const read = (p) => readFileSync(resolve(root, p), 'utf8');
 const REQUIRED = {
   'AGENTS.md': [
     'git add -A', 'Finished = committed', 'force-push', 'python -I', 'SOURCES.md',
-    'personal info', '.drawing-skill/', 'Vietnamese', 'git rebase origin/dev',
+    'personal info', '.drawing-skill/', 'Vietnamese', 'git rebase dev',
     'agents-hub/inbox', 'KAIZEN.md', 'docs/NEXT_RELEASE.md', 'docs/DESIGN_FORMULA.md',
     'docs/agents/<you>.md', 'Never restart the dev server',
   ],
