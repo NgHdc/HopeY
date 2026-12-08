@@ -3,11 +3,11 @@ import { loadStackPaperAsset } from './stackMesh.js';
 
 // S5 models, placed within the road ring. Keep the original source assets and palette mapping.
 const PLACES = [
-  ['hy-lang-nom', 3.5, -1.5, 1.35, 0],
-  ['hy-pho-hien-chua-chuong', 2.6, 1.3, 1.4, 0.3],
-  ['th-cau-ham-rong', -0.5, 1.2, 2.0, Math.PI / 2],
-  ['th-sam-son-hon-trong-mai', -3.3, 1.2, 1.4, 0.3],
-  ['th-thanh-nha-ho', -3.3, -2.4, 1.6, 0.2],
+  ['hy-lang-nom', 4.18, 0.52, 1.52, -0.25],
+  ['hy-pho-hien-chua-chuong', 2.38, 0.42, 1.48, 0.18],
+  ['th-cau-ham-rong', -0.3, 1.18, 2.18, Math.PI / 2 - 0.14],
+  ['th-sam-son-hon-trong-mai', -1.4, 0.36, 1.36, 0.35],
+  ['th-thanh-nha-ho', -3.95, -1.45, 1.62, 0.25],
 ];
 
 export function buildLandmarks() {
