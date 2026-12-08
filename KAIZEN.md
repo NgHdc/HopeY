@@ -14,3 +14,4 @@ Rule: seen once → add a line here (root cause, countermeasure). Seen twice →
 | K8 | e2e ran against another agent's worktree on port 5173 | Shared port | `curl /src/core/version.js` before e2e; `BASE_URL` | 1 | note |
 | K9 | Long bash heredocs break | Shell quoting on Windows | Write the script to scratchpad, then run | 2 | rule |
 | K10 | Worker rebased on `origin/dev` and missed the lead's unpushed commits (Codex U21 had no `KAIZEN.md`) | Worktrees share one repo, but the prompt said `origin/dev` | Workers rebase on local `dev`; lead checks `merge-base --is-ancestor` after each call | 1 | note |
+| K11 | `scripts/check.sh` timed out (150 s) while a worker agent ran in parallel; same suite takes 33 s alone | Balance simulation in `npm test` is CPU-heavy; check.sh timeout fixed | If it times out while an agent runs, rerun `npm test` directly before calling it a failure | 1 | note |
