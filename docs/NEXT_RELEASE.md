@@ -13,6 +13,7 @@
   - Nhận xét của Claude: bản cắt lớp bị sọc như bánh nhiều tầng, nhà trên lô và Cầu Rồng xấu hơn bản low-poly.
   - **Đang chờ người dùng chọn.** Claude đề xuất: nhà trên lô và Cầu Rồng dùng low-poly; địa danh trong bàn dùng sprite cũ, nhưng giao **S4** để gộp các lát cùng hình thành tường liền, mỗi mặt một màu, bỏ sọc.
   - Người dùng đồng ý thì giao S4 cho Agy, xong mới sang Đợt 1 (A21/A22/A26, U17/U18, K9/K7).
+- 2026-12-08: **người dùng đồng ý đề xuất trên, giao S4 cho Agy.** S4: (1) nhà trên lô và Cầu Rồng chỉ dùng low-poly, bỏ bản cắt lớp của chúng; (2) `stackMesh.js` gộp các lát liền nhau cùng đường viền thành một khối tường liền (mặt bên một màu, nắp trên một màu), hết sọc; (3) giữ ≤ 300 lần vẽ, ≤ 1 500 tam giác mỗi địa danh; (4) bỏ công tắc "Cảnh"; (5) ảnh kiểm `s4-*` so S3 với S4.
 - File lab của agy/assets (board-ink, stack-gallery-ink, ink/, three/, vendor/, assets/3d/) đang được chép tạm, **chưa commit**, vào thư mục làm việc của Claude để xem qua server dev 5173. Không commit các file này. Chép lại bằng `git restore --source=agy/assets --worktree -- <đường dẫn>`. Merge agy/assets vào dev phải được người dùng đồng ý.
 - Câu hỏi còn treo: người dùng từng chạy `colab new` trong Monopoly-codex (lệnh không có), chưa rõ họ định làm gì.
 
