@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U17 · Sa bàn 3D</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font: 14px system-ui; background: #B3DADC; }
+    canvas { width: 100vw; height: 100vh; display: block; }
+    aside { position: fixed; top: 12px; left: 12px; padding: 10px; border: 2px solid #1B263B; border-radius: 9px; background: #FFFDF7; color: #1B263B; }
+    button { border: 1px solid #1B263B; border-radius: 5px; background: #EFEAE0; padding: 7px 10px; margin: 2px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="board"></canvas>
+  <aside><b>U17 · Sa bàn 40 ô</b> <span id="stats"></span><br>
+    <button id="rotate">Xoay bàn</button><button id="quality">Chất lượng thấp</button><button id="walk">Quân đi</button>
+  </aside>
+  <script type="module">
+    import { createBoard3D, detectWebGL } from '../../src/render/board3d.js';
+    const label = document.querySelector('#stats');
+    if (!detectWebGL()) label.textContent = 'Máy không có WebGL';
+    else {
+      const board = createBoard3D(document.querySelector('#board'), {
+        map: new URLSearchParams(location.search).get('map') || 'vietnam',
+        onStats: s => { label.textContent = `${s.fps} FPS · ${s.calls} lần vẽ`; },
+      });
+      const view = { owner: Array(40).fill(null), houses: Array(40).fill(0), players: [{ pos: 0, color: '#C93A2B' }] };
+      for (const [i, level] of [[1, 1], [3, 3], [6, 4]]) { view.owner[i] = 0; view.houses[i] = level; }
+      board.update(view);
+      board.ready.catch(error => { label.textContent = `Không tải được địa danh: ${error.message}`; });
+      document.querySelector('#rotate').onclick = () => board.rotateCamera();
+      let low = false;
+      document.querySelector('#quality').onclick = () => { low = !low; board.setQuality(low ? 'low' : 'high'); };
+      document.querySelector('#walk').onclick = () => board.moveToken(0, [1, 2, 3, 4, 5, 6, 7]);
+      window.__styleReport = () => board.getStyleReport();
+      window.__board3D = board;
+    }
+  </script>
+</body>
+</html>
