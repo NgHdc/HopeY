@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>S3 · Thư viện 38 mẫu giấy cắt lớp nét mực</title>
+  <title>S4 · Thư viện 38 mẫu giấy cắt lớp đã gộp lát</title>
   <link rel="icon" href="../../assets/ui/favicon-32.png">
   <style>
     :root {
@@ -156,8 +156,8 @@
 
   <header class="hud-top">
     <div class="panel">
-      <span class="title-badge">S3 · 38 mẫu giấy cắt lớp</span>
-      <a class="back-link" href="./board-ink.html">← Sa bàn S3</a>
+      <span class="title-badge">S4 · 38 mẫu giấy cắt lớp</span>
+      <a class="back-link" href="./board-ink.html">← Sa bàn S4</a>
       <button id="btn-rot" class="btn" type="button">Xoay +45°</button>
       <label class="toggle"><input id="chk-spin" type="checkbox"> Tự xoay</label>
       <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
@@ -183,6 +183,9 @@
     const params = new URLSearchParams(location.search);
     const initSpin = params.get('spin') === '1';
     const initInk = params.get('ink') !== '0';
+    const initLegacyS3 = params.get('legacy') === '1';
+    const iouParam = Number(params.get('iou'));
+    const initIou = Number.isFinite(iouParam) && iouParam > 0 && iouParam <= 1 ? iouParam : 0.85;
     chkSpin.checked = initSpin;
     chkInk.checked = initInk;
 
@@ -282,7 +285,15 @@
       }
     }
 
-    let summary = { count: 0, maxTriangles: 0, totalTriangles: 0, calls: 0 };
+    let summary = {
+      count: 0,
+      maxTriangles: 0,
+      maxTrianglesBefore: 0,
+      totalTriangles: 0,
+      totalTrianglesBefore: 0,
+      iouThreshold: initIou,
+      calls: 0,
+    };
 
     const readyPromise = (async () => {
       const manifest = await loadStackManifest();
@@ -298,12 +309,17 @@
       const dummy = new THREE.Object3D();
 
       const loaded = await Promise.all(assets.map(entry => loadStackPaperAsset(entry, {
-        maxTriangles: 4000,
+        legacyS3: initLegacyS3,
+        iouThreshold: initIou,
+        maxTriangles: initLegacyS3 ? 4000 : 1500,
         targetWidth: 1.15,
+        computeBefore: !initLegacyS3,
       })));
 
       let maxTri = 0;
+      let maxTriBefore = 0;
       let totalTri = 0;
+      let totalTriBefore = 0;
 
       loaded.forEach((res, idx) => {
         const col = idx % COLS;
@@ -321,7 +337,7 @@
         pivot.position.set(x, 0.08, z);
         pivot.rotation.y = modelAngle;
 
-        // Giữ chiều cao không vượt 1.25 đơn vị trong ô lưới để không che hàng trên
+        // Giữ chiều cao không vượt 1.22 đơn vị trong ô lưới để không che hàng trên
         const mesh = res.mesh;
         const scaledH = res.size.y * mesh.scale.y;
         if (scaledH > 1.22) {
@@ -330,13 +346,18 @@
         pivot.add(mesh);
         scene.add(pivot);
 
+        const triBefore = res.trianglesBefore != null ? res.trianglesBefore : res.triangles;
         maxTri = Math.max(maxTri, res.triangles);
+        maxTriBefore = Math.max(maxTriBefore, triBefore);
         totalTri += res.triangles;
+        totalTriBefore += triBefore;
 
         const tagEl = document.createElement('div');
-        tagEl.className = 'tag' + (res.triangles > 4000 ? ' over' : '');
+        tagEl.className = 'tag' + (res.triangles > 1500 ? ' over' : '');
         const shortId = res.meta.id.replace(/^(ct|dn|hcm|hn|hp|hue|hy|th)-/, '');
-        tagEl.innerHTML = `${shortId}<span class="tri">${res.triangles}△</span>`;
+        tagEl.innerHTML = res.trianglesBefore != null
+          ? `${shortId}<span class="tri">${triBefore}→${res.triangles}△</span>`
+          : `${shortId}<span class="tri">${res.triangles}△</span>`;
         labelsEl.appendChild(tagEl);
 
         items.push({
@@ -344,7 +365,9 @@
           tile: res.meta.tile ?? null,
           kind: res.meta.kind ?? 'landmark',
           triangles: res.triangles,
+          trianglesBefore: triBefore,
           layerGroups: res.layerGroups,
+          layerGroupsBefore: res.layerGroupsBefore ?? res.layerGroups,
           rawSlices: res.rawSlices,
           x,
           z,
@@ -359,7 +382,10 @@
       summary = {
         count: items.length,
         maxTriangles: maxTri,
+        maxTrianglesBefore: maxTriBefore,
         totalTriangles: totalTri,
+        totalTrianglesBefore: totalTriBefore,
+        iouThreshold: initIou,
         calls: 0,
       };
       updateCamera();
@@ -397,7 +423,7 @@
         fpsCount = 0;
         statTimer = now;
         summary.calls = renderer.info.render.calls;
-        statsEl.textContent = `${summary.count}/38 mẫu · max ${summary.maxTriangles}△ (≤4000) · ${summary.calls} lần vẽ · ${fps} FPS`;
+        statsEl.textContent = `${summary.count}/38 mẫu · max ${summary.maxTriangles}△ (≤1500) · ${summary.totalTrianglesBefore}→${summary.totalTriangles}△ · ${summary.calls} lần vẽ · ${fps} FPS`;
       }
     }
     requestAnimationFrame(animate);
@@ -406,9 +432,15 @@
     readyPromise.then(() => { isReady = true; });
     window.__s3Gallery = {
       isReady: () => isReady,
-      getSummary: () => ({ ...summary, items: items.map(({ id, triangles, layerGroups, rawSlices }) => ({ id, triangles, layerGroups, rawSlices })) }),
+      getSummary: () => ({
+        ...summary,
+        items: items.map(({ id, triangles, trianglesBefore, layerGroups, layerGroupsBefore, rawSlices }) => ({
+          id, triangles, trianglesBefore, layerGroups, layerGroupsBefore, rawSlices,
+        })),
+      }),
       setAngle: a => { modelAngle = a; },
     };
+    window.__s4Gallery = window.__s3Gallery;
   </script>
 </body>
 </html>
