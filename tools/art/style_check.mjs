@@ -43,7 +43,8 @@ async function browserReports(urls) {
   const profile = mkdtempSync(join(tmpdir(), 'style-check-'));
   const port = 9300 + Math.floor(Math.random() * 500);
   const child = spawn(browser, [
-    '--headless=new', '--disable-gpu', '--enable-unsafe-swiftshader',
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--enable-unsafe-swiftshader',
+    '--allow-file-access-from-files',
     `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank',
   ], { stdio: 'ignore' });
   let ws;

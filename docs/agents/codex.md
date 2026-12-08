@@ -154,3 +154,9 @@
 - Files: `src/render/board3d.js`, `src/render/three/*`, `vendor/three/*`, `tests/render/board3d.test.mjs`, `tools/art/board3d-demo.html`.
 - Checks: 136 project tests and 29 render tests pass; source modules/vendor/manifest/palette total 928,456 bytes plus 14,147 bytes of landmark strips. `bash scripts/check.sh` is blocked by WSL access denial.
 - Next: Claude opens demo on the correct worktree and measures WebGL draw calls/style at 1440/390 before K7 wiring. No contract change proposed; U18 replaces placeholder token meshes with rigged characters.
+
+## 2026-12-08 · U17b
+- Done: ported ink sky, instanced trees, roadside props, detailed river, low-poly bridges and houses, Dragon Bridge, and twelve rigged GLBs into the official 40-tile renderer with one shared ink module.
+- Files: `src/render/board3d.js`, `src/render/three/*`, `tools/art/board3d-{demo,compare}.html`, `tools/art/capture_u17b.mjs`, `tools/art/fixtures/u17b-compare.png`.
+- Checks: style checker on local files passes at 284–286 draw calls, 1,286 landmark triangles, 1,696 character triangles, 0 console errors; 29 render and 136 project tests pass. Fixture is 181 KB.
+- Next: Claude reviews the fixed-camera two-column image; the 40-tile ring occupies more foreground than the eleven-tile lab. `bash scripts/check.sh` remains blocked by WSL access denial; `npm.cmd test` passed.
