@@ -8,23 +8,23 @@ import { loadCelGLB } from './glbLoader.js';
 
 export const CHARACTER_ROSTER = [
   { id: 'non-la',      name: 'Cô Hai',       group: 'Dải đất',  color: '#C93A2B', glb: '../../assets/avatars/lab/non-la-rigged.glb' },
-  { id: 'xich-lo',     name: 'Bác Ba',       group: 'Dải đất',  color: '#D49524', glb: '../../assets/avatars/lab/xich-lo-rigged.glb' },
-  { id: 'ao-dai',      name: 'Minh Thư',     group: 'Dải đất',  color: '#B84274', glb: '../../assets/avatars/lab/ao-dai-rigged.glb' },
-  { id: 'ong-do',      name: 'Ông Đồ',       group: 'Dải đất',  color: '#2F7D87', glb: '../../assets/avatars/lab/ong-do-rigged.glb' },
-  { id: 'ngu-dan',     name: 'Anh Năm',      group: 'Dải đất',  color: '#3B75A8', glb: '../../assets/avatars/lab/ngu-dan-rigged.glb' },
-  { id: 'tha-dieu',    name: 'Bé Tí',        group: 'Dải đất',  color: '#5D9648', glb: '../../assets/avatars/lab/tha-dieu-rigged.glb' },
-  { id: 'chu-do',      name: 'Ông Lái Đò',   group: 'Phố Giấy', color: '#485E96', glb: '../../assets/avatars/lab/chu-do-rigged.glb' },
-  { id: 'co-hoa',      name: 'Chị Hoa',      group: 'Phố Giấy', color: '#85589E', glb: '../../assets/avatars/lab/co-hoa-rigged.glb' },
-  { id: 'tho-gom',     name: 'Bác Thợ Gốm',  group: 'Phố Giấy', color: '#B86432', glb: '../../assets/avatars/lab/tho-gom-rigged.glb' },
-  { id: 'be-den-long', name: 'Bé Lồng Đèn',  group: 'Phố Giấy', color: '#D6B438', glb: '../../assets/avatars/lab/be-den-long-rigged.glb' },
-  { id: 'co-vuon',     name: 'Chị Vườn Sen', group: 'Phố Giấy', color: '#2E7A5C', glb: '../../assets/avatars/lab/co-vuon-rigged.glb' },
-  { id: 'hai-dang',    name: 'Bác Hải Đăng', group: 'Phố Giấy', color: '#A6384C', glb: '../../assets/avatars/lab/hai-dang-rigged.glb' },
+  { id: 'xich-lo',     name: 'Bác Ba',       group: 'Dải đất',  color: '#CFA026', glb: '../../assets/avatars/lab/xich-lo-rigged.glb' },
+  { id: 'ao-dai',      name: 'Minh Thư',     group: 'Dải đất',  color: '#AD479B', glb: '../../assets/avatars/lab/ao-dai-rigged.glb' },
+  { id: 'ong-do',      name: 'Ông Đồ',       group: 'Dải đất',  color: '#257F91', glb: '../../assets/avatars/lab/ong-do-rigged.glb' },
+  { id: 'ngu-dan',     name: 'Anh Năm',      group: 'Dải đất',  color: '#3885C4', glb: '../../assets/avatars/lab/ngu-dan-rigged.glb' },
+  { id: 'tha-dieu',    name: 'Bé Tí',        group: 'Dải đất',  color: '#4E9C4A', glb: '../../assets/avatars/lab/tha-dieu-rigged.glb' },
+  { id: 'chu-do',      name: 'Ông Lái Đò',   group: 'Phố Giấy', color: '#4B549C', glb: '../../assets/avatars/lab/chu-do-rigged.glb' },
+  { id: 'co-hoa',      name: 'Chị Hoa',      group: 'Phố Giấy', color: '#7F52A8', glb: '../../assets/avatars/lab/co-hoa-rigged.glb' },
+  { id: 'tho-gom',     name: 'Bác Thợ Gốm',  group: 'Phố Giấy', color: '#C87228', glb: '../../assets/avatars/lab/tho-gom-rigged.glb' },
+  { id: 'be-den-long', name: 'Bé Lồng Đèn',  group: 'Phố Giấy', color: '#AAB836', glb: '../../assets/avatars/lab/be-den-long-rigged.glb' },
+  { id: 'co-vuon',     name: 'Chị Vườn Sen', group: 'Phố Giấy', color: '#1F7A66', glb: '../../assets/avatars/lab/co-vuon-rigged.glb' },
+  { id: 'hai-dang',    name: 'Bác Hải Đăng', group: 'Phố Giấy', color: '#8C284B', glb: '../../assets/avatars/lab/hai-dang-rigged.glb' },
 ];
 
 const DEFAULT_ROSTER = [
   { id: 'non-la', name: 'Cô Hai', color: '#C93A2B', glb: '../../assets/avatars/lab/non-la-rigged.glb', pos: 0 },
-  { id: 'xich-lo', name: 'Bác Ba', color: '#D49524', glb: '../../assets/avatars/lab/xich-lo-rigged.glb', pos: 3 },
-  { id: 'ao-dai', name: 'Minh Thư', color: '#B84274', glb: '../../assets/avatars/lab/ao-dai-rigged.glb', pos: 6 },
+  { id: 'xich-lo', name: 'Bác Ba', color: '#CFA026', glb: '../../assets/avatars/lab/xich-lo-rigged.glb', pos: 3 },
+  { id: 'ao-dai', name: 'Minh Thư', color: '#AD479B', glb: '../../assets/avatars/lab/ao-dai-rigged.glb', pos: 6 },
 ];
 
 const TARGET_HEIGHT = 0.60;
