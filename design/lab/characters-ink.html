@@ -69,6 +69,18 @@
       color: var(--ink-2);
       font: 600 10px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
     }
+    .col-header {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font: 800 13px/1.2 "Segoe UI", system-ui, sans-serif;
+      white-space: nowrap;
+      box-shadow: 2px 3px 0 rgba(27, 38, 59, 0.35);
+    }
     .hud-top {
       position: fixed;
       top: 10px;
@@ -165,6 +177,7 @@
       <a class="back-link" href="./board-ink.html">← Sa bàn</a>
       <button id="btn-view-closeup" class="btn active" type="button">Cận cảnh</button>
       <button id="btn-view-board" class="btn" type="button">Cỡ bàn cờ</button>
+      <button id="btn-view-poses" class="btn" type="button">3 dáng (Poses)</button>
       <button data-anim="idle" class="btn active" type="button">Đứng (Idle)</button>
       <button data-anim="jump" class="btn" type="button">Nhảy (Jump)</button>
       <button data-anim="happy" class="btn" type="button">Vui (Happy)</button>
@@ -189,6 +202,7 @@
     const statsEl = document.getElementById('stats');
     const btnViewCloseup = document.getElementById('btn-view-closeup');
     const btnViewBoard = document.getElementById('btn-view-board');
+    const btnViewPoses = document.getElementById('btn-view-poses');
     const animBtns = Array.from(document.querySelectorAll('button[data-anim]'));
     const btnRot = document.getElementById('btn-rot');
     const chkSpin = document.getElementById('chk-spin');
@@ -196,7 +210,8 @@
     const chkLabels = document.getElementById('chk-labels');
 
     const params = new URLSearchParams(location.search);
-    let viewMode = params.get('view') === 'board' ? 'board' : 'closeup';
+    const rawView = params.get('view');
+    let viewMode = rawView === 'board' ? 'board' : rawView === 'poses' ? 'poses' : 'closeup';
     let animMode = ['idle', 'jump', 'happy', 'sad'].includes(params.get('anim')) ? params.get('anim') : 'idle';
     const freezeTime = params.has('t') ? Number(params.get('t')) : null;
     chkSpin.checked = params.get('spin') === '1';
@@ -249,11 +264,16 @@
 
     const COLS = 4;
     const ROWS = 3;
-    const CELL_X = 1.50;
-    const CELL_Z = 2.15;
+    const CELL_X = 1.75;
+    const CELL_Z = 3.05;
     const TARGET_HEIGHT = 0.60;
 
-    // 1 InstancedMesh cho 12 phiến ô đá 1.0×1.0
+    // 1 InstancedMesh cho 12 phiến ô đá 1.0×1.0 (lưới 12 nhân vật)
+    const gridGroup = new THREE.Group();
+    const posesGroup = new THREE.Group();
+    posesGroup.visible = false;
+    scene.add(gridGroup, posesGroup);
+
     const tileGeom = new THREE.BoxGeometry(0.94, 0.04, 0.94);
     const tileMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.12, shadowStrength: 0.38 });
     const tiles = new THREE.InstancedMesh(tileGeom, tileMat, CHARACTER_ROSTER.length);
@@ -261,6 +281,9 @@
     tiles.castShadow = true;
 
     const slots = [];
+    const poseSlots = [];
+    const poseHeaders = [];
+    let posesBuilt = false;
     let modelAngle = 0.22;
     let width = 1;
     let height = 1;
@@ -280,25 +303,34 @@
       const aspect = width / height;
 
       if (viewMode === 'board') {
-        // Góc camera 44° đúng cỡ sa bàn thật (mỗi nhân vật ~55–68px cao trên 1280×800)
-        const frustumH = Math.max(7.6, 11.0 / aspect);
+        // Góc camera 44° đúng cỡ sa bàn thật, đủ khe giữa các hàng để nhãn không đè đầu hàng dưới
+        const frustumH = Math.max(9.6, 12.6 / aspect);
         camera.left = (-frustumH * aspect) / 2;
         camera.right = (frustumH * aspect) / 2;
         camera.top = frustumH / 2;
         camera.bottom = -frustumH / 2;
         camera.position.set(0, 12.2, 12.6);
-        camera.lookAt(0, 0.22, 0.12);
-      } else {
-        // Cận cảnh gọn 4×3 có khoảng trống đủ cho nhãn và nhảy (Jump) không chạm hàng trên
-        const gridW = COLS * CELL_X + 0.65;
-        const gridH = ROWS * CELL_Z + 0.85;
-        const frustumH = Math.max(gridH * 0.72, gridW / aspect);
+        camera.lookAt(0, 0.20, -0.15);
+      } else if (viewMode === 'poses') {
+        // 3 cột (Vui | Nhảy | Buồn) × 3 hàng nhân vật tiêu biểu
+        const frustumH = Math.max(6.4, 8.2 / aspect);
         camera.left = (-frustumH * aspect) / 2;
         camera.right = (frustumH * aspect) / 2;
         camera.top = frustumH / 2;
         camera.bottom = -frustumH / 2;
-        camera.position.set(0, 5.8, 12.2);
-        camera.lookAt(0, 0.30, 0.12);
+        camera.position.set(0, 6.4, 12.4);
+        camera.lookAt(0, 0.45, -0.35);
+      } else {
+        // Cận cảnh gọn 4×3, tăng CELL_Z và nâng nhẹ góc nhìn để nhãn hàng trên không bao giờ đè đầu hàng dưới
+        const gridW = COLS * CELL_X + 0.80;
+        const gridH = ROWS * CELL_Z + 0.60;
+        const frustumH = Math.max(gridH * 0.66, gridW / aspect);
+        camera.left = (-frustumH * aspect) / 2;
+        camera.right = (frustumH * aspect) / 2;
+        camera.top = frustumH / 2;
+        camera.bottom = -frustumH / 2;
+        camera.position.set(0, 7.4, 12.0);
+        camera.lookAt(0, 0.28, -0.18);
       }
       camera.updateProjectionMatrix();
     }
@@ -308,14 +340,37 @@
       const show = chkLabels.checked;
       labelsEl.style.display = show ? 'block' : 'none';
       if (!show) return;
-      const zOff = viewMode === 'board' ? 0.56 : 0.56;
+      const inPoses = viewMode === 'poses';
       for (const s of slots) {
-        projVec.set(s.x, 0.01, s.z + zOff);
+        s.tagEl.style.display = inPoses ? 'none' : 'inline-flex';
+        if (inPoses) continue;
+        projVec.set(s.x, 0.0, s.z + 0.50);
         projVec.project(camera);
         const sx = (projVec.x * 0.5 + 0.5) * width;
         const sy = (-projVec.y * 0.5 + 0.5) * height;
         s.tagEl.style.left = `${sx}px`;
         s.tagEl.style.top = `${sy}px`;
+      }
+      for (const s of poseSlots) {
+        s.tagEl.style.display = inPoses ? 'inline-flex' : 'none';
+        if (!inPoses) continue;
+        projVec.set(s.x, 0.0, s.z + 0.50);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        const sy = (-projVec.y * 0.5 + 0.5) * height;
+        s.tagEl.style.left = `${sx}px`;
+        s.tagEl.style.top = `${sy}px`;
+      }
+      const hudEl = document.querySelector('.hud-top');
+      const headerTop = hudEl ? Math.ceil(hudEl.getBoundingClientRect().bottom) + 10 : 140;
+      for (const h of poseHeaders) {
+        h.el.style.display = inPoses ? 'block' : 'none';
+        if (!inPoses) continue;
+        projVec.set(h.x, 1.05, h.z);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        h.el.style.left = `${sx}px`;
+        h.el.style.top = `${headerTop}px`;
       }
     }
 
@@ -375,10 +430,108 @@
       }
     }
 
-    function applyViewMode(mode) {
+    const POSE_CHARS = ['non-la', 'chu-do', 'hai-dang'];
+    const POSE_COLS = [
+      { mode: 'happy', label: 'VUI (Happy)', t: 0.33 },
+      { mode: 'jump',  label: 'NHẢY (Jump)', t: 0.33 },
+      { mode: 'sad',   label: 'BUỒN (Sad)',  t: 0.50 },
+    ];
+
+    async function ensurePosesBuilt() {
+      if (posesBuilt) return;
+      posesBuilt = true;
+      const pCols = POSE_COLS.length;
+      const pRows = POSE_CHARS.length;
+      const pCellX = 2.05;
+      const pCellZ = 2.55;
+      const pTiles = new THREE.InstancedMesh(tileGeom, tileMat, pCols * pRows);
+      pTiles.receiveShadow = true;
+      pTiles.castShadow = true;
+      const dummy = new THREE.Object3D();
+
+      POSE_COLS.forEach((colCfg, ci) => {
+        const x = (ci - (pCols - 1) * 0.5) * pCellX;
+        const zTop = -((pRows - 1) * 0.5) * pCellZ - 0.55;
+        const el = document.createElement('div');
+        el.className = 'col-header';
+        el.textContent = colCfg.label;
+        el.style.display = 'none';
+        labelsEl.appendChild(el);
+        poseHeaders.push({ el, x, z: zTop });
+      });
+
+      const jobs = [];
+      POSE_CHARS.forEach((cid, ri) => {
+        const cfg = CHARACTER_ROSTER.find(c => c.id === cid);
+        POSE_COLS.forEach((colCfg, ci) => {
+          jobs.push({ cfg, colCfg, ri, ci });
+        });
+      });
+      const loaded = await Promise.all(
+        jobs.map(j => loadCelGLB(j.cfg.glb, { threshold: 0.10, shadowStrength: 0.60 })),
+      );
+      jobs.forEach((j, idx) => {
+        const glb = loaded[idx];
+        const x = (j.ci - (pCols - 1) * 0.5) * pCellX;
+        const z = (j.ri - (pRows - 1) * 0.5) * pCellZ;
+        dummy.position.set(x, -0.02, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        pTiles.setMatrixAt(idx, dummy.matrix);
+
+        const root = new THREE.Group();
+        root.name = `pose-${j.cfg.id}-${j.colCfg.mode}`;
+        root.position.set(x, 0.0, z);
+        const ring = createThinPlayerRing(j.cfg.color);
+        root.add(ring.ringGroup);
+
+        const pivot = new THREE.Group();
+        pivot.position.y = 0.014;
+        pivot.rotation.y = modelAngle;
+        const box = new THREE.Box3().setFromObject(glb.scene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = TARGET_HEIGHT / Math.max(0.01, size.y);
+        glb.scene.scale.setScalar(scale);
+        glb.scene.position.y = -box.min.y * scale;
+        pivot.add(glb.scene);
+        root.add(pivot);
+        posesGroup.add(root);
+
+        const mixer = new THREE.AnimationMixer(glb.scene);
+        const rxMap = { happy: /happy|win/i, jump: /jump/i, sad: /sad/i };
+        const clip = glb.animations.find(a => rxMap[j.colCfg.mode].test(a.name)) || glb.animations[0];
+        const action = clip ? mixer.clipAction(clip) : null;
+        if (action) {
+          action.setLoop(THREE.LoopRepeat, Infinity);
+          action.play();
+          action.time = Number.isFinite(freezeTime) ? freezeTime : j.colCfg.t;
+          mixer.update(0);
+        }
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'tag';
+        tagEl.innerHTML = `<span class="dot" style="background:${j.cfg.color}"></span>${j.cfg.name}`;
+        tagEl.style.display = 'none';
+        labelsEl.appendChild(tagEl);
+
+        poseSlots.push({ cfg: j.cfg, root, pivot, mixer, action, x, z, tagEl, colCfg: j.colCfg });
+      });
+      pTiles.instanceMatrix.needsUpdate = true;
+      posesGroup.add(pTiles);
+    }
+
+    async function applyViewMode(mode) {
       viewMode = mode;
       btnViewCloseup.classList.toggle('active', mode === 'closeup');
       btnViewBoard.classList.toggle('active', mode === 'board');
+      btnViewPoses.classList.toggle('active', mode === 'poses');
+      if (mode === 'poses') {
+        await ensurePosesBuilt();
+      }
+      gridGroup.visible = mode !== 'poses';
+      posesGroup.visible = mode === 'poses';
       updateCamera();
       updateLabels();
     }
@@ -426,7 +579,7 @@
         glb.scene.position.y = -box.min.y * scale;
         pivot.add(glb.scene);
         root.add(pivot);
-        scene.add(root);
+        gridGroup.add(root);
 
         const mixer = new THREE.AnimationMixer(glb.scene);
         const findClip = rx => glb.animations.find(a => rx.test(a.name)) || glb.animations[0];
@@ -468,15 +621,16 @@
       });
 
       tiles.instanceMatrix.needsUpdate = true;
-      scene.add(tiles);
+      gridGroup.add(tiles);
 
-      applyViewMode(viewMode);
+      await applyViewMode(viewMode);
       applyAnimMode(animMode);
       isReady = true;
     })();
 
     btnViewCloseup.addEventListener('click', () => applyViewMode('closeup'));
     btnViewBoard.addEventListener('click', () => applyViewMode('board'));
+    btnViewPoses.addEventListener('click', () => applyViewMode('poses'));
     for (const b of animBtns) {
       b.addEventListener('click', () => applyAnimMode(b.dataset.anim));
     }
@@ -499,6 +653,14 @@
         s.pivot.rotation.y = modelAngle;
         if (!Number.isFinite(freezeTime)) {
           s.mixer.update(dt);
+        }
+      }
+      if (viewMode === 'poses') {
+        for (const s of poseSlots) {
+          s.pivot.rotation.y = modelAngle;
+          if (!Number.isFinite(freezeTime) && params.get('freeze') !== '1') {
+            s.mixer.update(dt);
+          }
         }
       }
 
