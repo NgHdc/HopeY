@@ -41,7 +41,12 @@ export function oklch(hex) {
   const lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
   const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
   const bLab = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-  return { lightness, chroma: Math.hypot(a, bLab) };
+  return { lightness, a, b: bLab, chroma: Math.hypot(a, bLab) };
+}
+
+export function oklabDeltaE(hexA, hexB) {
+  const a = oklch(hexA), b = oklch(hexB);
+  return Math.hypot(a.lightness - b.lightness, a.a - b.a, a.b - b.b);
 }
 
 export function resolvePalettePath(stylePath, paletteFile = 'palette.json') {
@@ -74,6 +79,9 @@ export function evaluateStyle(style, palette, pages) {
   if (style.maxLightness !== undefined) specs.push(['lightness', style.maxLightness]);
   if (style.requiredLayers !== undefined) specs.push(['layers', 0]);
   if (style.maxShadingSteps !== undefined) specs.push(['shadingSteps', style.maxShadingSteps]);
+  if (style.minAccentDeltaE !== undefined)
+    data.set('accentDeltaE', { limit: style.minAccentDeltaE, worst: Infinity,
+      pass: Number.isFinite(style.minAccentDeltaE) && style.minAccentDeltaE > 0 });
   for (const [name, limit] of specs) data.set(name, { limit, worst: 0, pass: Number.isFinite(limit) });
   const sourceHexes = new Set();
   const accentIds = new Set(style.accentIds || []);
@@ -138,6 +146,32 @@ export function evaluateStyle(style, palette, pages) {
   if (data.has('paletteChroma')) for (const color of paletteColors(palette)) {
     if (sourceHexes.has(normalizedHex(color.hex)))
       measure('paletteChroma', oklch(color.hex).chroma, `${color.path} ${color.hex}`);
+  }
+  if (data.has('accentDeltaE')) {
+    const ids = style.accentIds;
+    const accents = palette?.inkStyle?.characterAccents || {};
+    if (!Array.isArray(ids) || ids.length < 2 || new Set(ids).size !== ids.length) {
+      measure('contract', 1, 'accentIds');
+    } else {
+      const entries = ids.map(id => {
+        const key = id.replace(/^player-\d+-/, '');
+        const hex = accents[key] || palette?.players?.find(player => player.id === key)?.color;
+        if (typeof hex !== 'string' || !HEX.test(hex)) measure('contract', 1, `accent ${id}`);
+        return { id, hex };
+      });
+      if (entries.every(entry => typeof entry.hex === 'string' && HEX.test(entry.hex))) {
+        for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
+          const distance = oklabDeltaE(entries[i].hex, entries[j].hex);
+          const item = data.get('accentDeltaE');
+          item.worst = Math.min(item.worst, distance);
+          if (distance < item.limit) {
+            item.pass = false;
+            failures.push(`accentDeltaE: ${entries[i].id}/${entries[j].id} (${distance.toFixed(4)} < ${item.limit})`);
+          }
+        }
+      }
+    }
+    if (!Number.isFinite(data.get('accentDeltaE').worst)) data.get('accentDeltaE').worst = 0;
   }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
   const checks = [...data].map(([name, item]) => ({ name, pass: item.pass, worst: Number(item.worst.toFixed(3)) }));

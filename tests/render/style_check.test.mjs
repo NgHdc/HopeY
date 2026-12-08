@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { hsl, hueDistance, oklch, resolvePalettePath, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
+import { hsl, hueDistance, oklch, oklabDeltaE, resolvePalettePath, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
 
 const style = { maxChroma: .2, maxLightness: .9, maxHueShift: 25, budgets: { drawCalls: 300, trisHouse: 1500, trisLandmark: 5000, trisCharacter: 3000 } };
 const page = (colors, overrides = {}) => ({ url: 'lab', report: { drawCalls: 262, objects: [{ id: 'stone', kind: 'landmark', tris: 1400, colors }], ...overrides }, consoleErrors: [] });
@@ -34,6 +34,17 @@ test('accentIds chỉ miễn trần sáng cho đúng id', () => {
   assert.equal(check(result([bright]), 'lightness').pass, false);
   assert.equal(check(result([bright], {}, { ...style, accentIds: ['stone'] }), 'lightness').pass, true);
   assert.equal(check(result([bright], {}, { ...style, accentIds: ['other'] }), 'lightness').pass, false);
+});
+
+test('minAccentDeltaE kiểm mọi cặp màu nhấn OKLab trong palette', () => {
+  const rules = { ...style, minAccentDeltaE: .10, accentIds: ['player-0-a', 'player-1-b', 'player-2-c'] };
+  const palette = { inkStyle: { characterAccents: { a: '#C93A2B', b: '#C33A2B', c: '#2874C4' } } };
+  assert.ok(oklabDeltaE('#C93A2B', '#C33A2B') < .10);
+  assert.equal(check(result([page([])], palette, rules), 'accentDeltaE').pass, false);
+  palette.inkStyle.characterAccents.b = '#E68A1E';
+  assert.equal(check(result([page([])], palette, rules), 'accentDeltaE').pass, true);
+  delete palette.inkStyle.characterAccents.c;
+  assert.equal(check(result([page([])], palette, rules), 'contract').pass, false);
 });
 
 test('paletteFile tương đối theo thư mục style, đường dẫn tuyệt đối giữ nguyên', () => {
