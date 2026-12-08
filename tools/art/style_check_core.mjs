@@ -49,6 +49,12 @@ export function oklabDeltaE(hexA, hexB) {
   return Math.hypot(a.lightness - b.lightness, a.a - b.a, a.b - b.b);
 }
 
+function oklchHueGap(a, b) {
+  const hue = color => (Math.atan2(color.b, color.a) * 180 / Math.PI + 360) % 360;
+  const gap = Math.abs(hue(a) - hue(b));
+  return Math.min(gap, 360 - gap);
+}
+
 export function resolvePalettePath(stylePath, paletteFile = 'palette.json') {
   return isAbsolute(paletteFile) ? paletteFile : resolve(dirname(resolve(stylePath)), paletteFile);
 }
@@ -82,6 +88,14 @@ export function evaluateStyle(style, palette, pages) {
   if (style.minAccentDeltaE !== undefined)
     data.set('accentDeltaE', { limit: style.minAccentDeltaE, worst: Infinity,
       pass: Number.isFinite(style.minAccentDeltaE) && style.minAccentDeltaE > 0 });
+  const characterAccents = palette?.inkStyle?.characterAccents;
+  if (characterAccents && Object.keys(characterAccents).length >= 2) {
+    const hueLimit = style.sameHueDeg ?? 30;
+    const distanceLimit = style.sameHueMinDeltaE ?? .20;
+    data.set('sameHueDeltaE', { limit: distanceLimit, worst: Infinity,
+      pass: Number.isFinite(hueLimit) && hueLimit > 0 && hueLimit <= 180 &&
+        Number.isFinite(distanceLimit) && distanceLimit > 0 });
+  }
   for (const [name, limit] of specs) data.set(name, { limit, worst: 0, pass: Number.isFinite(limit) });
   const sourceHexes = new Set();
   const accentIds = new Set(style.accentIds || []);
@@ -172,6 +186,27 @@ export function evaluateStyle(style, palette, pages) {
       }
     }
     if (!Number.isFinite(data.get('accentDeltaE').worst)) data.get('accentDeltaE').worst = 0;
+  }
+  if (data.has('sameHueDeltaE')) {
+    const entries = Object.entries(characterAccents).map(([id, hex]) => ({ id, hex, color: HEX.test(hex) ? oklch(hex) : null }));
+    for (const entry of entries) if (!entry.color) measure('contract', 1, `accent ${entry.id}`);
+    if (entries.every(entry => entry.color)) {
+      for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
+        const a = entries[i], b = entries[j];
+        const grey = a.color.chroma < .03 || b.color.chroma < .03;
+        const gap = grey ? null : oklchHueGap(a.color, b.color);
+        if (grey || gap < (style.sameHueDeg ?? 30)) {
+          const distance = Math.hypot(a.color.lightness - b.color.lightness, a.color.a - b.color.a, a.color.b - b.color.b);
+          const item = data.get('sameHueDeltaE');
+          item.worst = Math.min(item.worst, distance);
+          if (distance < item.limit) {
+            item.pass = false;
+            failures.push(`sameHueDeltaE: ${a.id} ${a.hex}/${b.id} ${b.hex} hue=${grey ? 'grey' : `${gap.toFixed(1)}°`} ΔE=${distance.toFixed(4)} < ${item.limit}`);
+          }
+        }
+      }
+    }
+    if (!Number.isFinite(data.get('sameHueDeltaE').worst)) data.get('sameHueDeltaE').worst = 0;
   }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
   const checks = [...data].map(([name, item]) => ({ name, pass: item.pass, worst: Number(item.worst.toFixed(3)) }));

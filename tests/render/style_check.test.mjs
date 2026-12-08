@@ -47,6 +47,35 @@ test('minAccentDeltaE kiểm mọi cặp màu nhấn OKLab trong palette', () =>
   assert.equal(check(result([page([])], palette, rules), 'contract').pass, false);
 });
 
+test('sameHueDeltaE báo đủ id, hex, khoảng hue và ΔE của bốn cặp A21c', () => {
+  const accents = {
+    'ngu-dan': '#2874C4', 'chu-do': '#2C3578',
+    'xich-lo': '#E68A1E', 'tho-gom': '#8C4820',
+    'non-la': '#C93A2B', 'hai-dang': '#6B1C3A',
+    'tha-dieu': '#52A842', 'co-vuon': '#145C46',
+  };
+  const palette = { inkStyle: { characterAccents: accents } };
+  const rules = { ...style, minAccentDeltaE: .10, sameHueMinDeltaE: .26,
+    accentIds: Object.keys(accents).map((id, i) => `player-${i}-${id}`) };
+  const r = result([page([])], palette, rules);
+  assert.equal(check(r, 'accentDeltaE').pass, true);
+  assert.equal(check(r, 'sameHueDeltaE').pass, false);
+  for (const [a, b] of [['ngu-dan', 'chu-do'], ['xich-lo', 'tho-gom'], ['non-la', 'hai-dang'], ['tha-dieu', 'co-vuon']])
+    assert.ok(r.failures.some(f => f.startsWith('sameHueDeltaE:') && f.includes(accents[a]) && f.includes(accents[b]) && f.includes('hue=') && f.includes('ΔE=')), `${a}/${b}`);
+  const pair = { inkStyle: { characterAccents: { 'ngu-dan': accents['ngu-dan'], 'chu-do': accents['chu-do'] } } };
+  assert.equal(check(result([page([])], pair, { ...rules, sameHueMinDeltaE: undefined, accentIds: rules.accentIds.slice(0, 2) }), 'sameHueDeltaE').pass, true);
+});
+
+test('sameHueDeltaE cho màu tách biệt qua và so màu xám theo ΔE', () => {
+  const rules = { ...style };
+  const palette = { inkStyle: { characterAccents: { a: '#C93A2B', b: '#2874C4', c: '#52A842' } } };
+  assert.equal(check(result([page([])], palette, rules), 'sameHueDeltaE').pass, true);
+  palette.inkStyle.characterAccents = { a: '#777777', b: '#858585', c: '#2874C4' };
+  const r = result([page([])], palette, rules);
+  assert.equal(check(r, 'sameHueDeltaE').pass, false);
+  assert.ok(r.failures.some(f => f.includes('hue=grey')));
+});
+
 test('paletteFile tương đối theo thư mục style, đường dẫn tuyệt đối giữ nguyên', () => {
   const path = resolve('assets/3d/style-vietnam.json');
   assert.equal(resolvePalettePath(path, 'palette-vietnam.json'), resolve('assets/3d/palette-vietnam.json'));

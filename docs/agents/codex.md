@@ -173,3 +173,7 @@
 - Files: `src/render/board3d.js`, `src/render/three/{mountains,trees,props,tiles,terrainInk,ink}.js`, `tools/art/{style_check_core.mjs,capture_u17d.mjs,fixtures/u17d-*}`, `tests/render/style_check.test.mjs`.
 - Checks: style checker passes 10 required layers and 2 shading steps at 282 calls and 0 console errors; `npm.cmd test` 142/142 and render tests 32/32 pass. Captures are 239,960 B (2880×900, two 1440×900 panels) and 29,985 B (390×844).
 - Next: Claude reviews captures and merges when approved. The shared port 5173 served another worktree, so verification used a temporary server on 5181 and stopped it afterward; phone zoom remains K7.
+## 2026-12-08 · U17e
+- Done: added OKLCH same-hue accent checks across all `characterAccents`, with grey handling, compact pair reports and schema defaults.
+- Files/checks: `tools/art/style_check_core.mjs`, `tools/art/style.schema.json`, `tests/render/style_check.test.mjs`; `npm test` 142/142, render 34/34 pass.
+- Next: A21c's four named pairs measure ΔE 0.2005–0.2504, so default 0.20 passes them; regression uses 0.26 and Agy/Claude should choose the production threshold or a pattern rule.
