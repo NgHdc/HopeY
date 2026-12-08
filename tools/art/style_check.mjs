@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Ví dụ: node tools/art/style_check.mjs --style assets/3d/style-vietnam.json --url http://127.0.0.1:5173/design/lab/board-ink.html
+// Khóa style: maxChroma (OKLCH C), maxLightness (OKLCH L), accentIds (id miễn trần sáng).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { evaluateStyle } from './style_check_core.mjs';
+import { join, resolve } from 'node:path';
+import { evaluateStyle, resolvePalettePath } from './style_check_core.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const browser = process.env.BROWSER || [
@@ -119,8 +120,9 @@ try {
   const args = argsOf(process.argv.slice(2));
   const stylePath = resolve(args.style);
   const style = JSON.parse(readFileSync(stylePath, 'utf8'));
-  const palettePath = isAbsolute(style.paletteFile)
-    ? style.paletteFile : resolve(process.cwd(), style.paletteFile || join(dirname(args.style), 'palette.json'));
+  if (style.maxSaturation !== undefined && style.maxChroma === undefined)
+    process.stderr.write('Cảnh báo: maxSaturation đã cũ; bỏ qua kiểm tra độ đậm màu. Hãy dùng maxChroma.\n');
+  const palettePath = resolvePalettePath(stylePath, style.paletteFile);
   const palette = JSON.parse(readFileSync(palettePath, 'utf8'));
   const pages = await browserReports(args.urls);
   const result = evaluateStyle(style, palette, pages);

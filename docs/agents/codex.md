@@ -142,3 +142,9 @@
 - `tools/art/style_check_core.mjs` đo saturation, lệch hue, ngân sách draw call/tam giác và màu palette; bỏ hue khi một màu có saturation < 8%.
 - `tests/render/style_check.test.mjs` tái hiện lỗi S4 đá chuyển xanh; render 23/23 và test dự án 130/130 xanh.
 - Cổng 5173 không phản hồi nên chưa chạy checker trên lab S5; tiếp theo Claude kiểm tra sau khi đưa file S5 của Agy vào nhánh tích hợp.
+
+## 2026-12-08 · U21b
+- Thay giới hạn HSL bằng `maxChroma` OKLCH; thêm `maxLightness` và miễn trần sáng cho `accentIds` trong `tools/art/style_check_core.mjs`.
+- Palette chỉ đo màu xuất hiện ở `sourceHex`; `tools/art/style_check.mjs` tìm palette theo thư mục style và cảnh báo một dòng cho `maxSaturation` cũ.
+- `tests/render/style_check.test.mjs`: OKLCH, màu nhấn, palette và đường dẫn; `npm.cmd test` 136/136, render 26/26 xanh.
+- Tiếp theo: Claude duyệt commit, Agy đặt ngưỡng S5b; không vướng. `bash scripts/check.sh` bị WSL từ chối quyền nên dùng `npm.cmd test`.

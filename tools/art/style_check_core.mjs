@@ -1,4 +1,5 @@
 // Các phép đo thuần cho bộ kiểm tra công thức thiết kế.
+import { dirname, isAbsolute, resolve } from 'node:path';
 const HEX = /^#([0-9a-f]{6}|[0-9a-f]{3})$/i;
 export const HUE_GREY_THRESHOLD = 0.08; // HSL saturation < 8%: hue không ổn định, bỏ qua độ lệch hue.
 
@@ -25,6 +26,33 @@ export function hueDistance(a, b) {
   return Math.min(d, 360 - d);
 }
 
+export function oklch(hex) {
+  if (typeof hex !== 'string' || !HEX.test(hex)) throw new TypeError(`Màu hex không hợp lệ: ${hex}`);
+  let digits = hex.slice(1);
+  if (digits.length === 3) digits = [...digits].map(c => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map(i => {
+    const channel = parseInt(digits.slice(i, i + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  // Björn Ottosson: linear sRGB → LMS → OKLab. Chroma là độ dài (a, b).
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const bLab = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return { lightness, chroma: Math.hypot(a, bLab) };
+}
+
+export function resolvePalettePath(stylePath, paletteFile = 'palette.json') {
+  return isAbsolute(paletteFile) ? paletteFile : resolve(dirname(resolve(stylePath)), paletteFile);
+}
+
+function normalizedHex(hex) {
+  const digits = hex.slice(1).toUpperCase();
+  return digits.length === 3 ? `#${[...digits].map(c => c + c).join('')}` : `#${digits}`;
+}
+
 export function paletteColors(value, path = 'palette') {
   if (typeof value === 'string') return HEX.test(value) ? [{ path, hex: value }] : [];
   if (Array.isArray(value)) return value.flatMap((v, i) => paletteColors(v, `${path}[${i}]`));
@@ -40,10 +68,13 @@ export function evaluateStyle(style, palette, pages) {
     ['contract', 0], ['drawCalls', limits.drawCalls],
     ['trisHouse', limits.trisHouse], ['trisLandmark', limits.trisLandmark],
     ['trisCharacter', limits.trisCharacter],
-    ['saturation', style.maxSaturation], ['hueShift', style.maxHueShift],
-    ['paletteSaturation', style.maxSaturation], ['consoleErrors', 0],
+    ['hueShift', style.maxHueShift], ['consoleErrors', 0],
   ];
+  if (style.maxChroma !== undefined) specs.push(['chroma', style.maxChroma], ['paletteChroma', style.maxChroma]);
+  if (style.maxLightness !== undefined) specs.push(['lightness', style.maxLightness]);
   for (const [name, limit] of specs) data.set(name, { limit, worst: 0, pass: Number.isFinite(limit) });
+  const sourceHexes = new Set();
+  const accentIds = new Set(style.accentIds || []);
   function measure(name, value, label) {
     const item = data.get(name);
     item.worst = Math.max(item.worst, value);
@@ -70,9 +101,12 @@ export function evaluateStyle(style, palette, pages) {
         for (const color of object.colors) {
           try {
             const current = hsl(color.hex);
-            measure('saturation', current.saturation, `${id} ${color.hex}`);
+            const perceptual = oklch(color.hex);
+            if (data.has('chroma')) measure('chroma', perceptual.chroma, `${id} ${color.hex}`);
+            if (data.has('lightness') && !accentIds.has(object.id)) measure('lightness', perceptual.lightness, `${id} ${color.hex}`);
             if (color.sourceHex) {
               const source = hsl(color.sourceHex);
+              sourceHexes.add(normalizedHex(color.sourceHex));
               if (Math.min(current.saturation, source.saturation) >= HUE_GREY_THRESHOLD)
                 measure('hueShift', hueDistance(color.hex, color.sourceHex), `${id} ${color.sourceHex}→${color.hex}`);
             }
@@ -83,7 +117,10 @@ export function evaluateStyle(style, palette, pages) {
     const errors = page.consoleErrors || [];
     measure('consoleErrors', errors.length, `${label} ${errors[0] || ''}`);
   }
-  for (const color of paletteColors(palette)) measure('paletteSaturation', hsl(color.hex).saturation, `${color.path} ${color.hex}`);
+  if (data.has('paletteChroma')) for (const color of paletteColors(palette)) {
+    if (sourceHexes.has(normalizedHex(color.hex)))
+      measure('paletteChroma', oklch(color.hex).chroma, `${color.path} ${color.hex}`);
+  }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
   const checks = [...data].map(([name, item]) => ({ name, pass: item.pass, worst: Number(item.worst.toFixed(3)) }));
   return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10) };

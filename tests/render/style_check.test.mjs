@@ -1,32 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hsl, hueDistance, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
+import { resolve } from 'node:path';
+import { hsl, hueDistance, oklch, resolvePalettePath, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
 
-const style = { maxSaturation: .9, maxHueShift: 25, budgets: { drawCalls: 300, trisHouse: 1500, trisLandmark: 5000, trisCharacter: 3000 } };
+const style = { maxChroma: .2, maxLightness: .9, maxHueShift: 25, budgets: { drawCalls: 300, trisHouse: 1500, trisLandmark: 5000, trisCharacter: 3000 } };
 const page = (colors, overrides = {}) => ({ url: 'lab', report: { drawCalls: 262, objects: [{ id: 'stone', kind: 'landmark', tris: 1400, colors }], ...overrides }, consoleErrors: [] });
-const result = (pages, palette = { stone: '#EFEAE0' }) => evaluateStyle(style, palette, pages);
+const result = (pages, palette = { stone: '#EFEAE0' }, rules = style) => evaluateStyle(rules, palette, pages);
+const check = (r, name) => r.checks.find(c => c.name === name);
 
-test('HSL saturation và khoảng hue vòng tròn', () => {
-  assert.equal(hsl('#777777').saturation, 0);
-  assert.equal(hsl('#f00').saturation, 1);
+test('OKLCH đo trắng và màu kem ít đậm, đỏ rực đậm', () => {
+  assert.ok(oklch('#FFFFFF').chroma < 0.00001);
+  assert.ok(Math.abs(oklch('#FFFFFF').lightness - 1) < 0.00001);
+  assert.equal(hsl('#FFF6DC').saturation, 1);
+  assert.ok(oklch('#FFF6DC').chroma < .05);
+  assert.ok(oklch('#FF0000').chroma > .2);
+});
+
+test('hue vòng tròn và bỏ hue gần xám vẫn giữ nguyên', () => {
   assert.ok(hueDistance('#FF002B', '#FF2B00') < 21);
   assert.ok(HUE_GREY_THRESHOLD > hsl('#787879').saturation);
-});
-
-test('S4: đá màu be bị ánh xạ thành xanh phải trượt hue', () => {
-  const r = result([page([{ hex: '#567A9A', sourceHex: '#B8AE9A' }])]);
-  assert.equal(r.pass, false);
-  assert.equal(r.checks.find(c => c.name === 'hueShift').pass, false);
-});
-
-test('bỏ hue gần xám, vẫn kiểm saturation và palette', () => {
   assert.equal(result([page([{ hex: '#777879', sourceHex: '#B8AE9A' }])]).pass, true);
-  assert.equal(result([page([])], { bad: '#FF0000' }).checks.find(c => c.name === 'paletteSaturation').pass, false);
-  assert.equal(result([page([{ hex: '#FF0000', sourceHex: null }])]).checks.find(c => c.name === 'saturation').pass, false);
+  assert.equal(check(result([page([{ hex: '#567A9A', sourceHex: '#B8AE9A' }])]), 'hueShift').pass, false);
+});
+
+test('chroma kiểm màu vật và chỉ màu palette xuất hiện trong sourceHex', () => {
+  assert.equal(check(result([page([{ hex: '#FF0000' }])]), 'chroma').pass, false);
+  assert.equal(check(result([page([])], { bg: '#FF0000' }), 'paletteChroma').pass, true);
+  assert.equal(check(result([page([{ hex: '#EFEAE0', sourceHex: '#FF0000' }])], { bg: '#FF0000' }), 'paletteChroma').pass, false);
+});
+
+test('accentIds chỉ miễn trần sáng cho đúng id', () => {
+  const bright = page([{ hex: '#FFFFFF' }]);
+  assert.equal(check(result([bright]), 'lightness').pass, false);
+  assert.equal(check(result([bright], {}, { ...style, accentIds: ['stone'] }), 'lightness').pass, true);
+  assert.equal(check(result([bright], {}, { ...style, accentIds: ['other'] }), 'lightness').pass, false);
+});
+
+test('paletteFile tương đối theo thư mục style, đường dẫn tuyệt đối giữ nguyên', () => {
+  const path = resolve('assets/3d/style-vietnam.json');
+  assert.equal(resolvePalettePath(path, 'palette-vietnam.json'), resolve('assets/3d/palette-vietnam.json'));
+  assert.equal(resolvePalettePath(path, path), path);
+});
+
+test('maxSaturation cũ được bỏ qua khi chưa có maxChroma', () => {
+  const old = { ...style, maxSaturation: .1, maxChroma: undefined, maxLightness: undefined };
+  const r = result([page([{ hex: '#FF0000' }])], {}, old);
+  assert.equal(r.pass, true);
+  assert.equal(check(r, 'chroma'), undefined);
 });
 
 test('kiểm draw calls, tam giác, console và hợp đồng', () => {
   const r = result([{ ...page([] , { drawCalls: 301, objects: [{ id: 'h', kind: 'house', tris: 1501, colors: [] }] }), consoleErrors: ['boom'] }]);
-  for (const name of ['drawCalls', 'trisHouse', 'consoleErrors']) assert.equal(r.checks.find(c => c.name === name).pass, false);
-  assert.equal(result([{ url: 'bad', report: null, consoleErrors: [] }]).checks.find(c => c.name === 'contract').pass, false);
+  for (const name of ['drawCalls', 'trisHouse', 'consoleErrors']) assert.equal(check(r, name).pass, false);
+  assert.equal(check(result([{ url: 'bad', report: null, consoleErrors: [] }]), 'contract').pass, false);
 });
