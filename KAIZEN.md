@@ -6,7 +6,7 @@ Rule: seen once → add a line here (root cause, countermeasure). Seen twice →
 |---|---|---|---|---|---|
 | K1 | Rewriting AGENTS.md dropped rules and pointed to missing files | Docs are prose, nothing checks them | `tests/docs.test.mjs`: required rules present, every referenced path exists | 2 | auto |
 | K2 | Workers finish without committing | "Done" was not defined as "committed" | Rule "Finished = committed"; `call_agent` result already reports uncommitted file count (works once K3 is fixed) | 3+ | auto (hub) |
-| K3 | `call_agent` returns an error although the work was done | agents-hub `lib/hub.mjs` called `.trim()` on a non-string result | Fixed 2026-12-08 (coerce to text). Still verify with the worker's `git log` | 2 | fixed (needs hub MCP restart) |
+| K3 | `call_agent` returns an error although the work was done | agents-hub `lib/hub.mjs` called `.trim()` on a non-string result | Fixed 2026-12-08 (coerce to text). Still verify with the worker's `git log`. Hit again 2026-12-08 (S5b): fix inactive until the user restarts the hub MCP | 3 | fixed (needs hub MCP restart) |
 | K4 | Reading the inbox returned 31 old messages (~15k tokens) | Messages were never marked read | Always `hub_read_inbox(only_unread, mark_read)` | 1 | note |
 | K5 | Screenshots loaded into the long main session | No rule for image review | Vision subagent returns ≤ 500 chars; main session never opens PNGs | 2 | rule |
 | K6 | Sessions of hundreds of turns | No handoff point | `/clear` at each milestone; handoff in `docs/NEXT_RELEASE.md` | 2 | rule |

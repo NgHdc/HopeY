@@ -23,7 +23,11 @@
     2. Agy **S5b**: đặt `maxChroma`, `maxLightness`, `accentIds` trong `style-vietnam.json` sao cho bản đã duyệt qua được. Hạ sáng Cầu Hàm Rồng cho đạt trần. Lan can bớt lặp đều (đưa vào checklist cảm giác).
     3. Người dùng duyệt S5 rồi merge `agy/assets` + `codex/art-pipeline` vào `dev`, sang Đợt 1.
   - Chưa push `dev` lên GitHub (các commit Kaizen `ddd5fa6`…`7790a36`).
-- File lab của agy/assets (board-ink, stack-gallery-ink, ink/, three/, vendor/, assets/3d/) đang được chép tạm, **chưa commit**, vào thư mục làm việc của Claude để xem qua server dev 5173. Không commit các file này. Chép lại bằng `git restore --source=agy/assets --worktree -- <đường dẫn>`. Merge agy/assets vào dev phải được người dùng đồng ý.
+- 2026-12-08 đêm: **U21b xong** (Codex `38458fa`: OKLCH `maxChroma`, `maxLightness` trừ `accentIds`, chỉ màu vật 3D, `paletteFile` theo thư mục file style). **S5b xong** (Agy `a134665`: `maxChroma` 0,20, `maxLightness` 0,94, `accentIds` = 3 quân; Cầu Hàm Rồng hạ sáng; lan can gom cụm). Máy kiểm: board-ink và stack-gallery-ink **đều đạt** (draw calls 256/159, chroma 0,182, lightness 0,93/0,938, hue 17,7°/24,9°, 0 lỗi console). Haiku xem ảnh: cầu dịu, lan can hết đều; **Cầu Rồng vàng còn hơi chói**. **Người dùng duyệt S5, đã merge** `codex/art-pipeline` + `agy/assets` vào `dev` (`63c44d2`, `08bbf43`), test 136/136.
+  - Người dùng chốt: câu kiểm tra map Việt Nam đổi "màu nước" → "tô phẳng" (style là tô phẳng 2 tông). Agy sửa `testSentence` trong `style-vietnam.json` ở việc tới.
+  - Còn hở trong máy kiểm (giao Codex khi tiện): `paletteChroma` worst = 0 trên cả 2 trang, có thể không đo màu nào; `maxLightness` 0,94 không tự chặn Cầu Hàm Rồng cũ (0,813), cầu chỉ được hạ tay.
+  - Việc tiếp theo: Agy hạ chói Cầu Rồng vàng + sửa `testSentence`; rồi Đợt 1. A23 (Phố Giấy) chờ 3 tham chiếu của người dùng.
+- File lab đã vào `dev` qua merge; bản chép tạm cũ nằm ở scratchpad, không cần nữa.
 - Câu hỏi còn treo: người dùng từng chạy `colab new` trong Monopoly-codex (lệnh không có), chưa rõ họ định làm gì.
 
 ## 1. Đang ở đâu
@@ -169,7 +173,7 @@
 **Agy**
 - **A24 · Lô đất và nhà:** đủ các trạng thái lô ở P2. Nhà ống mái ngói (Dải đất), nhà giấy gấp (Phố Giấy). Mọc lên có co giãn, khói vẽ mực.
 - **A25 · Xóm lạ:** mây vẽ mảng che ô; mở ô thì mây tan. Ô hội làng có phướn. **Đình làng ở giữa bàn** với hũ quỹ 4 bậc.
-- **A23 · Sa bàn Phố Giấy:** thành phố bên sông, bảng màu giấy ngà mực xanh đen. Trước khi làm: câu kiểm tra (người dùng chốt) + `assets/3d/style-classic.json`, mẫu nhỏ 1 cạnh 11 ô qua máy kiểm. Dùng lại sprite cắt lớp đã gộp (S4) cho địa danh.
+- **A23 · Sa bàn Phố Giấy:** thành phố bên sông, bảng màu giấy ngà mực xanh đen. **Bước 1 (người dùng chốt 2026-12-08):** câu kiểm tra "Sa bàn có trông như một trang sổ ký hoạ phố phường bên sông, nét mực xanh đen trên giấy ngà, thoáng và dễ đọc không?"; cảm giác: ấm, hoài niệm (chiều muộn, mái ngói, đèn vàng, màu dịu hơn map Việt Nam). Còn thiếu 3 tham chiếu (mô tả bằng lời, không dùng ảnh của người khác). Trước khi làm: câu kiểm tra (người dùng chốt) + `assets/3d/style-classic.json`, mẫu nhỏ 1 cạnh 11 ô qua máy kiểm. Dùng lại sprite cắt lớp đã gộp (S4) cho địa danh.
 - ~~**A27**~~ → 0.12 · **Bộ khung giao diện vẽ tay:** khung giấy viền mực méo (SVG), nút, tab, huy hiệu, con dấu ĐÚNG/SAI vẽ mực. Chọn 2 font có dấu tiếng Việt (giấy phép OFL), kèm ảnh kiểm mọi dấu.
 
 **Codex**
