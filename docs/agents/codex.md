@@ -148,3 +148,9 @@
 - Palette chỉ đo màu xuất hiện ở `sourceHex`; `tools/art/style_check.mjs` tìm palette theo thư mục style và cảnh báo một dòng cho `maxSaturation` cũ.
 - `tests/render/style_check.test.mjs`: OKLCH, màu nhấn, palette và đường dẫn; `npm.cmd test` 136/136, render 26/26 xanh.
 - Tiếp theo: Claude duyệt commit, Agy đặt ngưỡng S5b; không vướng. `bash scripts/check.sh` bị WSL từ chối quyền nên dùng `npm.cmd test`.
+
+## 2026-12-08 · U17
+- Done: official 40-tile board renderer, shared ink module, local three.js 0.187.0, five S5 landmark meshes, and demo; commits `5413079`, `ebd971a`, `4fd4f40`.
+- Files: `src/render/board3d.js`, `src/render/three/*`, `vendor/three/*`, `tests/render/board3d.test.mjs`, `tools/art/board3d-demo.html`.
+- Checks: 136 project tests and 29 render tests pass; source modules/vendor/manifest/palette total 928,456 bytes plus 14,147 bytes of landmark strips. `bash scripts/check.sh` is blocked by WSL access denial.
+- Next: Claude opens demo on the correct worktree and measures WebGL draw calls/style at 1440/390 before K7 wiring. No contract change proposed; U18 replaces placeholder token meshes with rigged characters.
