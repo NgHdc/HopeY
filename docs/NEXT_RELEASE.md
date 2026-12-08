@@ -27,6 +27,7 @@
   - Người dùng chốt: câu kiểm tra map Việt Nam đổi "màu nước" → "tô phẳng" (style là tô phẳng 2 tông). Agy sửa `testSentence` trong `style-vietnam.json` ở việc tới.
   - Còn hở trong máy kiểm (giao Codex khi tiện): `paletteChroma` worst = 0 trên cả 2 trang, có thể không đo màu nào; `maxLightness` 0,94 không tự chặn Cầu Hàm Rồng cũ (0,813), cầu chỉ được hạ tay.
   - Việc tiếp theo: Agy hạ chói Cầu Rồng vàng + sửa `testSentence`; rồi Đợt 1. A23 (Phố Giấy) chờ 3 tham chiếu của người dùng.
+- 2026-12-08 khuya: **S5c xong** (Agy `dae3596`, merge `0d7f023`). **U17 xong** (Codex `1d3e28a`, merge `cb0f866`, đã push): 40 ô, lô, sông, nét mực, `detectWebGL()`, demo `tools/art/board3d-demo.html` (33 lần vẽ, **chưa có địa danh**). Người dùng: "khung ổn, nhưng muốn chi tiết và đẹp giống sa bàn đầy đủ" → **U17b** (Codex): đưa đủ chi tiết của `board-ink.html` vào `src/render/three/*`, chạy sau A21. A21 (Agy) đang chạy.
 - File lab đã vào `dev` qua merge; bản chép tạm cũ nằm ở scratchpad, không cần nữa.
 - Câu hỏi còn treo: người dùng từng chạy `colab new` trong Monopoly-codex (lệnh không có), chưa rõ họ định làm gì.
 
