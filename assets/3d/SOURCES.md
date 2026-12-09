@@ -19,4 +19,13 @@ Mọi tài nguyên dùng trong bản thử sa bàn 3D **A20** (`docs/ART_3D.md`)
 | `assets/3d/palette-vietnam.json` (mục `inkStyle`) | Bảng màu dịu phong cách nét mực (sáng `#FFF8E8`, bóng lạnh `#637E9C`, nét mực `#1B263B`, trời ngọc lam nhạt, xanh xô thơm, ngói đỏ gạch) | Tự tạo trong repo (Agy) |
 | `design/lab/ink/inkShader.js`, `inkPass.js`, `sky.js` | Shader tô phẳng 2 bậc bóng lạnh (kế thừa `MeshToonMaterial`), hậu kỳ nét mực Sobel độ sâu + pháp tuyến có nhiễu run tay, nền trời mảng màu mây mép cọ | Tự tạo trong repo (Agy) |
 | Nhân vật 3D Cô Hai (`assets/avatars/lab/non-la-rigged.glb`) | Nạp trực tiếp GLB có xương 16 khớp (A15/A17/Agy, hoạt ảnh `Idle` & `Jump` CC0 từ Mesh2Motion) bằng bộ nạp cục bộ `design/lab/ink/glbLoader.js` | Tự tạo trong repo + hoạt ảnh CC0 |
-| 3 nhà low-poly (cấp 1, cấp 3, phố), Cầu Rồng low-poly, cây chùm | Dựng hình khối low-poly bằng code three.js (`design/lab/ink/houses.js`, `dragonBridge.js`, `trees.js`) với vân lá vẽ tay procedural | Tự tạo trong repo (Agy) |
+| 3 nhà low-poly (cấp 1, cấp 3, phố), Cầu Rồng low-poly, cây chùm | Dựng hình khối low-poly bằng code three.js (`src/render/three/houses.js`, `dragonBridge.js`, `trees.js`) với vân lá vẽ tay procedural | Tự tạo trong repo (Agy) |
+
+## Sa bàn Dải đất 40 ô A22 (`assets/3d/board-vietnam.json`, `assets/3d/models/`)
+
+| File / Nguồn | Cách dựng | Giấy phép / Ghi chú |
+|---|---|---|
+| `assets/3d/palette-vietnam-16.png` | Bảng màu texture 16×16 sinh bằng Python (Pillow + NumPy) từ bảng `inkStyle` trong `assets/3d/palette-vietnam.json` | Tự tạo trong repo (Agy) |
+| `assets/3d/models/corner-{xuat-phat,don,dinh,tram-gac}.glb` | 4 công trình góc low-poly (209–448 tam giác mỗi mẫu) sinh bằng Python (NumPy + struct, nhúng texture bảng màu 16×16, không dùng AI tạo ảnh) | Tự tạo trong repo (Agy) |
+| 5 địa danh giữa bàn (`hn-ho-hoan-kiem-pixel`, `hcm-cho-ben-thanh-pixel`, `ct-cau-can-tho`, `hue-chua-thien-mu`, Cầu Rồng) | Tái sử dụng 4 dải cắt lớp gộp S4 trong `assets/stacks/out/` + Cầu Rồng low-poly trong `src/render/three/dragonBridge.js` | Tự tạo trong repo (Agy) |
+| `assets/3d/board-vietnam.json` | Manifest tọa độ 4 góc, 5 địa danh (kèm quận sáng đèn), biển đông, sông thứ 2 + cầu nhỏ, hàng rào lô đất và đồ ven đường | Tự tạo trong repo (Agy) |
