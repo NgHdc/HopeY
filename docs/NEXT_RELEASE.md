@@ -43,10 +43,43 @@
 - 2026-12-09: **người dùng cho merge nhân vật**: `agy/assets` (A21–A21e) → `dev` `167cae4`, test 142/142. `codex/art-pipeline` (U17d–U17g) merge sau khi U17g xong và người dùng duyệt. Chưa push.
 - 2026-12-09: **U17g xong** (Codex `2796cdb`, `348af50`): `focus(i|null)`; cùng khung hình bản chính **nhiều hơn** lab (cây 24/17, đá bờ 60/48) → "thưa" trước đó là do khung 40 ô, không phải thiếu vật. Núi kéo dài chạm đất, 0 vật nổi, 284 lần vẽ, test 142/142, render 37/37. Còn: lô đất ít rào trang trí hơn lab. Người dùng đang xem map qua server tạm 5190 (worktree tách ở scratchpad `preview`, commit `348af50`). `codex/art-pipeline` chờ người dùng duyệt merge.
 - 2026-12-09: **người dùng cho merge** `codex/art-pipeline` (U17d–U17g) → `dev` `5c9ef57`; test 142/142, render 37/37. K12, K13 thành `auto`. Server 5173/5190 bị tắt do thiếu RAM (không tự bật lại). Người dùng: **dùng hết quota tuần này** → chạy liên tục: Agy A22 (lab import `src/` + Dải đất đủ 40 ô), Claude K7 khung + K9 phần 2, rồi Codex U18.
-- **BÀN GIAO PHIÊN SAU (2026-12-09):**
-  1. Agy **A22** đang chạy (giao lúc ~19:00; A22a lab import `src/` + `minLayerCounts` vào `style-vietnam.json`; A22 góc, 5 địa danh, địa hình, `assets/3d/board-vietnam.json`, lab `board-vietnam.html`). Kiểm: `git -C ../Monopoly-agy log --oneline -6`, `status --short`, xem `docs/agents/agy.md`; subagent Haiku xem `design/lab/check/a22-*.png`. Lỗi `.trim is not a function` của hub = K3, không có nghĩa là hỏng.
-  2. Claude **K7 khung + K9 phần 2**: nạp `src/render/board3d.js` lười (dynamic import) khi `resolveGfx(...)` = `3d` và bố cục `go`; canvas nằm ngoài phần `render()` vẽ lại; mỗi lần đổi state gọi `board.update(view)` với `view.players[seat].color` = màu ghế (`src/render/three/seatColors.js`, giá trị trong `assets/3d/palette-vietnam.json` `seatColors`); `focus(S.turn's tile)` theo lượt; nút "Đồ họa: 3D/Đơn giản" (`gfxToggleLabel`), `?gfx=`; `createFpsGuard` gợi ý chuyển Đơn giản. Cờ chủ đất trong `view.js` dùng màu ghế thay màu nhân vật. Dev server 5173 đang tắt (thiếu RAM): hỏi người dùng trước khi bật.
-  3. Sau A22: Codex **U18** (tải GLB có cache, instancing, AnimationMixer 4 người, đọc `assets/3d/board-vietnam.json`). Rồi A26 (Agy).
+- 2026-12-09 ~23:30: **A22a + A22 xong** (Agy `da6ee76`, `a6f1244`, `a6922fe`, chưa merge): lab `board-ink.html` import `src/render/three/*` (xoá 5 bản sao), `style-vietnam.json` có `requiredLayers`/`maxShadingSteps`/`maxFloatingObjects`/`minLayerCounts`; 4 công trình góc GLB (209–448 tam giác), `palette-vietnam-16.png`, manifest `assets/3d/board-vietnam.json` (4 góc, 5 địa danh, Biển Đông, sông 2 + cầu nhỏ, rào tre 22 lô), preview `design/lab/board-vietnam.html`. `image.png` chưa theo dõi trong Monopoly-agy là file cũ của người dùng (2/12): không đụng. Haiku xem ảnh: toàn bàn liền mạch, gần xong. Lỗi: dây điện bay qua ô và sông; mép núi đè hàng ô trên trái; vài lô chạm mép đường; ảnh cạnh bị cắt trên/phải, HUD che nhãn ô 15/29/32; **390 px không đọc được** (bàn ~350 px, số ô nhoè, HUD 2 dòng, 55% dưới màn trống).
+
+## KẾ HOẠCH PHIÊN SAU (viết 2026-12-09 khuya, người dùng yêu cầu)
+
+### Đã đạt (tính tới `dev` `ef7ff6e` + nhánh Agy)
+| Mảng | Kết quả | Trạng thái |
+|---|---|---|
+| Style | Nét mực + tô phẳng 2 tông, `style-vietnam.json` + `style_check` (OKLCH chroma/lightness, bậc bóng, lớp cảnh, mật độ trong khung, vật nổi, màu ghế) | trong `dev` |
+| Sa bàn | `src/render/board3d.js` + `src/render/three/*` dùng chung code với lab; `focus(i)`, `pick`, `moveToken`, `setQuality`, `__styleReport()`; 284 lần vẽ | trong `dev` (U17–U17g) |
+| Nhân vật | 12 GLB nét mực, dáng nhảy/vui, đạo cụ gắn tay; vòng chân 4 màu ghế (#C93A2B #22509E #EAB22C #44A182) | trong `dev` (A21–A21e) |
+| Dải đất 40 ô | Góc GLB, 5 địa danh, manifest `board-vietnam.json`, preview | **nhánh `agy/assets`, chờ duyệt** (A22) |
+| Đồ họa thấp | `src/ui/gfx.js` (`resolveGfx`, `gfxToggleLabel`, `createFpsGuard`) + 6 test | trong `dev` (K9 phần 1), **chưa gắn vào game** |
+| Kaizen | K12, K13 thành `auto` | trong `dev` |
+
+**Chưa có:** game thật vẫn dùng bàn CSS cũ; sa bàn 3D chỉ chạy trong lab/demo. Chưa push `dev` (`474d079`, `ef7ff6e`).
+
+### Việc, theo thứ tự
+1. **Người dùng duyệt A22** (xem `design/lab/board-vietnam.html`; cần server, hỏi trước khi bật). Đồng ý → Claude merge `agy/assets` → `dev`, `bash scripts/check.sh`, push.
+2. **A22b (Agy, nhỏ)** — sửa theo Haiku: dây điện không bay qua ô/sông (bỏ hoặc cắt theo `scenicLayout`); mép núi lùi khỏi hàng ô trên trái; lô 5–6 và lô chạm mép đường lùi vào; ảnh kiểm `a22-edge` đủ khung. Nhận: máy kiểm đạt, `floatingObjects` = 0, Haiku không thấy đè.
+   - Phần trong `src/render/three/*` (núi, lô) là vùng Codex → gộp vào U18 hoặc U18a, Agy chỉ ghi đề xuất.
+3. **K7 khung + K9 phần 2 (Claude, `src/main.js`, `src/ui/*`, `src/style.css`)** — đưa sa bàn vào game thật:
+   - a. `gfx = resolveGfx({ param: ?gfx, stored: localStorage GFX_KEY, webgl: detectWebGL() })`; chỉ khi `gfx === '3d'` và `app.layout === 'go'` mới `await import('./render/board3d.js')` (nạp lười, bản Đơn giản không tải three.js).
+   - b. Canvas: một `<canvas id="board3d">` cố định ngoài `#root` (vì `render()` gán lại `root.innerHTML`); đặt chồng lên vị trí `.go-stage` mỗi lần `render()`; ẩn bàn CSS (`.go .board`) và lớp quân `pieces` khi 3D bật. Tạo board một lần mỗi ván, `dispose()` khi rời màn chơi.
+   - c. Sau mỗi `render()` ở màn chơi: `board.update(viewFor3d(S))` — `{ owner, houses, players: S.players.map((p, i) => ({ pos: app.pos[i], color: SEAT_COLORS[i] })) }`. `SEAT_COLORS` đọc từ `assets/3d/palette-vietnam.json` `seatColors` (sửa fallback `PLAYER_COLORS` lệch trong `src/render/three/seatColors.js` = đề xuất cho Codex U18).
+   - d. Đi quân: nhánh `walk`/`jump` trong vòng sự kiện (`main.js` ~301) gọi `board.moveToken(seat, path, done)` thay `pieces.walk` khi 3D.
+   - e. Camera: `board.focus(app.pos[S.turn])` khi đổi lượt; màn hẹp (< 700 px) luôn focus, màn rộng `focus(null)` (cả bàn). Thay `applyZoom` khi 3D.
+   - f. Chạm ô: `board.pick(x, y)` → mở thẻ ô như bấm `[data-tile]` hiện nay.
+   - g. Nút "Đồ họa: 3D/Đơn giản" (`gfxToggleLabel`) trong ngăn kéo cạnh nút bố cục; lưu `GFX_KEY`; `createFpsGuard` gọi mỗi khung, báo 1 lần "Máy chậm, chuyển Đơn giản?" (toast, không dùng `confirm`).
+   - h. Cờ chủ đất + chấm `own` trong `view.js` (dòng 217, 237) và thẻ người chơi dùng màu ghế thay `pieceColor(piece)`.
+   - Test: `tests/gfx-wire.test.mjs` (hàm thuần `viewFor3d`, chọn chế độ); e2e: `?gfx=simple` không tải `three`, `?gfx=3d` có canvas + `__styleReport().drawCalls` > 0. Nhận: `bash scripts/check.sh` xanh, 0 lỗi console, chơi trọn 1 ván 2 bot ở cả 2 chế độ.
+4. **U18 (Codex)** — sa bàn đọc `assets/3d/board-vietnam.json` (4 góc GLB, địa danh); cache GLB; instancing cho cây/đá/rào; AnimationMixer 4 nhân vật (đứng/đi/nhảy/vui theo sự kiện); sửa núi/lô đè ô (từ A22b); `PLAYER_COLORS` fallback = `seatColors`. Nhận: `style_check` đạt, lần vẽ ≤ 284, test + render xanh.
+5. **Khung điện thoại 390 px (K7 + Codex)** — vấn đề lớn nhất còn lại: bàn vừa chiều ngang, camera dọc/zoom theo ô đang tới lượt (`focus`), nhãn ô to hơn, HUD không đè bàn, không để 55% màn trống. Đo: Haiku xem ảnh 390 px; thêm vào `style_check` một chỉ số "phần màn có bàn ≥ 60%" khi `focus` bật.
+6. **Cổng 1**: người dùng chơi thử bản 3D trong game. Đạt → Đợt 2 (A24, A25, A23 + U20, K7 đủ, K8) và A26.
+
+### Ghi chú vận hành
+- Hub `.trim is not a function` = K3 (cần khởi động lại hub MCP), kiểm bằng `git log` của worker.
+- Dev server 5173 đang tắt (thiếu RAM): hỏi người dùng trước khi bật. Mỗi phiên ≤ 80k token, `/clear` sau mỗi mốc.
 - File lab đã vào `dev` qua merge; bản chép tạm cũ nằm ở scratchpad, không cần nữa.
 - Câu hỏi còn treo: người dùng từng chạy `colab new` trong Monopoly-codex (lệnh không có), chưa rõ họ định làm gì.
 
