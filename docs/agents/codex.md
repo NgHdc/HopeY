@@ -181,3 +181,9 @@
 - Done: replaced 12-accent ring checks with four-seat OKLab distance rules; accents now produce soft warnings only. Rings, tiles and owner flags read `view.players[seat].color` with one shared fallback.
 - Files/checks: `tools/art/style_check{_core.mjs,.mjs}`, schema, `src/render/{board3d.js,three/*}`, render tests; npm 142/142, render 34/34, demo style check passed on port 5181.
 - Next: Agy adds `seatColors` to palette and the style JSON path; Claude passes the same four seat colors in the game view. No U17f work started.
+
+## 2026-12-09 · U17f
+- Done: restored lab tree, roadside and terrain/river builders in the official 40-tile scene; packed the lab tile decals into one 40-cell atlas, raised/thickened outlines, and added `layerCounts`/`minLayerCounts`.
+- Lab → src map for Agy: `boardInk.js` → `board3d.js`; `inkShader.js` + `inkPass.js` → `three/ink.js`; `terrainInk.js`, `trees.js`, `props.js`, `sky.js`, `characters.js`, `houses.js`, `dragonBridge.js`, `glbLoader.js`, `stackMesh.js` → same names in `src/render/three/`; `stackScenery.js` → `three/landmarks.js`; lab `three/layout.js` → `three/scenicLayout.js`, with the 40-tile ring in `three/layout.js`/`three/tiles.js`.
+- Checks/files: `tools/art/style-board3d-demo.json` uses lab scene counts (24 trees, 11 rocks, 10 bushes, 8 roadside props, 4 shader clouds, 56 bank stones); 284 calls/0 console errors, 142 project and 35 render tests pass; `fixtures/u17f-compare.png` and `u17f-390.png` under 400 KB. The lab source currently has no separate sign or bench builder; its lamps are part of the bridge/road builders.
+- Next/proposals: Agy should import the mapped `src/` modules from `design/lab/board-ink.html` and add `minLayerCounts` from `tools/art/style-board3d-demo.json` to Agy-owned `assets/3d/style-vietnam.json`; Claude can mark K13 `auto` with `tests/render/style_check.test.mjs`. Full-board camera still makes the shared scenery small at 390 px (K7 zoom).
