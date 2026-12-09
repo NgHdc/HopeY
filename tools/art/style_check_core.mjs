@@ -49,12 +49,6 @@ export function oklabDeltaE(hexA, hexB) {
   return Math.hypot(a.lightness - b.lightness, a.a - b.a, a.b - b.b);
 }
 
-function oklchHueGap(a, b) {
-  const hue = color => (Math.atan2(color.b, color.a) * 180 / Math.PI + 360) % 360;
-  const gap = Math.abs(hue(a) - hue(b));
-  return Math.min(gap, 360 - gap);
-}
-
 export function resolvePalettePath(stylePath, paletteFile = 'palette.json') {
   return isAbsolute(paletteFile) ? paletteFile : resolve(dirname(resolve(stylePath)), paletteFile);
 }
@@ -71,8 +65,15 @@ export function paletteColors(value, path = 'palette') {
   return [];
 }
 
+function seatColorsOf(value, palette) {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value) return null;
+  return value.split('.').reduce((node, key) => node?.[key], palette);
+}
+
 export function evaluateStyle(style, palette, pages) {
   const failures = [];
+  const warnings = [];
   const data = new Map();
   const limits = style.budgets || {};
   const specs = [
@@ -85,16 +86,11 @@ export function evaluateStyle(style, palette, pages) {
   if (style.maxLightness !== undefined) specs.push(['lightness', style.maxLightness]);
   if (style.requiredLayers !== undefined) specs.push(['layers', 0]);
   if (style.maxShadingSteps !== undefined) specs.push(['shadingSteps', style.maxShadingSteps]);
-  if (style.minAccentDeltaE !== undefined)
-    data.set('accentDeltaE', { limit: style.minAccentDeltaE, worst: Infinity,
-      pass: Number.isFinite(style.minAccentDeltaE) && style.minAccentDeltaE > 0 });
-  const characterAccents = palette?.inkStyle?.characterAccents;
-  if (characterAccents && Object.keys(characterAccents).length >= 2) {
-    const hueLimit = style.sameHueDeg ?? 30;
-    const distanceLimit = style.sameHueMinDeltaE ?? .20;
-    data.set('sameHueDeltaE', { limit: distanceLimit, worst: Infinity,
-      pass: Number.isFinite(hueLimit) && hueLimit > 0 && hueLimit <= 180 &&
-        Number.isFinite(distanceLimit) && distanceLimit > 0 });
+  if (style.seatColors !== undefined) {
+    const abLimit = style.minSeatAbDist ?? .10;
+    const deltaLimit = style.minAccentDeltaE ?? .10;
+    data.set('seatAbDist', { limit: abLimit, worst: Infinity, pass: Number.isFinite(abLimit) && abLimit > 0 });
+    data.set('seatDeltaE', { limit: deltaLimit, worst: Infinity, pass: Number.isFinite(deltaLimit) && deltaLimit > 0 });
   }
   for (const [name, limit] of specs) data.set(name, { limit, worst: 0, pass: Number.isFinite(limit) });
   const sourceHexes = new Set();
@@ -161,54 +157,47 @@ export function evaluateStyle(style, palette, pages) {
     if (sourceHexes.has(normalizedHex(color.hex)))
       measure('paletteChroma', oklch(color.hex).chroma, `${color.path} ${color.hex}`);
   }
-  if (data.has('accentDeltaE')) {
+  if (style.minAccentDeltaE !== undefined) {
     const ids = style.accentIds;
     const accents = palette?.inkStyle?.characterAccents || {};
-    if (!Array.isArray(ids) || ids.length < 2 || new Set(ids).size !== ids.length) {
-      measure('contract', 1, 'accentIds');
-    } else {
+    if (Array.isArray(ids) && ids.length >= 2 && new Set(ids).size === ids.length) {
       const entries = ids.map(id => {
         const key = id.replace(/^player-\d+-/, '');
         const hex = accents[key] || palette?.players?.find(player => player.id === key)?.color;
-        if (typeof hex !== 'string' || !HEX.test(hex)) measure('contract', 1, `accent ${id}`);
         return { id, hex };
       });
       if (entries.every(entry => typeof entry.hex === 'string' && HEX.test(entry.hex))) {
         for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
           const distance = oklabDeltaE(entries[i].hex, entries[j].hex);
-          const item = data.get('accentDeltaE');
-          item.worst = Math.min(item.worst, distance);
-          if (distance < item.limit) {
-            item.pass = false;
-            failures.push(`accentDeltaE: ${entries[i].id}/${entries[j].id} (${distance.toFixed(4)} < ${item.limit})`);
-          }
+          if (distance < style.minAccentDeltaE)
+            warnings.push(`accentDeltaE: ${entries[i].id}/${entries[j].id} (${distance.toFixed(4)} < ${style.minAccentDeltaE})`);
         }
       }
     }
-    if (!Number.isFinite(data.get('accentDeltaE').worst)) data.get('accentDeltaE').worst = 0;
   }
-  if (data.has('sameHueDeltaE')) {
-    const entries = Object.entries(characterAccents).map(([id, hex]) => ({ id, hex, color: HEX.test(hex) ? oklch(hex) : null }));
-    for (const entry of entries) if (!entry.color) measure('contract', 1, `accent ${entry.id}`);
-    if (entries.every(entry => entry.color)) {
-      for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
-        const a = entries[i], b = entries[j];
-        const grey = a.color.chroma < .03 || b.color.chroma < .03;
-        const gap = grey ? null : oklchHueGap(a.color, b.color);
-        if (grey || gap < (style.sameHueDeg ?? 30)) {
-          const distance = Math.hypot(a.color.lightness - b.color.lightness, a.color.a - b.color.a, a.color.b - b.color.b);
-          const item = data.get('sameHueDeltaE');
-          item.worst = Math.min(item.worst, distance);
-          if (distance < item.limit) {
+  if (data.has('seatAbDist')) {
+    const colors = seatColorsOf(style.seatColors, palette);
+    if (!Array.isArray(colors) || colors.length !== 4 || colors.some(hex => typeof hex !== 'string' || !HEX.test(hex)))
+      measure('contract', 1, 'seatColors: cần đúng 4 màu hex');
+    else {
+      const labs = colors.map(oklch);
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+        const ab = Math.hypot(labs[i].a - labs[j].a, labs[i].b - labs[j].b);
+        const delta = Math.hypot(labs[i].lightness - labs[j].lightness, ab);
+        for (const [name, value] of [['seatAbDist', ab], ['seatDeltaE', delta]]) {
+          const item = data.get(name);
+          item.worst = Math.min(item.worst, value);
+          if (value < item.limit) {
             item.pass = false;
-            failures.push(`sameHueDeltaE: ${a.id} ${a.hex}/${b.id} ${b.hex} hue=${grey ? 'grey' : `${gap.toFixed(1)}°`} ΔE=${distance.toFixed(4)} < ${item.limit}`);
+            failures.push(`${name}: ghế ${i}/${j} ${colors[i]}/${colors[j]} (${value.toFixed(4)} < ${item.limit})`);
           }
         }
       }
     }
-    if (!Number.isFinite(data.get('sameHueDeltaE').worst)) data.get('sameHueDeltaE').worst = 0;
+    for (const name of ['seatAbDist', 'seatDeltaE'])
+      if (!Number.isFinite(data.get(name).worst)) data.get(name).worst = 0;
   }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
   const checks = [...data].map(([name, item]) => ({ name, pass: item.pass, worst: Number(item.worst.toFixed(3)) }));
-  return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10) };
+  return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10), warnings: warnings.slice(0, 10) };
 }

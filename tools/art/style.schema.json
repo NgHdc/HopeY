@@ -3,8 +3,12 @@
   "title": "Phố Giấy style rules",
   "type": "object",
   "properties": {
-    "sameHueDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 180, "default": 30 },
-    "sameHueMinDeltaE": { "type": "number", "exclusiveMinimum": 0, "default": 0.20 },
+    "seatColors": { "oneOf": [
+      { "type": "string", "minLength": 1, "description": "Dot path into palette JSON" },
+      { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "string", "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" } }
+    ] },
+    "minSeatAbDist": { "type": "number", "exclusiveMinimum": 0, "default": 0.10 },
+    "minAccentDeltaE": { "type": "number", "exclusiveMinimum": 0, "default": 0.10, "description": "Hard minimum for seat colors; soft warning for character accents" },
     "requiredLayers": {
       "type": "array",
       "uniqueItems": true,

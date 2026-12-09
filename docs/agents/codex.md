@@ -177,3 +177,7 @@
 - Done: added OKLCH same-hue accent checks across all `characterAccents`, with grey handling, compact pair reports and schema defaults.
 - Files/checks: `tools/art/style_check_core.mjs`, `tools/art/style.schema.json`, `tests/render/style_check.test.mjs`; `npm test` 142/142, render 34/34 pass.
 - Next: A21c's four named pairs measure ΔE 0.2005–0.2504, so default 0.20 passes them; regression uses 0.26 and Agy/Claude should choose the production threshold or a pattern rule.
+## 2026-12-09 · U17e2
+- Done: replaced 12-accent ring checks with four-seat OKLab distance rules; accents now produce soft warnings only. Rings, tiles and owner flags read `view.players[seat].color` with one shared fallback.
+- Files/checks: `tools/art/style_check{_core.mjs,.mjs}`, schema, `src/render/{board3d.js,three/*}`, render tests; npm 142/142, render 34/34, demo style check passed on port 5181.
+- Next: Agy adds `seatColors` to palette and the style JSON path; Claude passes the same four seat colors in the game view. No U17f work started.

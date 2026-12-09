@@ -5,11 +5,11 @@ import * as THREE from '../../../vendor/three/three.module.js';
 import { tilePosition } from './layout.js';
 import { PALETTE_INK, createCelMaterial } from './ink.js';
 import { loadCelGLB } from './glbLoader.js';
+import { seatColor } from './seatColors.js';
 
 const AVATAR_IDS = ['non-la', 'xich-lo', 'ao-dai', 'be-den-long', 'chu-do', 'co-hoa',
   'co-vuon', 'hai-dang', 'ngu-dan', 'ong-do', 'tha-dieu', 'tho-gom'];
-const PLAYER_COLORS = ['#C93A2B', '#D9A434', '#B84274', '#3E7F64'];
-const DEFAULT_ROSTER = AVATAR_IDS.map((id, seat) => ({ id, color: PLAYER_COLORS[seat % 4],
+const DEFAULT_ROSTER = AVATAR_IDS.map((id, seat) => ({ id,
   glb: new URL(`../../../assets/avatars/lab/${id}-rigged.glb`, import.meta.url).href, pos: seat }));
 
 const TARGET_HEIGHT = 0.60;
@@ -117,7 +117,7 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
     const rig = new THREE.Group();
     root.add(rig);
 
-    const ring = createThinPlayerRing(cfg.color);
+    const ring = createThinPlayerRing(seatColor(null, seat));
     root.add(ring.ringGroup);
 
     const modelHolder = new THREE.Group();
@@ -252,7 +252,7 @@ function softenCharacterColors(glb, maxSat = 0.82) {
         continue;
       }
       slot.root.visible = true;
-      if (p.color) slot.ring.colorMat.color.set(p.color);
+      slot.ring.colorMat.color.set(seatColor(playersArr, i));
       if (!slot.hop && Number.isInteger(p.pos)) {
         slot.curTile = Math.max(0, Math.min(39, p.pos));
       }

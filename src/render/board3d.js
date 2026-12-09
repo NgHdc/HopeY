@@ -15,6 +15,7 @@ import { buildInkStreetProps } from './three/props.js';
 import { buildInkTerrain, buildInkRiverAndRoadBridge } from './three/terrainInk.js';
 import { buildInkDragonBridge } from './three/dragonBridge.js';
 import { buildInkCharacters } from './three/characters.js';
+import { seatColor } from './three/seatColors.js';
 import { buildInkHousesLayer } from './three/houses.js';
 import { BOARD_MIN_X, BOARD_MAX_X, BOARD_MIN_Z, BOARD_MAX_Z } from './three/scenicLayout.js';
 
@@ -28,7 +29,6 @@ export function detectWebGL() {
 
 const PITCH = Math.PI * 44 / 180;
 const ANGLES = [0.14, 0.64, 1.14, 1.64].map(n => n * Math.PI);
-const PLAYER_COLORS = ['#C93A2B', '#467FA6', '#D9A434', '#3E7F64'];
 
 export function createBoard3D(canvas, options = {}) {
   if (!canvas) throw new TypeError('createBoard3D cần canvas');
@@ -144,7 +144,7 @@ export function createBoard3D(canvas, options = {}) {
     scenicHouses?.applyOwners(view.owner, view.players || []);
     for (let i = 0; i < TILE_COUNT; i++) {
       const seat = view.owner?.[i];
-      tiles.setOwner(i, seat == null ? null : view.players?.[seat]?.color || PLAYER_COLORS[seat % 4]);
+      tiles.setOwner(i, seat == null ? null : seatColor(view.players, seat));
     }
     characters?.applyPlayers(view.players || []);
   }

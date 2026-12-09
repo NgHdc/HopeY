@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 import { createBoard3D, detectWebGL } from '../../src/render/board3d.js';
 import { TILE_POSITIONS, LOT_POSITIONS, tilePosition } from '../../src/render/three/layout.js';
 import { tileScreen, pickTile } from '../../src/render/three/projection.js';
+import { PLAYER_COLORS, seatColor } from '../../src/render/three/seatColors.js';
 
 const projection = { width: 900, height: 650, yaw: Math.PI * 0.14, pitch: Math.PI * 44 / 180, zoom: 1, frustum: 17 };
+
+test('màu ghế đọc từ view và có một bảng dự phòng', () => {
+  assert.equal(PLAYER_COLORS.length, 4);
+  assert.equal(seatColor([{ color: '#123456' }], 0), '#123456');
+  assert.equal(seatColor([], 1), PLAYER_COLORS[1]);
+});
 
 test('40 ô tạo bốn cạnh và lô nằm sát mép ngoài', () => {
   assert.equal(TILE_POSITIONS.length, 40);
