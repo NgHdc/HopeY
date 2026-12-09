@@ -6,25 +6,32 @@ import { tilePos } from '../three/layout.js';
 import { PALETTE_INK, createCelMaterial } from './inkShader.js';
 import { loadCelGLB } from './glbLoader.js';
 
+export const SEAT_COLORS = [
+  '#C93A2B', // Ghế 1 · Đỏ son (playerRed)
+  '#22509E', // Ghế 2 · Xanh chàm (districts.8)
+  '#EAB22C', // Ghế 3 · Vàng rồng (dragonGold)
+  '#44A182', // Ghế 4 · Xanh ngọc
+];
+
 export const CHARACTER_ROSTER = [
-  { id: 'non-la',      name: 'Cô Hai',       group: 'Dải đất',  color: '#C93A2B', ringPattern: 'dots',    glb: '../../assets/avatars/lab/non-la-rigged.glb' },
-  { id: 'xich-lo',     name: 'Bác Ba',       group: 'Dải đất',  color: '#E68A1E', ringPattern: 'stripes', glb: '../../assets/avatars/lab/xich-lo-rigged.glb' },
-  { id: 'ao-dai',      name: 'Minh Thư',     group: 'Dải đất',  color: '#DE74B0', ringPattern: 'dots',    glb: '../../assets/avatars/lab/ao-dai-rigged.glb' },
-  { id: 'ong-do',      name: 'Ông Đồ',       group: 'Dải đất',  color: '#36B5B0', ringPattern: 'stripes', glb: '../../assets/avatars/lab/ong-do-rigged.glb' },
-  { id: 'ngu-dan',     name: 'Anh Năm',      group: 'Dải đất',  color: '#2874C4', ringPattern: 'stripes', glb: '../../assets/avatars/lab/ngu-dan-rigged.glb' },
-  { id: 'tha-dieu',    name: 'Bé Tí',        group: 'Dải đất',  color: '#52A842', ringPattern: 'dots',    glb: '../../assets/avatars/lab/tha-dieu-rigged.glb' },
-  { id: 'chu-do',      name: 'Ông Lái Đò',   group: 'Phố Giấy', color: '#2C3578', ringPattern: 'plain',   glb: '../../assets/avatars/lab/chu-do-rigged.glb' },
-  { id: 'co-hoa',      name: 'Chị Hoa',      group: 'Phố Giấy', color: '#8A4EC2', ringPattern: 'ticks',   glb: '../../assets/avatars/lab/co-hoa-rigged.glb' },
-  { id: 'tho-gom',     name: 'Bác Thợ Gốm',  group: 'Phố Giấy', color: '#8C4820', ringPattern: 'plain',   glb: '../../assets/avatars/lab/tho-gom-rigged.glb' },
-  { id: 'be-den-long', name: 'Bé Lồng Đèn',  group: 'Phố Giấy', color: '#E2CA28', ringPattern: 'ticks',   glb: '../../assets/avatars/lab/be-den-long-rigged.glb' },
-  { id: 'co-vuon',     name: 'Chị Vườn Sen', group: 'Phố Giấy', color: '#145C46', ringPattern: 'plain',   glb: '../../assets/avatars/lab/co-vuon-rigged.glb' },
-  { id: 'hai-dang',    name: 'Bác Hải Đăng', group: 'Phố Giấy', color: '#6B1C3A', ringPattern: 'ticks',   glb: '../../assets/avatars/lab/hai-dang-rigged.glb' },
+  { id: 'non-la',      name: 'Cô Hai',       group: 'Dải đất',  color: '#C93A2B', glb: '../../assets/avatars/lab/non-la-rigged.glb' },
+  { id: 'xich-lo',     name: 'Bác Ba',       group: 'Dải đất',  color: '#E68A1E', glb: '../../assets/avatars/lab/xich-lo-rigged.glb' },
+  { id: 'ao-dai',      name: 'Minh Thư',     group: 'Dải đất',  color: '#DE74B0', glb: '../../assets/avatars/lab/ao-dai-rigged.glb' },
+  { id: 'ong-do',      name: 'Ông Đồ',       group: 'Dải đất',  color: '#36B5B0', glb: '../../assets/avatars/lab/ong-do-rigged.glb' },
+  { id: 'ngu-dan',     name: 'Anh Năm',      group: 'Dải đất',  color: '#2874C4', glb: '../../assets/avatars/lab/ngu-dan-rigged.glb' },
+  { id: 'tha-dieu',    name: 'Bé Tí',        group: 'Dải đất',  color: '#52A842', glb: '../../assets/avatars/lab/tha-dieu-rigged.glb' },
+  { id: 'chu-do',      name: 'Ông Lái Đò',   group: 'Phố Giấy', color: '#2C3578', glb: '../../assets/avatars/lab/chu-do-rigged.glb' },
+  { id: 'co-hoa',      name: 'Chị Hoa',      group: 'Phố Giấy', color: '#8A4EC2', glb: '../../assets/avatars/lab/co-hoa-rigged.glb' },
+  { id: 'tho-gom',     name: 'Bác Thợ Gốm',  group: 'Phố Giấy', color: '#8C4820', glb: '../../assets/avatars/lab/tho-gom-rigged.glb' },
+  { id: 'be-den-long', name: 'Bé Lồng Đèn',  group: 'Phố Giấy', color: '#E2CA28', glb: '../../assets/avatars/lab/be-den-long-rigged.glb' },
+  { id: 'co-vuon',     name: 'Chị Vườn Sen', group: 'Phố Giấy', color: '#145C46', glb: '../../assets/avatars/lab/co-vuon-rigged.glb' },
+  { id: 'hai-dang',    name: 'Bác Hải Đăng', group: 'Phố Giấy', color: '#6B1C3A', glb: '../../assets/avatars/lab/hai-dang-rigged.glb' },
 ];
 
 const DEFAULT_ROSTER = [
-  { id: 'non-la', name: 'Cô Hai', color: '#C93A2B', ringPattern: 'dots', glb: '../../assets/avatars/lab/non-la-rigged.glb', pos: 0 },
-  { id: 'xich-lo', name: 'Bác Ba', color: '#E68A1E', ringPattern: 'stripes', glb: '../../assets/avatars/lab/xich-lo-rigged.glb', pos: 3 },
-  { id: 'ao-dai', name: 'Minh Thư', color: '#DE74B0', ringPattern: 'dots', glb: '../../assets/avatars/lab/ao-dai-rigged.glb', pos: 6 },
+  { id: 'non-la', name: 'Cô Hai', color: '#C93A2B', glb: '../../assets/avatars/lab/non-la-rigged.glb', pos: 0 },
+  { id: 'xich-lo', name: 'Bác Ba', color: '#E68A1E', glb: '../../assets/avatars/lab/xich-lo-rigged.glb', pos: 3 },
+  { id: 'ao-dai', name: 'Minh Thư', color: '#DE74B0', glb: '../../assets/avatars/lab/ao-dai-rigged.glb', pos: 6 },
 ];
 
 const TARGET_HEIGHT = 0.60;
@@ -99,78 +106,14 @@ function refineNonLaHat(glb) {
   }
 }
 
-/** Gộp danh sách BufferGeometry nhỏ (chỉ position + normal) thành 1 geometry duy nhất (1 draw call). */
-function mergeSimpleGeometries(geoms) {
-  const nonIndexed = geoms.map(g => (g.index ? g.toNonIndexed() : g));
-  let totalVerts = 0;
-  for (const g of nonIndexed) totalVerts += g.attributes.position.count;
-  const positions = new Float32Array(totalVerts * 3);
-  const normals = new Float32Array(totalVerts * 3);
-  let offset = 0;
-  for (const g of nonIndexed) {
-    if (!g.attributes.normal) g.computeVertexNormals();
-    positions.set(g.attributes.position.array, offset * 3);
-    normals.set(g.attributes.normal.array, offset * 3);
-    offset += g.attributes.position.count;
-    g.dispose();
-  }
-  const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  return merged;
-}
-
-/** Tạo geometry hoa văn nét mực trên vòng chân (stripes | dots | ticks), mỗi vòng chỉ +1 draw call. */
-function buildRingPatternGeometry(pattern) {
-  const parts = [];
-  if (pattern === 'stripes') {
-    // 8 vạch hướng tâm đậm cắt ngang toàn bộ dải màu (đọc rõ ở cỡ bàn cờ)
-    const count = 8;
-    const rMid = 0.178;
-    const rLen = 0.088;
-    const width = 0.038;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const g = new THREE.BoxGeometry(rLen, 0.005, width);
-      g.rotateY(-a);
-      g.translate(Math.cos(a) * rMid, 0.0145, Math.sin(a) * rMid);
-      parts.push(g);
-    }
-  } else if (pattern === 'dots') {
-    // 7 chấm mực tròn đậm nổi rõ giữa dải màu
-    const count = 7;
-    const rMid = 0.176;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + 0.22;
-      const g = new THREE.CylinderGeometry(0.028, 0.029, 0.005, 8);
-      g.translate(Math.cos(a) * rMid, 0.0145, Math.sin(a) * rMid);
-      parts.push(g);
-    }
-  } else if (pattern === 'ticks') {
-    // 10 khía mực đậm vươn ra ngoài vành lên mặt đá sáng (đọc rõ kể cả trên màu trầm)
-    const count = 10;
-    const rMid = 0.244;
-    const rLen = 0.066;
-    const width = 0.028;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const g = new THREE.BoxGeometry(rLen, 0.0055, width);
-      g.rotateY(-a);
-      g.translate(Math.cos(a) * rMid, 0.0125, Math.sin(a) * rMid);
-      parts.push(g);
-    }
-  }
-  return parts.length ? mergeSimpleGeometries(parts) : null;
-}
-
-/** Tạo vòng màu người chơi mỏng dưới chân (dạng đĩa viền mực mảnh + hoa văn K12, không thành bệ dày). */
-export function createThinPlayerRing(colorHex, ringPattern = 'plain') {
+/** Tạo vòng màu ghế mỏng dưới chân (dạng đĩa viền mực mảnh, dùng 4 màu ghế cố định). */
+export function createThinPlayerRing(colorHex) {
   const ringGroup = new THREE.Group();
   const outerMat = createCelMaterial({ color: PALETTE_INK.ink, threshold: 0.08, shadowStrength: 0.30 });
   const colorMat = createCelMaterial({ color: colorHex, threshold: 0.08, shadowStrength: 0.35 });
   const innerMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.08, shadowStrength: 0.35 });
 
-  // Vòng mảnh sát mặt ô (tổng độ dày chỉ 0.014, dải màu đủ rộng để đọc hoa văn ở cỡ bàn cờ)
+  // Vòng mảnh sát mặt ô (tổng độ dày 0.014, màu ghế trơn rõ nét ở cỡ bàn cờ)
   const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.238, 0.244, 0.008, 22), outerMat);
   outer.position.y = 0.004;
   outer.receiveShadow = true;
@@ -185,23 +128,13 @@ export function createThinPlayerRing(colorHex, ringPattern = 'plain') {
 
   ringGroup.add(outer, band, center);
 
-  const patGeom = buildRingPatternGeometry(ringPattern);
-  let patternMesh = null;
-  if (patGeom) {
-    patternMesh = new THREE.Mesh(patGeom, outerMat);
-    patternMesh.receiveShadow = true;
-    ringGroup.add(patternMesh);
-  }
-
   return {
     ringGroup,
     colorMat,
-    ringPattern,
     dispose() {
       outer.geometry.dispose();
       band.geometry.dispose();
       center.geometry.dispose();
-      if (patternMesh) patternMesh.geometry.dispose();
       outerMat.dispose();
       colorMat.dispose();
       innerMat.dispose();
@@ -220,7 +153,8 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
     const rig = new THREE.Group();
     root.add(rig);
 
-    const ring = createThinPlayerRing(cfg.color, cfg.ringPattern);
+    const seatColor = SEAT_COLORS[seat % SEAT_COLORS.length];
+    const ring = createThinPlayerRing(seatColor);
     root.add(ring.ringGroup);
 
     const modelHolder = new THREE.Group();
@@ -367,7 +301,7 @@ function softenCharacterColors(glb, maxSat = 0.82) {
         continue;
       }
       slot.root.visible = true;
-      if (p.color) slot.ring.colorMat.color.set(p.color);
+      slot.ring.colorMat.color.set(p.seatColor || SEAT_COLORS[i % SEAT_COLORS.length]);
       if (!slot.hop && Number.isInteger(p.pos)) {
         slot.curTile = Math.max(0, Math.min(10, p.pos));
       }

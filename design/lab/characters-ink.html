@@ -177,7 +177,7 @@
       <a class="back-link" href="./board-ink.html">← Sa bàn</a>
       <button id="btn-view-closeup" class="btn active" type="button">Cận cảnh</button>
       <button id="btn-view-board" class="btn" type="button">Cỡ bàn cờ</button>
-      <button id="btn-view-rings" class="btn" type="button">Vòng chân</button>
+      <button id="btn-view-seats" class="btn" type="button">4 ghế (Seats)</button>
       <button id="btn-view-poses" class="btn" type="button">3 dáng (Poses)</button>
       <button data-anim="idle" class="btn active" type="button">Đứng (Idle)</button>
       <button data-anim="jump" class="btn" type="button">Nhảy (Jump)</button>
@@ -196,14 +196,14 @@
     import { PALETTE_INK, createCelMaterial } from './ink/inkShader.js';
     import { createInkPipeline } from './ink/inkPass.js';
     import { loadCelGLB } from './ink/glbLoader.js';
-    import { CHARACTER_ROSTER, createThinPlayerRing } from './ink/characters.js';
+    import { CHARACTER_ROSTER, SEAT_COLORS, createThinPlayerRing } from './ink/characters.js';
 
     const canvas = document.getElementById('gallery-canvas');
     const labelsEl = document.getElementById('labels');
     const statsEl = document.getElementById('stats');
     const btnViewCloseup = document.getElementById('btn-view-closeup');
     const btnViewBoard = document.getElementById('btn-view-board');
-    const btnViewRings = document.getElementById('btn-view-rings');
+    const btnViewSeats = document.getElementById('btn-view-seats');
     const btnViewPoses = document.getElementById('btn-view-poses');
     const animBtns = Array.from(document.querySelectorAll('button[data-anim]'));
     const btnRot = document.getElementById('btn-rot');
@@ -213,7 +213,14 @@
 
     const params = new URLSearchParams(location.search);
     const rawView = params.get('view');
-    let viewMode = rawView === 'board' ? 'board' : rawView === 'poses' ? 'poses' : rawView === 'rings' ? 'rings' : 'closeup';
+    const hasSeatParam = params.has('seat');
+    let viewMode = hasSeatParam || rawView === 'seats'
+      ? 'seats'
+      : rawView === 'board'
+        ? 'board'
+        : rawView === 'poses'
+          ? 'poses'
+          : 'closeup';
     let animMode = ['idle', 'jump', 'happy', 'sad'].includes(params.get('anim')) ? params.get('anim') : 'idle';
     const freezeTime = params.has('t') ? Number(params.get('t')) : null;
     chkSpin.checked = params.get('spin') === '1';
@@ -272,9 +279,11 @@
 
     // 1 InstancedMesh cho 12 phiến ô đá 1.0×1.0 (lưới 12 nhân vật)
     const gridGroup = new THREE.Group();
+    const seatsGroup = new THREE.Group();
+    seatsGroup.visible = false;
     const posesGroup = new THREE.Group();
     posesGroup.visible = false;
-    scene.add(gridGroup, posesGroup);
+    scene.add(gridGroup, seatsGroup, posesGroup);
 
     const tileGeom = new THREE.BoxGeometry(0.94, 0.04, 0.94);
     const tileMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.12, shadowStrength: 0.38 });
@@ -283,8 +292,10 @@
     tiles.castShadow = true;
 
     const slots = [];
+    const seatSlots = [];
     const poseSlots = [];
     const poseHeaders = [];
+    let seatsBuilt = false;
     let posesBuilt = false;
     let modelAngle = 0.22;
     let width = 1;
@@ -313,17 +324,15 @@
         camera.bottom = -frustumH / 2;
         camera.position.set(0, 12.2, 12.6);
         camera.lookAt(0, 0.20, -0.15);
-      } else if (viewMode === 'rings') {
-        // Cận cảnh 12 vòng chân từ góc cao ~68°, chừa khoảng trên cho thanh công cụ và dưới cho nhãn hàng 3
-        const gridW = COLS * CELL_X + 0.90;
-        const gridH = ROWS * CELL_Z + 1.40;
-        const frustumH = Math.max(gridH * 0.98, gridW / aspect);
+      } else if (viewMode === 'seats') {
+        // 4 nhân vật đứng cạnh nhau theo 4 màu ghế cố định ở cỡ bàn cờ (góc 44°)
+        const frustumH = Math.max(5.4, 7.6 / aspect);
         camera.left = (-frustumH * aspect) / 2;
         camera.right = (frustumH * aspect) / 2;
         camera.top = frustumH / 2;
         camera.bottom = -frustumH / 2;
-        camera.position.set(0, 13.0, 4.6);
-        camera.lookAt(0, 0.02, -0.35);
+        camera.position.set(0, 12.2, 12.6);
+        camera.lookAt(0, 0.18, 0.0);
       } else if (viewMode === 'poses') {
         // 3 cột (Vui | Nhảy | Buồn) × 3 hàng nhân vật tiêu biểu, đủ thoáng khi nhảy cao
         const frustumH = Math.max(7.8, 9.4 / aspect);
@@ -354,10 +363,22 @@
       labelsEl.style.display = show ? 'block' : 'none';
       if (!show) return;
       const inPoses = viewMode === 'poses';
+      const inSeats = viewMode === 'seats';
+      const inGrid = !inPoses && !inSeats;
       for (const s of slots) {
-        s.tagEl.style.display = inPoses ? 'none' : 'inline-flex';
-        if (inPoses) continue;
+        s.tagEl.style.display = inGrid ? 'inline-flex' : 'none';
+        if (!inGrid) continue;
         projVec.set(s.x, 0.0, s.z + 0.50);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        const sy = (-projVec.y * 0.5 + 0.5) * height;
+        s.tagEl.style.left = `${sx}px`;
+        s.tagEl.style.top = `${sy}px`;
+      }
+      for (const s of seatSlots) {
+        s.tagEl.style.display = inSeats ? 'inline-flex' : 'none';
+        if (!inSeats) continue;
+        projVec.set(s.x, 0.0, s.z + 0.52);
         projVec.project(camera);
         const sx = (projVec.x * 0.5 + 0.5) * width;
         const sy = (-projVec.y * 0.5 + 0.5) * height;
@@ -424,23 +445,113 @@
     function applyAnimMode(mode) {
       animMode = mode;
       for (const b of animBtns) b.classList.toggle('active', b.dataset.anim === mode);
-      for (let i = 0; i < slots.length; i++) {
-        const s = slots[i];
-        const next = s.actions[mode] || s.actions.idle;
-        if (!next) continue;
-        if (s.activeAction && s.activeAction !== next) {
-          s.activeAction.stop();
+      for (const list of [slots, seatSlots]) {
+        for (let i = 0; i < list.length; i++) {
+          const s = list[i];
+          const next = s.actions[mode] || s.actions.idle;
+          if (!next) continue;
+          if (s.activeAction && s.activeAction !== next) {
+            s.activeAction.stop();
+          }
+          next.reset();
+          next.play();
+          if (Number.isFinite(freezeTime)) {
+            next.time = freezeTime;
+            s.mixer.update(0);
+          } else {
+            next.time = (i * 0.14) % Math.max(0.1, next.getClip().duration || 1);
+          }
+          s.activeAction = next;
         }
-        next.reset();
-        next.play();
-        if (Number.isFinite(freezeTime)) {
-          next.time = freezeTime;
-          s.mixer.update(0);
-        } else {
-          next.time = (i * 0.14) % Math.max(0.1, next.getClip().duration || 1);
-        }
-        s.activeAction = next;
       }
+    }
+
+    function resolveSeatRoster() {
+      const raw = (params.get('seat') || '').trim();
+      if (raw.includes(',')) {
+        const picked = raw.split(',').slice(0, 4).map((tok, i) => {
+          const t = tok.trim();
+          const byId = CHARACTER_ROSTER.find(c => c.id === t);
+          if (byId) return byId;
+          const n = Number(t);
+          return Number.isInteger(n) && n >= 0 ? CHARACTER_ROSTER[n % CHARACTER_ROSTER.length] : CHARACTER_ROSTER[i];
+        });
+        while (picked.length < 4) picked.push(CHARACTER_ROSTER[picked.length]);
+        return picked;
+      }
+      const offset = raw && Number.isInteger(Number(raw)) ? Math.max(0, Number(raw)) : 0;
+      return [0, 1, 2, 3].map(i => CHARACTER_ROSTER[(offset + i) % CHARACTER_ROSTER.length]);
+    }
+
+    async function ensureSeatsBuilt() {
+      if (seatsBuilt) return;
+      seatsBuilt = true;
+      const seatRoster = resolveSeatRoster();
+      const sTiles = new THREE.InstancedMesh(tileGeom, tileMat, 4);
+      sTiles.receiveShadow = true;
+      sTiles.castShadow = true;
+      const dummy = new THREE.Object3D();
+      const loaded = await Promise.all(
+        seatRoster.map(cfg => loadCelGLB(cfg.glb, { threshold: 0.10, shadowStrength: 0.60 })),
+      );
+      const cellX = 1.65;
+      seatRoster.forEach((cfg, seat) => {
+        const glb = loaded[seat];
+        const x = (seat - 1.5) * cellX;
+        const z = 0;
+        const seatColor = SEAT_COLORS[seat];
+
+        dummy.position.set(x, -0.02, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        sTiles.setMatrixAt(seat, dummy.matrix);
+
+        const root = new THREE.Group();
+        root.name = `seat-${seat}-${cfg.id}`;
+        root.position.set(x, 0.0, z);
+        const ring = createThinPlayerRing(seatColor);
+        root.add(ring.ringGroup);
+
+        const pivot = new THREE.Group();
+        pivot.position.y = 0.014;
+        pivot.rotation.y = modelAngle;
+        const box = new THREE.Box3().setFromObject(glb.scene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = TARGET_HEIGHT / Math.max(0.01, size.y);
+        glb.scene.scale.setScalar(scale);
+        glb.scene.position.y = -box.min.y * scale;
+        pivot.add(glb.scene);
+        root.add(pivot);
+        seatsGroup.add(root);
+
+        const mixer = new THREE.AnimationMixer(glb.scene);
+        const findClip = rx => glb.animations.find(a => rx.test(a.name)) || glb.animations[0];
+        const actions = {
+          idle: findClip(/idle/i) ? mixer.clipAction(findClip(/idle/i)) : null,
+          jump: findClip(/jump/i) ? mixer.clipAction(findClip(/jump/i)) : null,
+          happy: findClip(/happy|win/i) ? mixer.clipAction(findClip(/happy|win/i)) : null,
+          sad: findClip(/sad/i) ? mixer.clipAction(findClip(/sad/i)) : null,
+        };
+        for (const a of Object.values(actions)) if (a) a.setLoop(THREE.LoopRepeat, Infinity);
+        const activeAction = actions[animMode] || actions.idle;
+        if (activeAction) {
+          activeAction.play();
+          activeAction.time = Number.isFinite(freezeTime) ? freezeTime : seat * 0.18;
+          mixer.update(0);
+        }
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'tag';
+        tagEl.innerHTML = `<span class="dot" style="background:${seatColor}"></span>Ghế ${seat + 1} · ${cfg.name}`;
+        tagEl.style.display = 'none';
+        labelsEl.appendChild(tagEl);
+
+        seatSlots.push({ cfg, seat, seatColor, root, pivot, ring, mixer, actions, activeAction, x, z, tagEl });
+      });
+      sTiles.instanceMatrix.needsUpdate = true;
+      seatsGroup.add(sTiles);
     }
 
     const POSE_CHARS = ['non-la', 'chu-do', 'hai-dang'];
@@ -496,7 +607,8 @@
         const root = new THREE.Group();
         root.name = `pose-${j.cfg.id}-${j.colCfg.mode}`;
         root.position.set(x, 0.0, z);
-        const ring = createThinPlayerRing(j.cfg.color, j.cfg.ringPattern);
+        const poseSeatColor = SEAT_COLORS[j.ri % SEAT_COLORS.length];
+        const ring = createThinPlayerRing(poseSeatColor);
         root.add(ring.ringGroup);
 
         const pivot = new THREE.Group();
@@ -525,7 +637,7 @@
 
         const tagEl = document.createElement('div');
         tagEl.className = 'tag';
-        tagEl.innerHTML = `<span class="dot" style="background:${j.cfg.color}"></span>${j.cfg.name}`;
+        tagEl.innerHTML = `<span class="dot" style="background:${poseSeatColor}"></span>${j.cfg.name}`;
         tagEl.style.display = 'none';
         labelsEl.appendChild(tagEl);
 
@@ -539,18 +651,22 @@
       viewMode = mode;
       btnViewCloseup.classList.toggle('active', mode === 'closeup');
       btnViewBoard.classList.toggle('active', mode === 'board');
-      btnViewRings.classList.toggle('active', mode === 'rings');
+      btnViewSeats.classList.toggle('active', mode === 'seats');
       btnViewPoses.classList.toggle('active', mode === 'poses');
+      if (mode === 'seats') {
+        await ensureSeatsBuilt();
+      }
       if (mode === 'poses') {
         await ensurePosesBuilt();
       }
-      gridGroup.visible = mode !== 'poses';
+      gridGroup.visible = mode !== 'poses' && mode !== 'seats';
+      seatsGroup.visible = mode === 'seats';
       posesGroup.visible = mode === 'poses';
       for (const s of slots) {
-        s.pivot.visible = mode !== 'rings';
+        s.pivot.visible = true;
         if (s.triEl) {
           s.triEl.style.display = mode === 'board' ? 'none' : 'inline';
-          s.triEl.textContent = mode === 'rings' ? s.cfg.ringPattern : `${s.cfg.ringPattern} · ${s.tris}△`;
+          s.triEl.textContent = `Ghế ${s.seat + 1} · ${s.tris}△`;
         }
       }
       updateCamera();
@@ -584,8 +700,10 @@
         root.name = `char-${cfg.id}`;
         root.position.set(x, 0.0, z);
 
-        // Vòng màu người chơi dưới chân (mỏng, viền mực, đồng bộ màu nhấn + hoa văn K12)
-        const ring = createThinPlayerRing(cfg.color, cfg.ringPattern);
+        const seat = idx % SEAT_COLORS.length;
+        const seatColor = SEAT_COLORS[seat];
+        // Vòng màu ghế cố định (ghế 0–3 lặp vòng qua 12 nhân vật)
+        const ring = createThinPlayerRing(seatColor);
         root.add(ring.ringGroup);
 
         const pivot = new THREE.Group();
@@ -624,12 +742,14 @@
 
         const tagEl = document.createElement('div');
         tagEl.className = 'tag';
-        tagEl.innerHTML = `<span class="dot" style="background:${cfg.color}"></span>${cfg.name}<span class="tri">${cfg.ringPattern} · ${rep.tris}△</span>`;
+        tagEl.innerHTML = `<span class="dot" style="background:${seatColor}"></span>${cfg.name}<span class="tri">Ghế ${seat + 1} · ${rep.tris}△</span>`;
         const triEl = tagEl.querySelector('.tri');
         labelsEl.appendChild(tagEl);
 
         slots.push({
           cfg,
+          seat,
+          seatColor,
           root,
           pivot,
           ring,
@@ -654,7 +774,7 @@
 
     btnViewCloseup.addEventListener('click', () => applyViewMode('closeup'));
     btnViewBoard.addEventListener('click', () => applyViewMode('board'));
-    btnViewRings.addEventListener('click', () => applyViewMode('rings'));
+    btnViewSeats.addEventListener('click', () => applyViewMode('seats'));
     btnViewPoses.addEventListener('click', () => applyViewMode('poses'));
     for (const b of animBtns) {
       b.addEventListener('click', () => applyAnimMode(b.dataset.anim));
@@ -678,6 +798,14 @@
         s.pivot.rotation.y = modelAngle;
         if (!Number.isFinite(freezeTime)) {
           s.mixer.update(dt);
+        }
+      }
+      if (viewMode === 'seats') {
+        for (const s of seatSlots) {
+          s.pivot.rotation.y = modelAngle;
+          if (!Number.isFinite(freezeTime)) {
+            s.mixer.update(dt);
+          }
         }
       }
       if (viewMode === 'poses') {
@@ -711,18 +839,21 @@
       setAngle: a => { modelAngle = a; },
     };
     window.__a21Gallery = window.__s5Gallery;
-    window.__styleReport = () => ({
-      drawCalls: lastDrawCalls || renderer.info.render.calls,
-      objects: slots.map(s => {
-        const r = collectSubtreeReport(s.root);
-        return {
-          id: s.root.name,
-          kind: 'character',
-          tris: r.tris,
-          colors: r.colors,
-        };
-      }),
-    });
+    window.__styleReport = () => {
+      const activeList = viewMode === 'seats' && seatSlots.length ? seatSlots : slots;
+      return {
+        drawCalls: lastDrawCalls || renderer.info.render.calls,
+        objects: activeList.map(s => {
+          const r = collectSubtreeReport(s.root);
+          return {
+            id: s.root.name,
+            kind: 'character',
+            tris: r.tris,
+            colors: r.colors,
+          };
+        }),
+      };
+    };
   </script>
 </body>
 </html>

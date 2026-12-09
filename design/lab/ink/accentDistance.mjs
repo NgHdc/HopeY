@@ -1,4 +1,4 @@
-// Kiểm tra khoảng cách OKLab ΔE giữa mọi cặp màu nhấn nhân vật (K12).
+// Kiểm tra 4 màu ghế cố định (seatColors: a,b dist >= 0,10 và ΔE_OK >= 0,10) và cảnh báo mềm cho 12 màu nhấn quần áo (K12).
 // Chạy: node design/lab/ink/accentDistance.mjs
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -9,6 +9,8 @@ const root = resolve(__dir, '../../..');
 const style = JSON.parse(readFileSync(resolve(root, 'assets/3d/style-vietnam.json'), 'utf8'));
 const palette = JSON.parse(readFileSync(resolve(root, 'assets/3d/palette-vietnam.json'), 'utf8'));
 const charsSrc = readFileSync(resolve(__dir, 'characters.js'), 'utf8');
+
+const HEX = /^#[0-9A-Fa-f]{6}$/;
 
 function srgbToLinear(c) {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -32,97 +34,90 @@ export function oklabDeltaE(hexA, hexB) {
   return Math.hypot(x.L - y.L, x.a - y.a, x.b - y.b);
 }
 
-const VALID_PATTERNS = new Set(['plain', 'stripes', 'dots', 'ticks']);
-
-const rosterBlock = charsSrc.match(/export const CHARACTER_ROSTER = \[([\s\S]*?)\];/);
-const entries = [];
-if (rosterBlock) {
-  for (const m of rosterBlock[1].matchAll(/id:\s*'([^']+)',\s*name:\s*'([^']+)'[\s\S]*?color:\s*'(#[0-9A-Fa-f]{6})'[\s\S]*?ringPattern:\s*'([^']+)'/g)) {
-    entries.push({ id: m[1], name: m[2], hex: m[3].toUpperCase(), ringPattern: m[4], ...hexToOklab(m[3]) });
-  }
+function resolveDotPath(obj, path) {
+  if (Array.isArray(path)) return path;
+  if (typeof path !== 'string' || !path) return null;
+  return path.split('.').reduce((node, key) => node?.[key], obj);
 }
 
-const palAccents = palette.inkStyle?.characterAccents || {};
-const mismatches = entries.filter(e => {
-  const raw = palAccents[e.id];
-  const palHex = (typeof raw === 'string' ? raw : raw?.hex || '').toUpperCase();
-  const palPat = typeof raw === 'string' ? null : raw?.ringPattern;
-  return palHex !== e.hex || palPat !== e.ringPattern;
-});
-const invalidPatterns = entries.filter(e => !VALID_PATTERNS.has(e.ringPattern));
-const minLimit = style.minAccentDeltaE ?? 0.10;
-const minAbDist = style.minAccentAbDist ?? 0.10;
+const minSeatAb = style.minSeatAbDist ?? 0.10;
+const minSeatDeltaE = style.minAccentDeltaE ?? 0.10;
 const maxChroma = style.maxChroma ?? 0.20;
 const maxLightness = style.maxLightness ?? 0.94;
 
-const pairs = [];
-const abClosePairs = [];
-const abFailingPairs = [];
-for (let i = 0; i < entries.length; i++) {
-  for (let j = i + 1; j < entries.length; j++) {
-    const d = Math.hypot(
-      entries[i].L - entries[j].L,
-      entries[i].a - entries[j].a,
-      entries[i].b - entries[j].b,
-    );
-    const ab = Math.hypot(
-      entries[i].a - entries[j].a,
-      entries[i].b - entries[j].b,
-    );
-    const pair = { a: entries[i], b: entries[j], d, ab };
-    pairs.push(pair);
-    if (ab < minAbDist) {
-      abClosePairs.push(pair);
-      if (entries[i].ringPattern === entries[j].ringPattern) {
-        abFailingPairs.push(pair);
-      }
+// 1. Kiểm cứng 4 màu ghế (seatColors)
+const rawSeats = resolveDotPath(palette, style.seatColors ?? 'seatColors');
+const seatColors = Array.isArray(rawSeats) ? rawSeats.map(h => String(h).toUpperCase()) : [];
+const seatsValid = seatColors.length === 4 && seatColors.every(h => HEX.test(h));
+
+const seatBlock = charsSrc.match(/export const SEAT_COLORS = \[([\s\S]*?)\];/);
+const labSeats = seatBlock ? [...seatBlock[1].matchAll(/'(#[0-9A-Fa-f]{6})'/g)].map(m => m[1].toUpperCase()) : [];
+const seatSyncOk = seatsValid && labSeats.length === 4 && seatColors.every((h, i) => labSeats[i] === h);
+
+const seatEntries = seatsValid ? seatColors.map((hex, seat) => ({ seat, hex, ...hexToOklab(hex) })) : [];
+const seatPairs = [];
+for (let i = 0; i < seatEntries.length; i++) {
+  for (let j = i + 1; j < seatEntries.length; j++) {
+    const ab = Math.hypot(seatEntries[i].a - seatEntries[j].a, seatEntries[i].b - seatEntries[j].b);
+    const d = Math.hypot(seatEntries[i].L - seatEntries[j].L, ab);
+    seatPairs.push({ a: seatEntries[i], b: seatEntries[j], ab, d });
+  }
+}
+seatPairs.sort((x, y) => x.ab - y.ab);
+const minSeatAbPair = seatPairs[0];
+const minSeatDeltaPair = [...seatPairs].sort((x, y) => x.d - y.d)[0];
+const seatWorstC = seatEntries.length ? Math.max(...seatEntries.map(e => e.C)) : Infinity;
+const seatWorstL = seatEntries.length ? Math.max(...seatEntries.map(e => e.L)) : Infinity;
+
+// 2. Cảnh báo mềm (warn only) cho 12 màu nhấn quần áo nhân vật
+const rosterBlock = charsSrc.match(/export const CHARACTER_ROSTER = \[([\s\S]*?)\];/);
+const accents = [];
+if (rosterBlock) {
+  for (const m of rosterBlock[1].matchAll(/id:\s*'([^']+)',\s*name:\s*'([^']+)'[\s\S]*?color:\s*'(#[0-9A-Fa-f]{6})'/g)) {
+    accents.push({ id: m[1], name: m[2], hex: m[3].toUpperCase(), ...hexToOklab(m[3]) });
+  }
+}
+const palAccents = palette.inkStyle?.characterAccents || {};
+const accentWarnings = [];
+for (const e of accents) {
+  const palHex = typeof palAccents[e.id] === 'string' ? palAccents[e.id].toUpperCase() : null;
+  if (palHex !== e.hex) accentWarnings.push(`palette sync mismatch: ${e.id} (${e.hex} vs ${palHex})`);
+}
+const accentPairs = [];
+for (let i = 0; i < accents.length; i++) {
+  for (let j = i + 1; j < accents.length; j++) {
+    const ab = Math.hypot(accents[i].a - accents[j].a, accents[i].b - accents[j].b);
+    const d = Math.hypot(accents[i].L - accents[j].L, ab);
+    accentPairs.push({ a: accents[i], b: accents[j], ab, d });
+    if (d < minSeatDeltaE) {
+      accentWarnings.push(`accent ΔE < ${minSeatDeltaE}: ${accents[i].name} <-> ${accents[j].name} (${d.toFixed(4)})`);
     }
   }
 }
-pairs.sort((x, y) => x.d - y.d);
-abClosePairs.sort((x, y) => x.ab - y.ab);
-abFailingPairs.sort((x, y) => x.ab - y.ab);
+accentPairs.sort((x, y) => x.d - y.d);
 
-const worstC = entries.length ? Math.max(...entries.map(e => e.C)) : Infinity;
-const worstL = entries.length ? Math.max(...entries.map(e => e.L)) : Infinity;
-const minPair = pairs[0];
 const ok =
-  entries.length === 12 &&
-  mismatches.length === 0 &&
-  invalidPatterns.length === 0 &&
-  minPair &&
-  minPair.d >= minLimit &&
-  abFailingPairs.length === 0 &&
-  worstC <= maxChroma &&
-  worstL <= maxLightness;
+  seatsValid &&
+  seatSyncOk &&
+  minSeatAbPair &&
+  minSeatAbPair.ab >= minSeatAb &&
+  minSeatDeltaPair &&
+  minSeatDeltaPair.d >= minSeatDeltaE &&
+  seatWorstC <= maxChroma &&
+  seatWorstL <= maxLightness;
 
-console.log(`Checked ${entries.length} accents (${pairs.length} pairs) against style-vietnam.json:`);
-if (minPair) {
-  console.log(`  minAccentDeltaE = ${minPair.d.toFixed(4)} (limit >= ${minLimit.toFixed(2)}) — ${minPair.a.name} ${minPair.a.hex} <-> ${minPair.b.name} ${minPair.b.hex}`);
+console.log(`Checked ${seatEntries.length} seatColors (${seatPairs.length} pairs) against style-vietnam.json:`);
+if (minSeatAbPair && minSeatDeltaPair) {
+  console.log(`  minSeatAbDist   = ${minSeatAbPair.ab.toFixed(4)} (limit >= ${minSeatAb.toFixed(2)}) — seat ${minSeatAbPair.a.seat} ${minSeatAbPair.a.hex} <-> seat ${minSeatAbPair.b.seat} ${minSeatAbPair.b.hex}`);
+  console.log(`  minSeatDeltaE   = ${minSeatDeltaPair.d.toFixed(4)} (limit >= ${minSeatDeltaE.toFixed(2)}) — seat ${minSeatDeltaPair.a.seat} ${minSeatDeltaPair.a.hex} <-> seat ${minSeatDeltaPair.b.seat} ${minSeatDeltaPair.b.hex}`);
 }
-console.log(`  minAccentAbDist = ${minAbDist.toFixed(2)} — ${abClosePairs.length} close pairs, ${abFailingPairs.length} pattern collisions`);
-console.log(`  maxChroma       = ${worstC.toFixed(4)} (limit <= ${maxChroma.toFixed(2)})`);
-console.log(`  maxLightness    = ${worstL.toFixed(4)} (limit <= ${maxLightness.toFixed(2)})`);
-console.log(`  palette sync    = ${mismatches.length === 0 ? 'OK' : `MISMATCH (${mismatches.map(m => m.id).join(', ')})`}`);
-if (invalidPatterns.length > 0) {
-  console.log(`  invalid patterns= ${invalidPatterns.map(e => `${e.id}:${e.ringPattern}`).join(', ')}`);
+console.log(`  maxChroma       = ${seatWorstC.toFixed(4)} (limit <= ${maxChroma.toFixed(2)})`);
+console.log(`  maxLightness    = ${seatWorstL.toFixed(4)} (limit <= ${maxLightness.toFixed(2)})`);
+console.log(`  characters sync = ${seatSyncOk ? 'OK' : `MISMATCH (${labSeats.join(', ')})`}`);
+for (const p of seatPairs) {
+  console.log(`  seat ${p.a.seat} (${p.a.hex}) <-> seat ${p.b.seat} (${p.b.hex}): ab=${p.ab.toFixed(4)} ΔE=${p.d.toFixed(4)}`);
 }
-console.log('Closest 5 ΔE pairs:');
-for (const p of pairs.slice(0, 5)) {
-  console.log(`  ΔE=${p.d.toFixed(4)} ab=${p.ab.toFixed(4)}  ${p.a.name} (${p.a.hex}/${p.a.ringPattern}) <-> ${p.b.name} (${p.b.hex}/${p.b.ringPattern})`);
-}
-if (abClosePairs.length > 0) {
-  console.log(`Pairs with OKLab ab < ${minAbDist.toFixed(2)} (${abClosePairs.length}):`);
-  for (const p of abClosePairs) {
-    const status = p.a.ringPattern !== p.b.ringPattern ? 'OK' : 'FAIL(same pattern)';
-    console.log(`  ab=${p.ab.toFixed(4)} [${status}] ${p.a.name} (${p.a.hex}/${p.a.ringPattern}) <-> ${p.b.name} (${p.b.hex}/${p.b.ringPattern})`);
-  }
-}
-if (abFailingPairs.length > 0) {
-  console.log('Failing ab-distance pairs (same ringPattern):');
-  for (const p of abFailingPairs) {
-    console.log(`  FAIL ab=${p.ab.toFixed(4)} ${p.a.id} (${p.a.ringPattern}) <-> ${p.b.id} (${p.b.ringPattern})`);
-  }
-}
+console.log(`Character accents (${accents.length}, warn-only): min ΔE=${accentPairs[0]?.d.toFixed(4) ?? 'n/a'}, ${accentWarnings.length} warning(s)`);
+for (const w of accentWarnings) console.log(`  WARN: ${w}`);
 console.log(`Result: ${ok ? 'PASS' : 'FAIL'}`);
 process.exit(ok ? 0 : 1);
