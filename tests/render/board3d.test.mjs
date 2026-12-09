@@ -3,8 +3,29 @@ import assert from 'node:assert/strict';
 import { createBoard3D, detectWebGL } from '../../src/render/board3d.js';
 import { TILE_POSITIONS, LOT_POSITIONS, tilePosition } from '../../src/render/three/layout.js';
 import { tileScreen, pickTile } from '../../src/render/three/projection.js';
+import { PLAYER_COLORS, seatColor } from '../../src/render/three/seatColors.js';
+import { boardFrame } from '../../src/render/three/framing.js';
 
 const projection = { width: 900, height: 650, yaw: Math.PI * 0.14, pitch: Math.PI * 44 / 180, zoom: 1, frustum: 17 };
+
+test('focus đóng khung một cạnh và thu về toàn bàn không cần WebGL', () => {
+  const whole = boardFrame(null, 720, 900);
+  const edge = boardFrame(5, 720, 900);
+  const mobile = boardFrame(5, 390, 844);
+  assert.ok(edge.frustum < whole.frustum);
+  assert.ok(mobile.frustum < whole.frustum);
+  for (let i = 3; i <= 7; i++) {
+    const p = tileScreen(i, { width: 720, height: 900, ...edge });
+    assert.ok(p.x >= 0 && p.x <= 720 && p.y >= 0 && p.y <= 900, `ô ${i}`);
+  }
+  assert.deepEqual(boardFrame(null, 720, 900), whole);
+});
+
+test('màu ghế đọc từ view và có một bảng dự phòng', () => {
+  assert.equal(PLAYER_COLORS.length, 4);
+  assert.equal(seatColor([{ color: '#123456' }], 0), '#123456');
+  assert.equal(seatColor([], 1), PLAYER_COLORS[1]);
+});
 
 test('40 ô tạo bốn cạnh và lô nằm sát mép ngoài', () => {
   assert.equal(TILE_POSITIONS.length, 40);

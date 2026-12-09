@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { hsl, hueDistance, oklch, resolvePalettePath, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
+import { hsl, hueDistance, oklch, oklabDeltaE, resolvePalettePath, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
 
 const style = { maxChroma: .2, maxLightness: .9, maxHueShift: 25, budgets: { drawCalls: 300, trisHouse: 1500, trisLandmark: 5000, trisCharacter: 3000 } };
 const page = (colors, overrides = {}) => ({ url: 'lab', report: { drawCalls: 262, objects: [{ id: 'stone', kind: 'landmark', tris: 1400, colors }], ...overrides }, consoleErrors: [] });
@@ -36,6 +36,28 @@ test('accentIds chỉ miễn trần sáng cho đúng id', () => {
   assert.equal(check(result([bright], {}, { ...style, accentIds: ['other'] }), 'lightness').pass, false);
 });
 
+test('seatColors rejects close blues and accepts four separated seats', () => {
+  const close = ['#C93A2B', '#2874C4', '#2C3578', '#52A842'];
+  const separated = ['#C93A2B', '#467FA6', '#D9A434', '#3E7F64'];
+  const rules = { ...style, seatColors: close, minSeatAbDist: .10, minAccentDeltaE: .10 };
+  const bad = result([page([])], {}, rules);
+  assert.equal(check(bad, 'seatAbDist').pass, false);
+  assert.equal(bad.pass, false);
+  const good = result([page([])], {}, { ...rules, seatColors: separated });
+  assert.equal(check(good, 'seatAbDist').pass, true);
+  assert.equal(check(good, 'seatDeltaE').pass, true);
+  assert.equal(good.pass, true);
+  assert.equal(result([page([])], { inkStyle: { seatColors: separated } }, { ...rules, seatColors: 'inkStyle.seatColors' }).pass, true);
+  assert.equal(check(result([page([])], {}, { ...rules, seatColors: ['#111111'] }), 'contract').pass, false);
+});
+
+test('close character accents only warn', () => {
+  const rules = { ...style, minAccentDeltaE: .10, accentIds: ['player-0-a', 'player-1-b'] };
+  const palette = { inkStyle: { characterAccents: { a: '#C93A2B', b: '#C33A2B' } } };
+  const r = result([page([])], palette, rules);
+  assert.equal(r.pass, true);
+  assert.ok(r.warnings.some(w => w.startsWith('accentDeltaE:')));
+});
 test('paletteFile tương đối theo thư mục style, đường dẫn tuyệt đối giữ nguyên', () => {
   const path = resolve('assets/3d/style-vietnam.json');
   assert.equal(resolvePalettePath(path, 'palette-vietnam.json'), resolve('assets/3d/palette-vietnam.json'));
@@ -60,6 +82,23 @@ test('requiredLayers bắt lớp thiếu và lớp không hiện trong báo cáo
   const good = page([], { layers: rules.requiredLayers });
   assert.equal(check(result([good], {}, rules), 'layers').pass, true);
   assert.equal(check(result([page([], { layers: ['sky', 'clouds'] })], {}, rules), 'layers').pass, false);
+  assert.equal(check(result([page([])], {}, rules), 'contract').pass, false);
+});
+
+test('maxFloatingObjects rejects a prop above ground', () => {
+  const rules = { ...style, maxFloatingObjects: 0 };
+  assert.equal(result([page([], { floatingObjects: 0 })], {}, rules).pass, true);
+  assert.equal(check(result([page([], { floatingObjects: 1 })], {}, rules), 'floatingObjects').pass, false);
+  assert.equal(check(result([page([])], {}, rules), 'floatingObjects').pass, false);
+});
+
+test('minLayerCounts bắt cảnh thưa dù lớp vẫn hiện', () => {
+  const rules = { ...style, minLayerCounts: { trees: 12, rocks: 8, clouds: 4 } };
+  const counts = { trees: 12, rocks: 8, clouds: 4 };
+  assert.equal(result([page([], { layerCounts: counts })], {}, rules).pass, true);
+  const sparse = result([page([], { layers: ['trees', 'rocks', 'clouds'],
+    layerCounts: { ...counts, rocks: 7 } })], {}, rules);
+  assert.equal(check(sparse, 'layerCount.rocks').pass, false);
   assert.equal(check(result([page([])], {}, rules), 'contract').pass, false);
 });
 

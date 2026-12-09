@@ -184,7 +184,7 @@ function buildLotGrassTufts() {
   const spots = [];
   for (const tile of EDGE_TILES) {
     const p = lotPos(tile.index);
-    const baseY = 0.06; // padH
+    const baseY = 0.082; // padH plus the tuft's small geometric overhang
     // 2–3 cụm cỏ mỗi lô tại mép rào sau & góc ngoài
     spots.push(
       { x: p.x - p.w * 0.42, y: baseY, z: p.z + p.d * 0.44, s: 0.95 + (tile.index % 3) * 0.14, ry: tile.index * 1.1 },
@@ -249,6 +249,14 @@ export function buildInkStreetProps() {
   // 4. Bụi cỏ vẽ chùm ở mép các lô đất
   const tufts = buildLotGrassTufts();
   group.add(tufts.inst);
+  group.userData.layerCounts = { props: 8, grassTufts: tufts.inst.count };
+  const sidewalkAnchors = [3.25, -3.55, 4.10, -2.55].map((x, i) => {
+    const z = sidewalkZ + (i < 2 ? (i === 0 ? -0.08 : -0.10) : 0.16);
+    return { x, z, bottom: terrainHeight(x, z) };
+  });
+  const poleZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.18;
+  group.userData.groundAnchors = sidewalkAnchors.concat([-4.95, -1.95, 1.85, 4.75].map(x =>
+    ({ x, z: poleZ, bottom: terrainHeight(x, poleZ) })));
 
   return {
     group,

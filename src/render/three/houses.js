@@ -3,6 +3,7 @@
 import * as THREE from '../../../vendor/three/three.module.js';
 import { EDGE_TILES, lotPos } from './scenicLayout.js';
 import { PALETTE_INK, createCelMaterial, mergeGroupToCelMesh } from './ink.js';
+import { seatColor } from './seatColors.js';
 
 /** Tạo mái dốc 2 chiều (hình lăng trụ tam giác) hướng theo trục X hoặc Z. */
 function makeGableRoof(width, height, depth, mat) {
@@ -290,7 +291,7 @@ export function buildInkHousesLayer(padH = 0.06) {
     for (let i = 0; i < records.length; i++) {
       const rec = records[i];
       const seat = ownerArr[i];
-      const color = seat != null && playersArr[seat] ? playersArr[seat].color : null;
+      const color = seat != null ? seatColor(playersArr, seat) : null;
       if (rec.ownerColor === color) continue;
       rec.ownerColor = color;
       if (color) {

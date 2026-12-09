@@ -41,7 +41,12 @@ export function oklch(hex) {
   const lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
   const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
   const bLab = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-  return { lightness, chroma: Math.hypot(a, bLab) };
+  return { lightness, a, b: bLab, chroma: Math.hypot(a, bLab) };
+}
+
+export function oklabDeltaE(hexA, hexB) {
+  const a = oklch(hexA), b = oklch(hexB);
+  return Math.hypot(a.lightness - b.lightness, a.a - b.a, a.b - b.b);
 }
 
 export function resolvePalettePath(stylePath, paletteFile = 'palette.json') {
@@ -60,8 +65,15 @@ export function paletteColors(value, path = 'palette') {
   return [];
 }
 
+function seatColorsOf(value, palette) {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== 'string' || !value) return null;
+  return value.split('.').reduce((node, key) => node?.[key], palette);
+}
+
 export function evaluateStyle(style, palette, pages) {
   const failures = [];
+  const warnings = [];
   const data = new Map();
   const limits = style.budgets || {};
   const specs = [
@@ -74,6 +86,21 @@ export function evaluateStyle(style, palette, pages) {
   if (style.maxLightness !== undefined) specs.push(['lightness', style.maxLightness]);
   if (style.requiredLayers !== undefined) specs.push(['layers', 0]);
   if (style.maxShadingSteps !== undefined) specs.push(['shadingSteps', style.maxShadingSteps]);
+  if (style.maxFloatingObjects !== undefined) specs.push(['floatingObjects', style.maxFloatingObjects]);
+  if (style.minLayerCounts !== undefined) {
+    if (!style.minLayerCounts || Array.isArray(style.minLayerCounts) || typeof style.minLayerCounts !== 'object' ||
+        !Object.keys(style.minLayerCounts).length || Object.entries(style.minLayerCounts).some(([key, value]) =>
+          !key || !Number.isInteger(value) || value < 0))
+      specs.push(['layerCounts', NaN]);
+    else for (const [key, minimum] of Object.entries(style.minLayerCounts))
+      data.set(`layerCount.${key}`, { limit: minimum, worst: Infinity, pass: true });
+  }
+  if (style.seatColors !== undefined) {
+    const abLimit = style.minSeatAbDist ?? .10;
+    const deltaLimit = style.minAccentDeltaE ?? .10;
+    data.set('seatAbDist', { limit: abLimit, worst: Infinity, pass: Number.isFinite(abLimit) && abLimit > 0 });
+    data.set('seatDeltaE', { limit: deltaLimit, worst: Infinity, pass: Number.isFinite(deltaLimit) && deltaLimit > 0 });
+  }
   for (const [name, limit] of specs) data.set(name, { limit, worst: 0, pass: Number.isFinite(limit) });
   const sourceHexes = new Set();
   const accentIds = new Set(style.accentIds || []);
@@ -93,12 +120,27 @@ export function evaluateStyle(style, palette, pages) {
       measure('contract', 1, label);
     } else {
       measure('drawCalls', report.drawCalls, label);
+      if (data.has('floatingObjects')) measure('floatingObjects', report.floatingObjects, label);
       if (data.has('layers')) {
         if (!Array.isArray(style.requiredLayers) || style.requiredLayers.some(x => typeof x !== 'string') ||
             !Array.isArray(report.layers) || report.layers.some(x => typeof x !== 'string'))
           measure('contract', 1, `${label} layers`);
         else for (const layer of style.requiredLayers)
           if (!report.layers.includes(layer)) measure('layers', 1, `${label} ${layer}`);
+      }
+      if (style.minLayerCounts && !Array.isArray(style.minLayerCounts) && typeof style.minLayerCounts === 'object') {
+        if (!report.layerCounts || Array.isArray(report.layerCounts) || typeof report.layerCounts !== 'object')
+          measure('contract', 1, `${label} layerCounts`);
+        else for (const [key, minimum] of Object.entries(style.minLayerCounts)) {
+          const value = report.layerCounts[key];
+          const item = data.get(`layerCount.${key}`);
+          if (!item) continue;
+          item.worst = Math.min(item.worst, value);
+          if (!Number.isInteger(value) || value < minimum) {
+            item.pass = false;
+            failures.push(`layerCount.${key}: ${label} (${value ?? 'missing'} < ${minimum})`);
+          }
+        }
       }
       if (data.has('shadingSteps')) {
         if (!Array.isArray(report.shadingSteps) || !report.shadingSteps.length)
@@ -139,7 +181,48 @@ export function evaluateStyle(style, palette, pages) {
     if (sourceHexes.has(normalizedHex(color.hex)))
       measure('paletteChroma', oklch(color.hex).chroma, `${color.path} ${color.hex}`);
   }
+  if (style.minAccentDeltaE !== undefined) {
+    const ids = style.accentIds;
+    const accents = palette?.inkStyle?.characterAccents || {};
+    if (Array.isArray(ids) && ids.length >= 2 && new Set(ids).size === ids.length) {
+      const entries = ids.map(id => {
+        const key = id.replace(/^player-\d+-/, '');
+        const hex = accents[key] || palette?.players?.find(player => player.id === key)?.color;
+        return { id, hex };
+      });
+      if (entries.every(entry => typeof entry.hex === 'string' && HEX.test(entry.hex))) {
+        for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
+          const distance = oklabDeltaE(entries[i].hex, entries[j].hex);
+          if (distance < style.minAccentDeltaE)
+            warnings.push(`accentDeltaE: ${entries[i].id}/${entries[j].id} (${distance.toFixed(4)} < ${style.minAccentDeltaE})`);
+        }
+      }
+    }
+  }
+  if (data.has('seatAbDist')) {
+    const colors = seatColorsOf(style.seatColors, palette);
+    if (!Array.isArray(colors) || colors.length !== 4 || colors.some(hex => typeof hex !== 'string' || !HEX.test(hex)))
+      measure('contract', 1, 'seatColors: cần đúng 4 màu hex');
+    else {
+      const labs = colors.map(oklch);
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+        const ab = Math.hypot(labs[i].a - labs[j].a, labs[i].b - labs[j].b);
+        const delta = Math.hypot(labs[i].lightness - labs[j].lightness, ab);
+        for (const [name, value] of [['seatAbDist', ab], ['seatDeltaE', delta]]) {
+          const item = data.get(name);
+          item.worst = Math.min(item.worst, value);
+          if (value < item.limit) {
+            item.pass = false;
+            failures.push(`${name}: ghế ${i}/${j} ${colors[i]}/${colors[j]} (${value.toFixed(4)} < ${item.limit})`);
+          }
+        }
+      }
+    }
+    for (const name of ['seatAbDist', 'seatDeltaE'])
+      if (!Number.isFinite(data.get(name).worst)) data.get(name).worst = 0;
+  }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
-  const checks = [...data].map(([name, item]) => ({ name, pass: item.pass, worst: Number(item.worst.toFixed(3)) }));
-  return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10) };
+  const checks = [...data].map(([name, item]) => ({ name, pass: item.pass,
+    worst: Number.isFinite(item.worst) ? Number(item.worst.toFixed(3)) : 0 }));
+  return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10), warnings: warnings.slice(0, 10) };
 }

@@ -18,8 +18,10 @@ const browser = process.env.BROWSER || [
 function output(value, code = 0) {
   // Đầu ra luôn là JSON một dòng, tối đa 2 KB kể cả khi trình duyệt trả lỗi dài.
   let result = value;
-  while (Buffer.byteLength(JSON.stringify(result)) > 2048 && result.failures?.length > 1)
-    result = { ...result, failures: result.failures.slice(0, -1) };
+  while (Buffer.byteLength(JSON.stringify(result)) > 2048 && (result.warnings?.length || result.failures?.length > 1))
+    result = result.warnings?.length
+      ? { ...result, warnings: result.warnings.slice(0, -1) }
+      : { ...result, failures: result.failures.slice(0, -1) };
   if (Buffer.byteLength(JSON.stringify(result)) > 2048)
     result = { ...result, failures: result.failures?.map(s => s.slice(0, 120)) || [] };
   process.stdout.write(JSON.stringify(result) + '\n');

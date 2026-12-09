@@ -9,13 +9,16 @@ import { buildLots } from './three/lots.js';
 import { buildRiver } from './three/river.js';
 import { buildLandmarks } from './three/landmarks.js';
 import { buildInkSky } from './three/sky.js';
+import { buildInkMountains } from './three/mountains.js';
 import { buildInkTrees } from './three/trees.js';
 import { buildInkStreetProps } from './three/props.js';
 import { buildInkTerrain, buildInkRiverAndRoadBridge } from './three/terrainInk.js';
 import { buildInkDragonBridge } from './three/dragonBridge.js';
 import { buildInkCharacters } from './three/characters.js';
+import { seatColor } from './three/seatColors.js';
 import { buildInkHousesLayer } from './three/houses.js';
-import { BOARD_MIN_X, BOARD_MAX_X, BOARD_MIN_Z, BOARD_MAX_Z } from './three/scenicLayout.js';
+import { terrainHeight } from './three/scenicLayout.js';
+import { boardFrame, CAMERA_PITCH, CAMERA_YAWS } from './three/framing.js';
 
 export function detectWebGL() {
   try {
@@ -25,9 +28,8 @@ export function detectWebGL() {
   } catch { return false; }
 }
 
-const PITCH = Math.PI * 44 / 180;
-const ANGLES = [0.14, 0.64, 1.14, 1.64].map(n => n * Math.PI);
-const PLAYER_COLORS = ['#C93A2B', '#467FA6', '#D9A434', '#3E7F64'];
+const PITCH = CAMERA_PITCH;
+const ANGLES = CAMERA_YAWS;
 
 export function createBoard3D(canvas, options = {}) {
   if (!canvas) throw new TypeError('createBoard3D cần canvas');
@@ -37,7 +39,7 @@ export function createBoard3D(canvas, options = {}) {
     : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = options.shadows !== false;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.BasicShadowMap;
   renderer.info.autoReset = false;
   renderer.setClearColor(PALETTE_INK.sky.mid);
   const ink = createInkPipeline(renderer, {
@@ -66,6 +68,7 @@ export function createBoard3D(canvas, options = {}) {
   scene.add(terrain, tiles.group, lots.group, landmarks.group);
   if (!scenicEnabled) scene.add(river);
   const sky = scenicEnabled ? buildInkSky() : null;
+  const mountains = scenicEnabled ? buildInkMountains() : null;
   const trees = scenicEnabled ? buildInkTrees() : null;
   const props = scenicEnabled ? buildInkStreetProps() : null;
   const scenicRiver = scenicEnabled ? buildInkRiverAndRoadBridge() : null;
@@ -74,12 +77,16 @@ export function createBoard3D(canvas, options = {}) {
   // The official ring already draws special tiles; retain the low-poly houses without duplicating those props.
   if (scenicHouses) for (const i of [0, 2, 4, 5, 7, 10]) scenicHouses.group.children[i].visible = false;
   const characters = scenicEnabled && options.characters !== false ? buildInkCharacters() : null;
-  if (scenicEnabled) scene.add(sky.mesh, trees.group, props.group, scenicRiver.group, dragon.group);
+  if (scenicEnabled) {
+    // Nhà hộp sơ khai chồng lên nhà vẽ mực và tạo khối trắng lạc ở góc bàn.
+    lots.group.children[1].visible = false;
+    scene.add(sky.mesh, mountains, trees.group, props.group, scenicRiver.group, dragon.group);
+  }
   if (scenicHouses) scene.add(scenicHouses.group);
   if (characters) scene.add(characters.group);
   const tokens = characters?.group.children.slice(0, 4) || [];
   let width = 1, height = 1, frustum = 17, yaw = ANGLES[0], zoom = 1, quality = options.quality === 'low' ? 'low' : 'high';
-  let target = { x: 0, y: 0.55, z: 0 }, disposed = false, raf = 0;
+  let target = { x: 0, y: 0.55, z: 0 }, desired = null, focusIndex = null, disposed = false, raf = 0;
   let lastStats = { fps: 0, calls: 0, triangles: 0 };
   let frameCount = 0, fpsStart = 0;
   const tokenTimers = new Set();
@@ -102,20 +109,13 @@ export function createBoard3D(canvas, options = {}) {
     width = w; height = h;
     const dpr = quality === 'low' ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); ink.resize(w, h);
-    const aspect = w / h;
-    // Fit the whole 40-tile ring, terrain edge and tallest landmark in both orientations.
-    const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
-    const upX = -Math.sin(yaw) * Math.sin(PITCH), upY = Math.cos(PITCH);
-    const upZ = -Math.cos(yaw) * Math.sin(PITCH);
-    let minR = Infinity, maxR = -Infinity, minU = Infinity, maxU = -Infinity;
-    for (const x of [BOARD_MIN_X, BOARD_MAX_X]) for (const z of [BOARD_MIN_Z, BOARD_MAX_Z]) for (const y of [-0.6, 2.6]) {
-      const r = rightX * (x - target.x) + rightZ * (z - target.z);
-      const u = upX * (x - target.x) + upY * (y - target.y) + upZ * (z - target.z);
-      minR = Math.min(minR, r); maxR = Math.max(maxR, r);
-      minU = Math.min(minU, u); maxU = Math.max(maxU, u);
-    }
-    frustum = Math.max(2 * Math.max(Math.abs(minU), Math.abs(maxU)),
-      2 * Math.max(Math.abs(minR), Math.abs(maxR)) / aspect) * 1.12;
+    desired = boardFrame(focusIndex, width, height, yaw);
+    if (force && options.headless) { target = desired.target; frustum = desired.frustum; }
+    else if (width === w && height === h && !raf) { target = desired.target; frustum = desired.frustum; }
+    cameraBounds();
+  }
+  function cameraBounds() {
+    const aspect = width / height;
     camera.left = -frustum * aspect / 2; camera.right = frustum * aspect / 2;
     camera.top = frustum / 2; camera.bottom = -frustum / 2;
     camera.updateProjectionMatrix();
@@ -138,7 +138,7 @@ export function createBoard3D(canvas, options = {}) {
     scenicHouses?.applyOwners(view.owner, view.players || []);
     for (let i = 0; i < TILE_COUNT; i++) {
       const seat = view.owner?.[i];
-      tiles.setOwner(i, seat == null ? null : view.players?.[seat]?.color || PLAYER_COLORS[seat % 4]);
+      tiles.setOwner(i, seat == null ? null : seatColor(view.players, seat));
     }
     characters?.applyPlayers(view.players || []);
   }
@@ -163,9 +163,9 @@ export function createBoard3D(canvas, options = {}) {
     next();
   }
   function focus(i) {
-    const p = TILE_POSITIONS[i];
-    target = p ? { x: p.x, y: 0, z: p.z } : { x: 0, y: 0.55, z: 0 };
-    zoom = p ? 1.65 : 1; resize(true); updateCamera();
+    focusIndex = Number.isInteger(i) && i >= 0 && i < TILE_COUNT ? i : null;
+    desired = boardFrame(focusIndex, width, height, yaw);
+    if (options.headless) { target = desired.target; frustum = desired.frustum; cameraBounds(); updateCamera(); }
   }
   function setQuality(value) {
     quality = value === 'low' ? 'low' : 'high';
@@ -177,7 +177,9 @@ export function createBoard3D(canvas, options = {}) {
   function fx(_name, _i) { /* Effects join in Đợt 2. */ }
   function rotateCamera(step = 1) {
     const index = (ANGLES.findIndex(a => Math.abs(a - yaw) < 0.001) + step + 4) % 4;
-    yaw = ANGLES[index]; resize(true); updateCamera(); return index;
+    yaw = ANGLES[index]; desired = boardFrame(focusIndex, width, height, yaw);
+    if (options.headless) { target = desired.target; frustum = desired.frustum; cameraBounds(); updateCamera(); }
+    return index;
   }
   function frame(now) {
     if (disposed) return;
@@ -185,6 +187,14 @@ export function createBoard3D(canvas, options = {}) {
     resize();
     const dt = Math.min(0.05, Math.max(0.001, (now - (frame.prev || now)) / 1000));
     frame.prev = now;
+    if (desired) {
+      const k = 1 - Math.exp(-dt * 6);
+      target = { x: target.x + (desired.target.x - target.x) * k,
+        y: target.y + (desired.target.y - target.y) * k,
+        z: target.z + (desired.target.z - target.z) * k };
+      frustum += (desired.frustum - frustum) * k;
+      cameraBounds(); updateCamera();
+    }
     sky?.tick(dt, yaw);
     scenicRiver?.tick(dt);
     scenicHouses?.tick(dt);
@@ -202,6 +212,19 @@ export function createBoard3D(canvas, options = {}) {
     camera.updateMatrixWorld();
     const viewFrustum = new THREE.Frustum().setFromProjectionMatrix(
       new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const instanceMatrix = new THREE.Matrix4();
+    const worldMatrix = new THREE.Matrix4();
+    function instancesInView(mesh) {
+      if (!mesh?.visible) return 0;
+      mesh.geometry.computeBoundingBox();
+      let count = 0;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, instanceMatrix);
+        worldMatrix.multiplyMatrices(mesh.matrixWorld, instanceMatrix);
+        if (viewFrustum.intersectsBox(mesh.geometry.boundingBox.clone().applyMatrix4(worldMatrix))) count++;
+      }
+      return count;
+    }
     function visibleInCamera(root) {
       if (!root || !root.visible) return false;
       let ancestor = root;
@@ -216,10 +239,60 @@ export function createBoard3D(canvas, options = {}) {
     }
     const layers = [
       ['terrain', terrain], ['sky', sky?.mesh], ['clouds', sky?.mesh],
-      ['trees', trees?.group], ['props', props?.group], ['river', scenicRiver?.group],
+      ['mountains', mountains], ['trees', trees?.group],
+      ['rocks', trees?.group?.getObjectByName('ink-river-rocks')],
+      ['props', props?.group], ['river', scenicRiver?.group],
       ['river-ripples', scenicRiver?.group?.getObjectByName('ink-river-surface')],
       ['river-banks', scenicRiver?.group?.getObjectByName('ink-river-banks')],
     ].filter(([, root]) => visibleInCamera(root)).map(([name]) => name);
+    const layerCounts = {
+      trees: visibleInCamera(trees?.group) ? trees.group.userData.layerCounts?.trees ?? 0 : 0,
+      rocks: visibleInCamera(trees?.group) ? trees.group.userData.layerCounts?.rocks ?? 0 : 0,
+      bushes: visibleInCamera(trees?.group) ? trees.group.userData.layerCounts?.bushes ?? 0 : 0,
+      props: visibleInCamera(props?.group) ? props.group.userData.layerCounts?.props ?? 0 : 0,
+      grassTufts: visibleInCamera(props?.group) ? props.group.userData.layerCounts?.grassTufts ?? 0 : 0,
+      mountains: visibleInCamera(mountains) ? mountains.userData.layerCounts?.mountains ?? 0 : 0,
+      clouds: visibleInCamera(sky?.mesh) ? 4 : 0,
+      riverRipples: visibleInCamera(scenicRiver?.group) ? 1 : 0,
+      riverBankStones: visibleInCamera(scenicRiver?.group?.getObjectByName('ink-river-banks'))
+        ? scenicRiver.group.getObjectByName('ink-river-banks').count : 0,
+      tileInkOutlines: visibleInCamera(tiles.group) ? TILE_COUNT : 0,
+    };
+    const bankStones = scenicRiver?.group?.getObjectByName('ink-river-banks');
+    const layerCountsInView = {
+      trees: instancesInView(trees?.group?.getObjectByName('ink-tree-trunks')),
+      rocks: instancesInView(trees?.group?.getObjectByName('ink-river-rocks')),
+      bushes: instancesInView(trees?.group?.getObjectByName('ink-bushes')),
+      props: visibleInCamera(props?.group?.children[0]) ? props.group.userData.layerCounts.props : 0,
+      grassTufts: instancesInView(props?.group?.getObjectByName('ink-lot-grass-tufts')),
+      mountains: mountains?.userData.segmentBounds?.filter(box => viewFrustum.intersectsBox(box)).length || 0,
+      clouds: visibleInCamera(sky?.mesh) ? 4 : 0,
+      riverRipples: visibleInCamera(scenicRiver?.group?.getObjectByName('ink-river-surface')) ? 1 : 0,
+      riverBankStones: instancesInView(bankStones),
+      tileInkOutlines: tiles.group.children.filter(child => visibleInCamera(child)).length,
+    };
+    const groundAnchors = [...(mountains?.userData.groundAnchors || []),
+      ...(props?.group.userData.groundAnchors || [])];
+    let floatingObjects = groundAnchors.filter(p => Math.abs(p.bottom - (p.supportHeight ?? terrainHeight(p.x, p.z))) > 0.02).length;
+    const floatingDetails = [];
+    for (const [mesh, support] of [
+      [trees?.group?.getObjectByName('ink-tree-trunks'), null],
+      [trees?.group?.getObjectByName('ink-river-rocks'), null],
+      [trees?.group?.getObjectByName('ink-bushes'), null],
+      [bankStones, null],
+      [props?.group?.getObjectByName('ink-lot-grass-tufts'), 0.06],
+    ]) {
+      if (!mesh) continue;
+      mesh.geometry.computeBoundingBox();
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, instanceMatrix);
+        worldMatrix.multiplyMatrices(mesh.matrixWorld, instanceMatrix);
+        const box = mesh.geometry.boundingBox.clone().applyMatrix4(worldMatrix);
+        const x = (box.min.x + box.max.x) / 2, z = (box.min.z + box.max.z) / 2;
+        const gap = box.min.y - (support ?? terrainHeight(x, z));
+        if (Math.abs(gap) > 0.02) { floatingObjects++; floatingDetails.push({ name: mesh.name, index: i, gap: +gap.toFixed(3) }); }
+      }
+    }
     const shadingSteps = [];
     const seenMaterials = new Set();
     scene.traverse(o => {
@@ -268,11 +341,13 @@ export function createBoard3D(canvas, options = {}) {
       colors: item.colors.map(c => ({ hex: c.hex, sourceHex: c.sourceHex ?? null })) });
     if (dragon) { let dragonTris = 0; dragon.group.traverse(o => { if (o.isMesh) dragonTris += (o.geometry?.index?.count || o.geometry?.attributes?.position?.count || 0) / 3; });
       objects.push({ id: 'dn-cau-rong', kind: 'landmark', tris: dragonTris, colors: [] }); }
-    return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, shadingSteps, objects };
+    return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, layerCounts,
+      layerCountsInView, floatingObjects, floatingDetails, shadingSteps, objects };
   }
   function dispose() {
     if (disposed) return;
     disposed = true;
+    if (globalThis.window?.__styleReport === getStyleReport) delete globalThis.window.__styleReport;
     if (raf) globalThis.cancelAnimationFrame?.(raf);
     for (const timer of tokenTimers) globalThis.clearTimeout(timer);
     sky?.dispose(); trees?.dispose(); props?.dispose(); scenicRiver?.dispose(); dragon?.dispose(); scenicHouses?.dispose(); characters?.dispose();
@@ -283,6 +358,7 @@ export function createBoard3D(canvas, options = {}) {
     });
     ink.dispose(); renderer.dispose();
   }
+  if (globalThis.window) globalThis.window.__styleReport = getStyleReport;
   return { map: map.id, tiles: map.tiles, ready: Promise.all([landmarks.ready, characters?.ready]), update, tileScreen, pick,
     moveToken, focus, setQuality, fx, dispose, rotateCamera,
     setThickness: ink.setThickness, setWobble: ink.setWobble,
