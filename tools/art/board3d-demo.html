@@ -31,6 +31,8 @@
         { pos: 0, color: '#C93A2B' }, { pos: 3, color: '#D9A434' }, { pos: 6, color: '#B84274' }] };
       for (const [i, level] of [[1, 1], [3, 3], [6, 4]]) { view.owner[i] = 0; view.houses[i] = level; }
       board.update(view);
+      const focusParam = new URLSearchParams(location.search).get('focus');
+      if (focusParam !== null) board.focus(Number(focusParam));
       let ready = false;
       board.ready.then(() => { setTimeout(() => { ready = true; }, 800); })
         .catch(error => { label.textContent = `Không tải được cảnh: ${error.message}`; });
