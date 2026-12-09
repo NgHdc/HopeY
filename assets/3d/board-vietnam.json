@@ -114,12 +114,12 @@
       "side": "west"
     },
     "seaEast": {
-      "xMin": 7.15,
-      "xMax": 10.6,
-      "zMin": -8.0,
-      "zMax": 8.0,
-      "shoreWidth": 0.55,
-      "waterY": -0.14,
+      "xMin": 7.05,
+      "xMax": 7.99,
+      "zMin": -7.98,
+      "zMax": 7.98,
+      "shoreWidth": 0.36,
+      "waterY": 0.01,
       "waterColor": "#679EAE",
       "deepColor": "#4E8397",
       "foamColor": "#E8F0EB",
@@ -162,8 +162,8 @@
       "tiles": [1, 3, 6, 8, 9, 11, 13, 14, 16, 18, 19, 21, 23, 24, 26, 27, 29, 31, 32, 34, 37, 39]
     },
     "powerPoles": [
-      { "side": "north", "points": [[-3.8, -4.65], [-0.4, -4.65], [3.6, -4.65]] },
-      { "side": "east",  "points": [[4.65, -3.5], [4.65, 0.1], [4.65, 3.6]] }
+      { "side": "north", "points": [[-3.85, -4.96], [-0.45, -4.96], [3.55, -4.96]] },
+      { "side": "east",  "points": [[4.96, -3.55], [4.96, 0.05], [4.96, 3.55]] }
     ],
     "teaStalls": [
       { "pos": [-4.45, -4.35], "rotY": 0.65, "umbrellaColor": "#AE5242" },
