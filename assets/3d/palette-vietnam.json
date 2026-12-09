@@ -9,6 +9,12 @@
   "surface2": "#FFE8B0",
   "accent": "#C93420",
   "accent2": "#F5B71A",
+  "seatColors": [
+    "#C93A2B",
+    "#22509E",
+    "#EAB22C",
+    "#44A182"
+  ],
   "terrain": {
     "grassLight": "#78B856",
     "grassMid": "#5B9E44",
@@ -59,8 +65,22 @@
     "accents": {
       "dragonGold": "#EAB22C",
       "playerRed": "#C93A2B",
-      "playerAmber": "#D99B1E",
-      "playerRose": "#B84274"
+      "playerAmber": "#E68A1E",
+      "playerRose": "#DE74B0"
+    },
+    "characterAccents": {
+      "non-la": "#C93A2B",
+      "xich-lo": "#E68A1E",
+      "ao-dai": "#DE74B0",
+      "ong-do": "#36B5B0",
+      "ngu-dan": "#2874C4",
+      "tha-dieu": "#52A842",
+      "chu-do": "#2C3578",
+      "co-hoa": "#8A4EC2",
+      "tho-gom": "#8C4820",
+      "be-den-long": "#E2CA28",
+      "co-vuon": "#145C46",
+      "hai-dang": "#6B1C3A"
     },
     "sky": {
       "top": "#8AC4C8",

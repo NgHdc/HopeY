@@ -66,3 +66,8 @@ Mọi avatar trong thư mục này đều do dự án tự vẽ dạng **sprite 
   - `hai-dang` (**Bác Hải Đăng**, `#C73236`): mũ thủy thủ trắng dáng tròn thấp viền đỏ sao vàng, râu bạc gọn, áo thủy thủ sọc đỏ–trắng tách hẳn màu xanh Ông Lái Đò, tay xách đèn hiệu biển sáng vàng (`hai-dang.png` 7,75 KB, `hai-dang-portrait.png` 769 B).
 - **Sao lưu lùi lại:** bản vẽ tay cũ của cả 3 nhân vật lưu nguyên vẹn tại `assets/avatars/hand/classic/` (`be-den-long*`, `co-vuon*`, `hai-dang*`).
 - **Ảnh so sánh:** `assets/avatars/check/a17-classic-2.png` (Vẽ tay cũ vs A17 3D + sửa tay + chân dung cũ/mới + sheet 192×192).
+
+## A21 · 12 nhân vật 3D nét mực (`assets/avatars/lab/*-rigged.glb`, 2026-12-08)
+- **Công cụ:** Python 3 + NumPy (không dùng ảnh AI ngoài; chỉnh sửa trực tiếp 12 file `assets/avatars/lab/*-rigged.glb` đã dựng ở A15/A17, giữ nguyên 16 khớp Human Rig và 6 clip hoạt ảnh `Idle`, `Walk`, `Happy_Wave`, `Sad`, `Jump`, `Win_Cheer`).
+- **Thay đổi:** tô lại màu đỉnh theo bảng màu dịu Việt Nam (`assets/3d/palette-vietnam.json` mục `inkStyle.characterAccents`, chuyển sang linear RGB chuẩn glTF 2.0, mỗi nhân vật đúng **1 màu nhấn riêng biệt**, mọi màu đạt OKLCH `C ≤ 0,182` và `L ≤ 0,923`); vẽ thêm mặt nét mực `#1B263B` (mắt đậm, lông mày mảnh, miệng cười cong) đọc rõ ở cỡ bàn cờ; chỉnh góc vành nón/mũ/khăn/râu (`non-la`, `chu-do`, `co-vuon`, `xich-lo`, `ngu-dan`, `ong-do`) và gắn cố định diều của `tha-dieu` vào vai bằng que tre; giữ ≤ 1 748 tam giác/nhân vật (`< 3 000`), tổng 12 GLB `664,0 KB → 701,9 KB`.
+- **Trang thử & ảnh kiểm:** `design/lab/characters-ink.html` (kèm vòng màu người chơi dưới chân từ `design/lab/ink/characters.js` và hợp đồng `window.__styleReport()`), 5 ảnh kiểm `design/lab/check/a21-{closeup,board-scale,happy,sad,jump}.png` (`< 150 KB`/ảnh).

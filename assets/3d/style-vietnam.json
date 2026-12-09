@@ -2,8 +2,11 @@
   "map": "vietnam",
   "testSentence": "Sa bàn có trông như một bức tranh tô phẳng vẽ nét mực tay về dải đất Việt Nam, dịu mắt và gọn gàng không?",
   "paletteFile": "palette-vietnam.json",
+  "seatColors": "seatColors",
   "maxChroma": 0.2,
   "maxLightness": 0.94,
+  "minSeatAbDist": 0.10,
+  "minAccentDeltaE": 0.10,
   "accentIds": [
     "player-0-non-la",
     "player-1-xich-lo",
@@ -12,7 +15,10 @@
   "notes": {
     "maxChroma": "0.20 — nhỉnh hơn vật thể đậm nhất của S5 (0.182 #C93A2B) và bảng màu (0.194), vẫn chặn màu chói như #FF0000 (0.258).",
     "maxLightness": "0.94 — nhỉnh hơn vật thể thường sáng nhất của S5 (0.938 #EFEAE0, 0.930 #EFE7D8), chặn trắng gắt #FFFFFF (1.0). Cầu Hàm Rồng S5 đo 0.813 (nổi sáng do tương phản nền nước 0.665) đã hạ riêng về ≤ 0.727.",
-    "accentIds": "Chỉ miễn trần sáng cho 3 quân người chơi cần nổi bật trên bàn."
+    "accentIds": "Chỉ miễn trần sáng cho 3 quân người chơi cần nổi bật trên bàn.",
+    "seatColors": "4 màu ghế cố định (ghế 0–3) trong palette-vietnam.json cho vòng chân, cờ chủ đất và thẻ người chơi; đạt khoảng cách OKLab (a,b) ≥ 0,1537, ΔE_OK ≥ 0,2299 và CIEDE2000 ≥ 20,4 ở cả 3 kiểu mù màu (Machado 2009).",
+    "minSeatAbDist": "0.10 — khoảng cách tối thiểu trên mặt phẳng OKLab (a,b) giữa mọi cặp màu ghế (K12).",
+    "minAccentDeltaE": "0.10 — ngưỡng cứng cho 4 màu ghế (seatColors) và cảnh báo mềm cho 12 màu nhấn quần áo nhân vật (K12)."
   },
   "maxHueShift": 25,
   "ink": {

@@ -6,10 +6,32 @@ import { tilePos } from '../three/layout.js';
 import { PALETTE_INK, createCelMaterial } from './inkShader.js';
 import { loadCelGLB } from './glbLoader.js';
 
+export const SEAT_COLORS = [
+  '#C93A2B', // Ghế 1 · Đỏ son (playerRed)
+  '#22509E', // Ghế 2 · Xanh chàm (districts.8)
+  '#EAB22C', // Ghế 3 · Vàng rồng (dragonGold)
+  '#44A182', // Ghế 4 · Xanh ngọc
+];
+
+export const CHARACTER_ROSTER = [
+  { id: 'non-la',      name: 'Cô Hai',       group: 'Dải đất',  color: '#C93A2B', glb: '../../assets/avatars/lab/non-la-rigged.glb' },
+  { id: 'xich-lo',     name: 'Bác Ba',       group: 'Dải đất',  color: '#E68A1E', glb: '../../assets/avatars/lab/xich-lo-rigged.glb' },
+  { id: 'ao-dai',      name: 'Minh Thư',     group: 'Dải đất',  color: '#DE74B0', glb: '../../assets/avatars/lab/ao-dai-rigged.glb' },
+  { id: 'ong-do',      name: 'Ông Đồ',       group: 'Dải đất',  color: '#36B5B0', glb: '../../assets/avatars/lab/ong-do-rigged.glb' },
+  { id: 'ngu-dan',     name: 'Anh Năm',      group: 'Dải đất',  color: '#2874C4', glb: '../../assets/avatars/lab/ngu-dan-rigged.glb' },
+  { id: 'tha-dieu',    name: 'Bé Tí',        group: 'Dải đất',  color: '#52A842', glb: '../../assets/avatars/lab/tha-dieu-rigged.glb' },
+  { id: 'chu-do',      name: 'Ông Lái Đò',   group: 'Phố Giấy', color: '#2C3578', glb: '../../assets/avatars/lab/chu-do-rigged.glb' },
+  { id: 'co-hoa',      name: 'Chị Hoa',      group: 'Phố Giấy', color: '#8A4EC2', glb: '../../assets/avatars/lab/co-hoa-rigged.glb' },
+  { id: 'tho-gom',     name: 'Bác Thợ Gốm',  group: 'Phố Giấy', color: '#8C4820', glb: '../../assets/avatars/lab/tho-gom-rigged.glb' },
+  { id: 'be-den-long', name: 'Bé Lồng Đèn',  group: 'Phố Giấy', color: '#E2CA28', glb: '../../assets/avatars/lab/be-den-long-rigged.glb' },
+  { id: 'co-vuon',     name: 'Chị Vườn Sen', group: 'Phố Giấy', color: '#145C46', glb: '../../assets/avatars/lab/co-vuon-rigged.glb' },
+  { id: 'hai-dang',    name: 'Bác Hải Đăng', group: 'Phố Giấy', color: '#6B1C3A', glb: '../../assets/avatars/lab/hai-dang-rigged.glb' },
+];
+
 const DEFAULT_ROSTER = [
-  { id: 'non-la', name: 'Cô Hai', color: '#C94432', glb: '../../assets/avatars/lab/non-la-rigged.glb', pos: 0 },
-  { id: 'xich-lo', name: 'Bác Ba', color: '#D99B1E', glb: '../../assets/avatars/lab/xich-lo-rigged.glb', pos: 3 },
-  { id: 'ao-dai', name: 'Minh Thư', color: '#B84274', glb: '../../assets/avatars/lab/ao-dai-rigged.glb', pos: 6 },
+  { id: 'non-la', name: 'Cô Hai', color: '#C93A2B', glb: '../../assets/avatars/lab/non-la-rigged.glb', pos: 0 },
+  { id: 'xich-lo', name: 'Bác Ba', color: '#E68A1E', glb: '../../assets/avatars/lab/xich-lo-rigged.glb', pos: 3 },
+  { id: 'ao-dai', name: 'Minh Thư', color: '#DE74B0', glb: '../../assets/avatars/lab/ao-dai-rigged.glb', pos: 6 },
 ];
 
 const TARGET_HEIGHT = 0.60;
@@ -21,6 +43,19 @@ const FRONT_YAW = Math.PI * 0.14; // Khớp hướng nhìn camera mặc định 
  * - Hơi ngả nón ra sau gáy (~18°) và nâng nhẹ 0.025 để mặt, mắt, má hồng lộ rõ ở góc camera 44°.
  */
 function refineNonLaHat(glb) {
+  // Nếu nón lá trong GLB đã được thu gọn sẵn (A21, bán kính <= 0.45), không thu lần hai.
+  let maxHatR = 0;
+  for (const mesh of glb.meshes || []) {
+    const pos = mesh.geometry?.attributes?.position;
+    if (!pos) continue;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) >= 1.17) {
+        maxHatR = Math.max(maxHatR, Math.hypot(pos.getX(i), pos.getZ(i)));
+      }
+    }
+  }
+  if (maxHatR <= 0.45) return;
+
   const pivotY = 1.24;
   const pivotZ = -0.02;
   const tiltRad = -0.44; // Ngả nón ra sau gáy (~25°) để góc camera 44° nhìn rõ mặt, mắt, má hồng
@@ -71,27 +106,28 @@ function refineNonLaHat(glb) {
   }
 }
 
-/** Tạo vòng màu người chơi mỏng dưới chân (dạng đĩa viền mực mảnh, không thành bệ dày). */
-function createThinPlayerRing(colorHex) {
+/** Tạo vòng màu ghế mỏng dưới chân (dạng đĩa viền mực mảnh, dùng 4 màu ghế cố định). */
+export function createThinPlayerRing(colorHex) {
   const ringGroup = new THREE.Group();
   const outerMat = createCelMaterial({ color: PALETTE_INK.ink, threshold: 0.08, shadowStrength: 0.30 });
   const colorMat = createCelMaterial({ color: colorHex, threshold: 0.08, shadowStrength: 0.35 });
   const innerMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.08, shadowStrength: 0.35 });
 
-  // Vòng mảnh sát mặt ô (tổng độ dày chỉ 0.014)
-  const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.232, 0.008, 22), outerMat);
+  // Vòng mảnh sát mặt ô (tổng độ dày 0.014, màu ghế trơn rõ nét ở cỡ bàn cờ)
+  const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.238, 0.244, 0.008, 22), outerMat);
   outer.position.y = 0.004;
   outer.receiveShadow = true;
 
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.208, 0.012, 22), colorMat);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.218, 0.222, 0.012, 22), colorMat);
   band.position.y = 0.006;
   band.receiveShadow = true;
 
-  const center = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.148, 0.014, 20), innerMat);
+  const center = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.135, 0.014, 20), innerMat);
   center.position.y = 0.007;
   center.receiveShadow = true;
 
   ringGroup.add(outer, band, center);
+
   return {
     ringGroup,
     colorMat,
@@ -117,7 +153,8 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
     const rig = new THREE.Group();
     root.add(rig);
 
-    const ring = createThinPlayerRing(cfg.color);
+    const seatColor = SEAT_COLORS[seat % SEAT_COLORS.length];
+    const ring = createThinPlayerRing(seatColor);
     root.add(ring.ringGroup);
 
     const modelHolder = new THREE.Group();
@@ -136,6 +173,8 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
       mixer: null,
       idleAction: null,
       jumpAction: null,
+      happyAction: null,
+      sadAction: null,
       activeAction: null,
       curTile: Number.isInteger(cfg.pos) ? cfg.pos : 0,
       hop: null,
@@ -221,6 +260,8 @@ function softenCharacterColors(glb, maxSat = 0.82) {
         slot.mixer = new THREE.AnimationMixer(glb.scene);
         const idleClip = glb.animations.find(a => /idle/i.test(a.name)) || glb.animations[0];
         const jumpClip = glb.animations.find(a => /jump/i.test(a.name)) || idleClip;
+        const happyClip = glb.animations.find(a => /happy|win/i.test(a.name)) || idleClip;
+        const sadClip = glb.animations.find(a => /sad/i.test(a.name)) || idleClip;
 
         if (idleClip) {
           slot.idleAction = slot.mixer.clipAction(idleClip);
@@ -232,6 +273,14 @@ function softenCharacterColors(glb, maxSat = 0.82) {
           slot.jumpAction = slot.mixer.clipAction(jumpClip);
           slot.jumpAction.setLoop(THREE.LoopRepeat, Infinity);
           slot.jumpAction.timeScale = 1.45;
+        }
+        if (happyClip) {
+          slot.happyAction = slot.mixer.clipAction(happyClip);
+          slot.happyAction.setLoop(THREE.LoopRepeat, Infinity);
+        }
+        if (sadClip) {
+          slot.sadAction = slot.mixer.clipAction(sadClip);
+          slot.sadAction.setLoop(THREE.LoopRepeat, Infinity);
         }
         if (slot.idleAction) {
           slot.idleAction.play();
@@ -252,7 +301,7 @@ function softenCharacterColors(glb, maxSat = 0.82) {
         continue;
       }
       slot.root.visible = true;
-      if (p.color) slot.ring.colorMat.color.set(p.color);
+      slot.ring.colorMat.color.set(p.seatColor || SEAT_COLORS[i % SEAT_COLORS.length]);
       if (!slot.hop && Number.isInteger(p.pos)) {
         slot.curTile = Math.max(0, Math.min(10, p.pos));
       }
@@ -343,6 +392,19 @@ function softenCharacterColors(glb, maxSat = 0.82) {
     }
   }
 
+  function setMood(seat, mood = 'idle') {
+    const slot = slots[seat];
+    if (!slot) return;
+    const map = {
+      idle: slot.idleAction,
+      jump: slot.jumpAction,
+      happy: slot.happyAction,
+      sad: slot.sadAction,
+    };
+    const next = map[mood] || slot.idleAction;
+    if (next) switchAction(slot, next, 0.14);
+  }
+
   function dispose() {
     for (const slot of slots) {
       if (slot.mixer) slot.mixer.stopAllAction();
@@ -355,6 +417,7 @@ function softenCharacterColors(glb, maxSat = 0.82) {
     ready,
     applyPlayers,
     moveToken,
+    setMood,
     tick,
     dispose,
   };
