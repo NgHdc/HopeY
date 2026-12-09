@@ -9,7 +9,7 @@ import { seatColor } from './seatColors.js';
 
 const AVATAR_IDS = ['non-la', 'xich-lo', 'ao-dai', 'be-den-long', 'chu-do', 'co-hoa',
   'co-vuon', 'hai-dang', 'ngu-dan', 'ong-do', 'tha-dieu', 'tho-gom'];
-const DEFAULT_ROSTER = AVATAR_IDS.map((id, seat) => ({ id,
+const DEFAULT_ROSTER = AVATAR_IDS.slice(0, 4).map((id, seat) => ({ id,
   glb: new URL(`../../../assets/avatars/lab/${id}-rigged.glb`, import.meta.url).href, pos: seat }));
 
 const TARGET_HEIGHT = 0.60;
@@ -136,6 +136,9 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
       mixer: null,
       idleAction: null,
       jumpAction: null,
+      walkAction: null,
+      emoteActions: {},
+      emoteTime: 0,
       activeAction: null,
       curTile: Number.isInteger(cfg.pos) ? cfg.pos : 0,
       hop: null,
@@ -220,7 +223,10 @@ function softenCharacterColors(glb, maxSat = 0.82) {
 
         slot.mixer = new THREE.AnimationMixer(glb.scene);
         const idleClip = glb.animations.find(a => /idle/i.test(a.name)) || glb.animations[0];
-        const jumpClip = glb.animations.find(a => /jump/i.test(a.name)) || idleClip;
+        const jumpClip = glb.animations.find(a => /^jump$/i.test(a.name)) || idleClip;
+        const walkClip = glb.animations.find(a => /^walk$/i.test(a.name));
+        const happyClip = glb.animations.find(a => /happy/i.test(a.name));
+        const sadClip = glb.animations.find(a => /^sad$/i.test(a.name));
 
         if (idleClip) {
           slot.idleAction = slot.mixer.clipAction(idleClip);
@@ -232,6 +238,12 @@ function softenCharacterColors(glb, maxSat = 0.82) {
           slot.jumpAction = slot.mixer.clipAction(jumpClip);
           slot.jumpAction.setLoop(THREE.LoopRepeat, Infinity);
           slot.jumpAction.timeScale = 1.45;
+        }
+        if (walkClip) slot.walkAction = slot.mixer.clipAction(walkClip);
+        for (const [name, clip] of [['happy', happyClip], ['sad', sadClip], ['jump', jumpClip]]) {
+          if (!clip) continue;
+          const action = slot.mixer.clipAction(clip);
+          slot.emoteActions[name] = action;
         }
         if (slot.idleAction) {
           slot.idleAction.play();
@@ -278,12 +290,30 @@ function softenCharacterColors(glb, maxSat = 0.82) {
       to: firstTarget,
       onDone,
     };
-    if (slot.jumpAction) switchAction(slot, slot.jumpAction, 0.08);
+    slot.emoteTime = 0;
+    if (slot.walkAction) switchAction(slot, slot.walkAction, 0.08);
+    else if (slot.jumpAction) switchAction(slot, slot.jumpAction, 0.08);
+  }
+
+  function emote(seat, name) {
+    if (!['happy', 'sad', 'jump'].includes(name)) return false;
+    const slot = slots[seat];
+    const action = slot?.emoteActions[name];
+    if (!action || slot.hop) return false;
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = false;
+    switchAction(slot, action, 0.08);
+    slot.emoteTime = action.getClip().duration;
+    return true;
   }
 
   function tick(dt) {
     for (const slot of slots) {
       if (slot.mixer) slot.mixer.update(dt);
+      if (slot.emoteTime > 0 && !slot.hop) {
+        slot.emoteTime -= dt;
+        if (slot.emoteTime <= 0 && slot.idleAction) switchAction(slot, slot.idleAction, 0.12);
+      }
       if (!slot.hop) continue;
 
       const h = slot.hop;
@@ -355,6 +385,7 @@ function softenCharacterColors(glb, maxSat = 0.82) {
     ready,
     applyPlayers,
     moveToken,
+    emote,
     tick,
     dispose,
   };

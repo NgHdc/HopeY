@@ -8,6 +8,7 @@ import { buildTiles } from './three/tiles.js';
 import { buildLots } from './three/lots.js';
 import { buildRiver } from './three/river.js';
 import { buildLandmarks } from './three/landmarks.js';
+import { buildVietnamManifestLayer } from './three/boardVietnamManifest.js';
 import { buildInkSky } from './three/sky.js';
 import { buildInkMountains } from './three/mountains.js';
 import { buildInkTrees } from './three/trees.js';
@@ -19,6 +20,7 @@ import { seatColor } from './three/seatColors.js';
 import { buildInkHousesLayer } from './three/houses.js';
 import { terrainHeight } from './three/scenicLayout.js';
 import { boardFrame, CAMERA_PITCH, CAMERA_YAWS } from './three/framing.js';
+import { countTileOverlaps } from './three/footprints.js';
 
 export function detectWebGL() {
   try {
@@ -64,8 +66,13 @@ export function createBoard3D(canvas, options = {}) {
   const tiles = buildTiles(map.tiles);
   const lots = buildLots(map.tiles);
   const river = buildRiver();
-  const landmarks = options.landmarks === false ? { group: new THREE.Group(), ready: Promise.resolve(), getStats: () => ({ loaded: 0, items: [] }) } : buildLandmarks();
+  const manifestLayer = scenicEnabled && map.id === 'vietnam' && options.landmarks !== false
+    ? buildVietnamManifestLayer() : null;
+  const landmarks = options.landmarks === false || manifestLayer
+    ? { group: new THREE.Group(), ready: Promise.resolve(), getStats: () => ({ loaded: 0, items: [] }) }
+    : buildLandmarks();
   scene.add(terrain, tiles.group, lots.group, landmarks.group);
+  if (manifestLayer) scene.add(manifestLayer.group);
   if (!scenicEnabled) scene.add(river);
   const sky = scenicEnabled ? buildInkSky() : null;
   const mountains = scenicEnabled ? buildInkMountains() : null;
@@ -73,6 +80,13 @@ export function createBoard3D(canvas, options = {}) {
   const props = scenicEnabled ? buildInkStreetProps() : null;
   const scenicRiver = scenicEnabled ? buildInkRiverAndRoadBridge() : null;
   const dragon = scenicEnabled ? buildInkDragonBridge() : null;
+  if (manifestLayer && dragon) manifestLayer.ready.then(manifest => {
+    if (disposed) return;
+    const bridge = manifest.landmarks?.find(item => item.id === 'dn-cau-rong');
+    if (!bridge?.pos) return;
+    dragon.group.position.set(...bridge.pos);
+    dragon.group.rotation.y = bridge.rotY || 0;
+  }).catch(() => { /* board.ready reports manifest failures. */ });
   const scenicHouses = scenicEnabled ? buildInkHousesLayer() : null;
   // The official ring already draws special tiles; retain the low-poly houses without duplicating those props.
   if (scenicHouses) for (const i of [0, 2, 4, 5, 7, 10]) scenicHouses.group.children[i].visible = false;
@@ -136,6 +150,7 @@ export function createBoard3D(canvas, options = {}) {
     lots.update(view);
     scenicHouses?.applyHouses(view.houses);
     scenicHouses?.applyOwners(view.owner, view.players || []);
+    manifestLayer?.updateOwners(view);
     for (let i = 0; i < TILE_COUNT; i++) {
       const seat = view.owner?.[i];
       tiles.setOwner(i, seat == null ? null : seatColor(view.players, seat));
@@ -162,6 +177,7 @@ export function createBoard3D(canvas, options = {}) {
     }
     next();
   }
+  function emote(seat, name) { characters?.emote(seat, name); }
   function focus(i) {
     focusIndex = Number.isInteger(i) && i >= 0 && i < TILE_COUNT ? i : null;
     desired = boardFrame(focusIndex, width, height, yaw);
@@ -339,10 +355,20 @@ export function createBoard3D(canvas, options = {}) {
     }
     for (const item of landmarks.getStats().items) objects.push({ id: item.id, kind: 'landmark', tris: item.triangles,
       colors: item.colors.map(c => ({ hex: c.hex, sourceHex: c.sourceHex ?? null })) });
+    if (manifestLayer) objects.push(...manifestLayer.getReportObjects());
     if (dragon) { let dragonTris = 0; dragon.group.traverse(o => { if (o.isMesh) dragonTris += (o.geometry?.index?.count || o.geometry?.attributes?.position?.count || 0) / 3; });
       objects.push({ id: 'dn-cau-rong', kind: 'landmark', tris: dragonTris, colors: [] }); }
+    const footprints = [
+      ...(trees?.group.userData.footprints || []),
+      ...(props?.group.userData.groundAnchors || []).map(p => [p.x, p.z, 0.06]),
+      ...(mountains?.userData.segmentBounds || []).map(box => [
+        (box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2,
+        Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2]),
+      ...(manifestLayer?.getFootprints?.() || []),
+    ];
+    const tileOverlaps = countTileOverlaps(footprints);
     return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, layerCounts,
-      layerCountsInView, floatingObjects, floatingDetails, shadingSteps, objects };
+      layerCountsInView, floatingObjects, floatingDetails, tileOverlaps, shadingSteps, objects };
   }
   function dispose() {
     if (disposed) return;
@@ -359,8 +385,8 @@ export function createBoard3D(canvas, options = {}) {
     ink.dispose(); renderer.dispose();
   }
   if (globalThis.window) globalThis.window.__styleReport = getStyleReport;
-  return { map: map.id, tiles: map.tiles, ready: Promise.all([landmarks.ready, characters?.ready]), update, tileScreen, pick,
-    moveToken, focus, setQuality, fx, dispose, rotateCamera,
+  return { map: map.id, tiles: map.tiles, ready: Promise.all([landmarks.ready, manifestLayer?.ready, characters?.ready]), update, tileScreen, pick,
+    moveToken, emote, focus, setQuality, fx, dispose, rotateCamera,
     setThickness: ink.setThickness, setWobble: ink.setWobble,
     getStats: () => lastStats, getStyleReport };
 }

@@ -3,6 +3,7 @@
 import * as THREE from '../../../vendor/three/three.module.js';
 import { riverCenterX, riverHalfWidth, terrainHeight } from './scenicLayout.js';
 import { PALETTE_INK, createCelMaterial } from './ink.js';
+import { overlapsTileRoad } from './footprints.js';
 
 const TREE_SPOTS = [
   // Đồi núi phía tây-bắc
@@ -35,8 +36,8 @@ const ROCK_SPOTS = [
 
 const BUSH_SPOTS = [
   [-2.8, 1.9, 0.9], [-1.95, 2.05, 0.75], [1.55, 2.0, 0.85], [2.85, 1.95, 0.92],
-  [4.1, 1.95, 0.80], [-4.8, 1.85, 0.88], [-3.4, -0.35, 0.95], [2.9, -0.45, 0.90],
-  [5.2, 0.35, 0.85], [-5.4, 0.3, 0.82],
+  [4.1, 1.95, 0.80], [-4.55, 1.85, 0.88], [-3.4, -0.35, 0.95], [2.9, -0.45, 0.90],
+  [4.55, 0.35, 0.85], [-4.55, 0.3, 0.82],
   [3.3, 0.9, 0.80],
 ];
 
@@ -95,9 +96,9 @@ export function buildInkTrees() {
   const group = new THREE.Group();
   group.name = 'ink-trees-scenery';
 
-  const validTrees = TREE_SPOTS.filter(([x, z]) => {
+  const validTrees = TREE_SPOTS.filter(([x, z, s]) => {
     const dRiver = Math.abs(x - riverCenterX(z));
-    return dRiver > riverHalfWidth(z) + 0.58;
+    return dRiver > riverHalfWidth(z) + 0.58 && !overlapsTileRoad(x, z, 0.25 * s);
   });
 
   const leafTex = createPaintedFoliageTexture();
@@ -188,7 +189,8 @@ export function buildInkTrees() {
   }
 
   // Đá ven sông
-  const validRocks = ROCK_SPOTS.filter(([x, z]) => Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.25);
+  const validRocks = ROCK_SPOTS.filter(([x, z, s]) =>
+    Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.25 && !overlapsTileRoad(x, z, 0.2 * s));
   const rocks = new THREE.InstancedMesh(rockGeom, rockMat, validRocks.length);
   rocks.castShadow = true;
   rocks.receiveShadow = true;
@@ -205,7 +207,8 @@ export function buildInkTrees() {
   validRocks.forEach(([x, z]) => group.userData.groundAnchors.push({ x, z, bottom: terrainHeight(x, z) }));
 
   // Bụi cỏ ven đường & ven sông
-  const validBushes = BUSH_SPOTS.filter(([x, z]) => Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.3);
+  const validBushes = BUSH_SPOTS.filter(([x, z, s]) =>
+    Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.3 && !overlapsTileRoad(x, z, 0.18 * s));
   const bushes = new THREE.InstancedMesh(bushGeom, canopyMat, validBushes.length);
   bushes.castShadow = true;
   bushes.receiveShadow = true;
@@ -226,6 +229,11 @@ export function buildInkTrees() {
 
   group.add(trunks, puffMain, puffSideA, puffTop, rocks, bushes);
   group.userData.layerCounts = { trees: validTrees.length, rocks: validRocks.length, bushes: validBushes.length };
+  group.userData.footprints = [
+    ...validTrees.map(([x, z, s]) => [x, z, 0.25 * s]),
+    ...validRocks.map(([x, z, s]) => [x, z, 0.2 * s]),
+    ...validBushes.map(([x, z, s]) => [x, z, 0.18 * s]),
+  ];
 
   return {
     group,

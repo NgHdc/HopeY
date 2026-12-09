@@ -27,7 +27,7 @@ function makeCyl(rt, rb, h, segs, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz
 /** Dựng hàng cột điện bê tông + xà sứ + dây võng dọc mép trong đường. */
 function addUtilityPoles(root) {
   const poleZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.18;
-  const poleXs = [-4.95, -1.95, 1.85, 4.75];
+  const poleXs = [-4.75, -1.95, 1.85, 4.75];
   const poleH = 1.05;
   const poleCol = '#9FA5A6';
   const armCol = '#6E7478';
@@ -51,7 +51,6 @@ function addUtilityPoles(root) {
   // Nối dây điện võng giữa các cột (tây: 0-1, vượt sông: 1-2 cao hơn, đông: 2-3)
   const pairs = [
     [topAnchors[0], topAnchors[1], 0.14],
-    [topAnchors[1], topAnchors[2], 0.22],
     [topAnchors[2], topAnchors[3], 0.14],
   ];
   for (const [a, b, sag] of pairs) {
@@ -255,7 +254,7 @@ export function buildInkStreetProps() {
     return { x, z, bottom: terrainHeight(x, z) };
   });
   const poleZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.18;
-  group.userData.groundAnchors = sidewalkAnchors.concat([-4.95, -1.95, 1.85, 4.75].map(x =>
+  group.userData.groundAnchors = sidewalkAnchors.concat([-4.75, -1.95, 1.85, 4.75].map(x =>
     ({ x, z: poleZ, bottom: terrainHeight(x, poleZ) })));
 
   return {

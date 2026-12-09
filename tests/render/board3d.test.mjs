@@ -22,7 +22,7 @@ test('focus đóng khung một cạnh và thu về toàn bàn không cần WebGL
 });
 
 test('màu ghế đọc từ view và có một bảng dự phòng', () => {
-  assert.equal(PLAYER_COLORS.length, 4);
+  assert.deepEqual(PLAYER_COLORS, ['#C93A2B', '#22509E', '#EAB22C', '#44A182']);
   assert.equal(seatColor([{ color: '#123456' }], 0), '#123456');
   assert.equal(seatColor([], 1), PLAYER_COLORS[1]);
 });
@@ -34,7 +34,9 @@ test('40 ô tạo bốn cạnh và lô nằm sát mép ngoài', () => {
   assert.equal(tilePosition(-1), null);
   for (let i = 0; i < 40; i++) {
     const p = TILE_POSITIONS[i], lot = LOT_POSITIONS[i];
-    assert.equal(Math.hypot(p.x - lot.x, p.z - lot.z).toFixed(2), '1.14');
+    const distance = Math.hypot(p.x - lot.x, p.z - lot.z);
+    if ([5, 6, 22].includes(i)) assert.ok(distance > 1.14, `lô ${i} tránh mép sông`);
+    else assert.equal(distance.toFixed(2), '1.14');
     assert.ok(Math.max(Math.abs(lot.x), Math.abs(lot.z)) > Math.max(Math.abs(p.x), Math.abs(p.z)));
   }
 });
@@ -57,7 +59,7 @@ test('hợp đồng createBoard3D với renderer giả, không cần WebGL', () 
   const canvas = { clientWidth: 900, clientHeight: 650,
     getBoundingClientRect: () => ({ width: 900, height: 650 }) };
   const board = createBoard3D(canvas, { rendererFactory: () => mock, headless: true, landmarks: false });
-  for (const method of ['update', 'tileScreen', 'pick', 'moveToken', 'focus', 'setQuality', 'fx', 'dispose']) {
+  for (const method of ['update', 'tileScreen', 'pick', 'moveToken', 'emote', 'focus', 'setQuality', 'fx', 'dispose']) {
     assert.equal(typeof board[method], 'function', method);
   }
   assert.equal(board.tiles.length, 40);
