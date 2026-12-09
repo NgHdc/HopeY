@@ -158,12 +158,13 @@ function buildWaterAdditions(manifest) {
 function buildStaticAdditions(manifest) {
   const root = new THREE.Group();
 
-  // 1. Dải bãi cát vàng nhạt bờ Đông
+  // 1. Dải bãi cát vàng nhạt bờ Đông (chừa khoảng thoáng với dãy lô Đông x <= 7.09)
   const sea = manifest.terrain?.seaEast;
   if (sea) {
     const d = sea.zMax - sea.zMin;
     const cz = (sea.zMin + sea.zMax) * 0.5;
-    root.add(makeBox(sea.shoreWidth || 0.55, 0.09, d, sea.sandColor, sea.xMin - 0.14, -0.05, cz));
+    const sw = sea.shoreWidth || 0.24;
+    root.add(makeBox(sw, 0.09, d, sea.sandColor, sea.xMin - sw * 0.45, -0.05, cz));
   }
 
   // 2. Cầu nhỏ bắc qua nhánh sông thứ 2 (cạnh Tây) + đá bờ sông
