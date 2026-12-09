@@ -35,5 +35,6 @@ export function buildInkMountains() {
   mesh.name = 'ink-mountains';
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.userData.layerCounts = { mountains: peaks.length - 1 };
   return mesh;
 }

@@ -85,6 +85,16 @@ test('requiredLayers bắt lớp thiếu và lớp không hiện trong báo cáo
   assert.equal(check(result([page([])], {}, rules), 'contract').pass, false);
 });
 
+test('minLayerCounts bắt cảnh thưa dù lớp vẫn hiện', () => {
+  const rules = { ...style, minLayerCounts: { trees: 12, rocks: 8, clouds: 4 } };
+  const counts = { trees: 12, rocks: 8, clouds: 4 };
+  assert.equal(result([page([], { layerCounts: counts })], {}, rules).pass, true);
+  const sparse = result([page([], { layers: ['trees', 'rocks', 'clouds'],
+    layerCounts: { ...counts, rocks: 7 } })], {}, rules);
+  assert.equal(check(sparse, 'layerCount.rocks').pass, false);
+  assert.equal(check(result([page([])], {}, rules), 'contract').pass, false);
+});
+
 test('maxShadingSteps chặn vật liệu nhiều hơn hai bậc bóng', () => {
   const rules = { ...style, maxShadingSteps: 2 };
   assert.equal(check(result([page([], { shadingSteps: [{ material: 'MeshToonMaterial', steps: 2 }] })], {}, rules), 'shadingSteps').pass, true);

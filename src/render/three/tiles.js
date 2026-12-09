@@ -1,6 +1,7 @@
 import * as THREE from '../../../vendor/three/three.module.js';
 import { TILE_COUNT, TILE_POSITIONS, TILE_SIZE } from './layout.js';
 import { createCelMaterial, inkTileColor, PALETTE_INK } from './ink.js';
+import { makeInkTileTexture } from './terrainInk.js';
 
 export function buildTiles(mapTiles = []) {
   let activeTiles = mapTiles;
@@ -29,6 +30,44 @@ export function buildTiles(mapTiles = []) {
     ownerRing.setColorAt(i, new THREE.Color(PALETTE_INK.terrain.stone));
   }
   ownerRing.instanceMatrix.needsUpdate = true; ownerRing.name = 'tile-owner'; group.add(ownerRing);
+  // The lab paints each slab with makeInkTileTexture. Pack its forty unchanged
+  // decals into one atlas so the full ring costs one draw call.
+  let paintTile = () => {};
+  const ownerColors = Array(TILE_COUNT).fill(null);
+  if (globalThis.document) {
+  const atlasCanvas = document.createElement('canvas');
+  atlasCanvas.width = 1024; atlasCanvas.height = 640;
+  const atlasCtx = atlasCanvas.getContext('2d');
+  paintTile = function(i) {
+    const tile = { ...activeTiles[i], index: i };
+    const decal = makeInkTileTexture(tile, ownerColors[i]);
+    atlasCtx.drawImage(decal.image, (i % 8) * 128, Math.floor(i / 8) * 128);
+    decal.dispose();
+    atlas.needsUpdate = true;
+  };
+  const atlas = new THREE.CanvasTexture(atlasCanvas);
+  atlas.colorSpace = THREE.SRGBColorSpace;
+  atlas.anisotropy = 4;
+  for (let i = 0; i < TILE_COUNT; i++) paintTile(i);
+  const positions = [], uvs = [], indices = [];
+  for (let i = 0; i < TILE_COUNT; i++) {
+    const p = TILE_POSITIONS[i], half = TILE_SIZE / 2 - 0.035;
+    const y = p.y + 0.12;
+    const u0 = (i % 8) / 8, u1 = u0 + 1 / 8;
+    const v1 = 1 - Math.floor(i / 8) / 5, v0 = v1 - 1 / 5;
+    const n = positions.length / 3;
+    positions.push(p.x - half,y,p.z - half, p.x + half,y,p.z - half,
+      p.x + half,y,p.z + half, p.x - half,y,p.z + half);
+    uvs.push(u0,v1,u1,v1,u1,v0,u0,v0);
+    indices.push(n,n+2,n+1,n,n+3,n+2);
+  }
+  const decalGeometry = new THREE.BufferGeometry();
+  decalGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  decalGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  decalGeometry.setIndex(indices);
+  const decals = new THREE.Mesh(decalGeometry, new THREE.MeshBasicMaterial({ map: atlas, side: THREE.DoubleSide }));
+  decals.name = 'tile-ink-decals'; group.add(decals);
+  }
   // Nét mực chạy quanh mép trên từng phiến, cao hơn tấm chủ để không bị che.
   const edge = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshBasicMaterial({ color: PALETTE_INK.ink }), TILE_COUNT * 4);
@@ -38,9 +77,9 @@ export function buildTiles(mapTiles = []) {
     for (let side = 0; side < 4; side++) {
       const alongX = side < 2;
       dummy.position.set(p.x + (alongX ? 0 : (side === 2 ? -inset : inset)),
-        p.y + 0.105, p.z + (alongX ? (side === 0 ? -inset : inset) : 0));
-      dummy.scale.set(alongX ? TILE_SIZE - 0.035 : 0.032, 0.012,
-        alongX ? 0.032 : TILE_SIZE - 0.035);
+        p.y + 0.13, p.z + (alongX ? (side === 0 ? -inset : inset) : 0));
+      dummy.scale.set(alongX ? TILE_SIZE - 0.035 : 0.055, 0.012,
+        alongX ? 0.055 : TILE_SIZE - 0.035);
       dummy.updateMatrix(); edge.setMatrixAt(i * 4 + side, dummy.matrix);
     }
   }
@@ -49,10 +88,16 @@ export function buildTiles(mapTiles = []) {
   group.add(edge);
   return { group, pickTargets: [tiles], setMapTiles(nextTiles) {
     activeTiles = nextTiles;
-    for (let i = 0; i < TILE_COUNT; i++) tiles.setColorAt(i, new THREE.Color(inkTileColor(activeTiles[i] || { type: 'card' })));
+    for (let i = 0; i < TILE_COUNT; i++) {
+      tiles.setColorAt(i, new THREE.Color(inkTileColor(activeTiles[i] || { type: 'card' })));
+      paintTile(i);
+    }
     tiles.instanceColor.needsUpdate = true;
   }, setOwner(i, color) {
-    if (i >= 0 && i < TILE_COUNT) { ownerRing.setColorAt(i, new THREE.Color(color || PALETTE_INK.terrain.stone)); ownerRing.instanceColor.needsUpdate = true; }
+    if (i >= 0 && i < TILE_COUNT) {
+      ownerRing.setColorAt(i, new THREE.Color(color || PALETTE_INK.terrain.stone)); ownerRing.instanceColor.needsUpdate = true;
+      if (ownerColors[i] !== color) { ownerColors[i] = color; paintTile(i); }
+    }
   }, setHighlight(i) {
     for (let n = 0; n < TILE_COUNT; n++) tiles.setColorAt(n, new THREE.Color(n === i ? PALETTE_INK.accent2 : inkTileColor(activeTiles[n] || { type: 'card' })));
     tiles.instanceColor.needsUpdate = true;

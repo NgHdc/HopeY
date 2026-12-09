@@ -14,6 +14,11 @@
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
     },
-    "maxShadingSteps": { "type": "integer", "minimum": 1 }
+    "maxShadingSteps": { "type": "integer", "minimum": 1 },
+    "minLayerCounts": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    }
   }
 }

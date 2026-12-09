@@ -228,6 +228,19 @@ export function createBoard3D(canvas, options = {}) {
       ['river-ripples', scenicRiver?.group?.getObjectByName('ink-river-surface')],
       ['river-banks', scenicRiver?.group?.getObjectByName('ink-river-banks')],
     ].filter(([, root]) => visibleInCamera(root)).map(([name]) => name);
+    const layerCounts = {
+      trees: visibleInCamera(trees?.group) ? trees.group.userData.layerCounts?.trees ?? 0 : 0,
+      rocks: visibleInCamera(trees?.group) ? trees.group.userData.layerCounts?.rocks ?? 0 : 0,
+      bushes: visibleInCamera(trees?.group) ? trees.group.userData.layerCounts?.bushes ?? 0 : 0,
+      props: visibleInCamera(props?.group) ? props.group.userData.layerCounts?.props ?? 0 : 0,
+      grassTufts: visibleInCamera(props?.group) ? props.group.userData.layerCounts?.grassTufts ?? 0 : 0,
+      mountains: visibleInCamera(mountains) ? mountains.userData.layerCounts?.mountains ?? 0 : 0,
+      clouds: visibleInCamera(sky?.mesh) ? 4 : 0,
+      riverRipples: visibleInCamera(scenicRiver?.group) ? 1 : 0,
+      riverBankStones: visibleInCamera(scenicRiver?.group?.getObjectByName('ink-river-banks'))
+        ? scenicRiver.group.getObjectByName('ink-river-banks').count : 0,
+      tileInkOutlines: visibleInCamera(tiles.group) ? TILE_COUNT : 0,
+    };
     const shadingSteps = [];
     const seenMaterials = new Set();
     scene.traverse(o => {
@@ -276,11 +289,12 @@ export function createBoard3D(canvas, options = {}) {
       colors: item.colors.map(c => ({ hex: c.hex, sourceHex: c.sourceHex ?? null })) });
     if (dragon) { let dragonTris = 0; dragon.group.traverse(o => { if (o.isMesh) dragonTris += (o.geometry?.index?.count || o.geometry?.attributes?.position?.count || 0) / 3; });
       objects.push({ id: 'dn-cau-rong', kind: 'landmark', tris: dragonTris, colors: [] }); }
-    return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, shadingSteps, objects };
+    return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, layerCounts, shadingSteps, objects };
   }
   function dispose() {
     if (disposed) return;
     disposed = true;
+    if (globalThis.window?.__styleReport === getStyleReport) delete globalThis.window.__styleReport;
     if (raf) globalThis.cancelAnimationFrame?.(raf);
     for (const timer of tokenTimers) globalThis.clearTimeout(timer);
     sky?.dispose(); trees?.dispose(); props?.dispose(); scenicRiver?.dispose(); dragon?.dispose(); scenicHouses?.dispose(); characters?.dispose();
@@ -291,6 +305,7 @@ export function createBoard3D(canvas, options = {}) {
     });
     ink.dispose(); renderer.dispose();
   }
+  if (globalThis.window) globalThis.window.__styleReport = getStyleReport;
   return { map: map.id, tiles: map.tiles, ready: Promise.all([landmarks.ready, characters?.ready]), update, tileScreen, pick,
     moveToken, focus, setQuality, fx, dispose, rotateCamera,
     setThickness: ink.setThickness, setWobble: ink.setWobble,

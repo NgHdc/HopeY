@@ -86,6 +86,14 @@ export function evaluateStyle(style, palette, pages) {
   if (style.maxLightness !== undefined) specs.push(['lightness', style.maxLightness]);
   if (style.requiredLayers !== undefined) specs.push(['layers', 0]);
   if (style.maxShadingSteps !== undefined) specs.push(['shadingSteps', style.maxShadingSteps]);
+  if (style.minLayerCounts !== undefined) {
+    if (!style.minLayerCounts || Array.isArray(style.minLayerCounts) || typeof style.minLayerCounts !== 'object' ||
+        !Object.keys(style.minLayerCounts).length || Object.entries(style.minLayerCounts).some(([key, value]) =>
+          !key || !Number.isInteger(value) || value < 0))
+      specs.push(['layerCounts', NaN]);
+    else for (const [key, minimum] of Object.entries(style.minLayerCounts))
+      data.set(`layerCount.${key}`, { limit: minimum, worst: Infinity, pass: true });
+  }
   if (style.seatColors !== undefined) {
     const abLimit = style.minSeatAbDist ?? .10;
     const deltaLimit = style.minAccentDeltaE ?? .10;
@@ -117,6 +125,20 @@ export function evaluateStyle(style, palette, pages) {
           measure('contract', 1, `${label} layers`);
         else for (const layer of style.requiredLayers)
           if (!report.layers.includes(layer)) measure('layers', 1, `${label} ${layer}`);
+      }
+      if (style.minLayerCounts && !Array.isArray(style.minLayerCounts) && typeof style.minLayerCounts === 'object') {
+        if (!report.layerCounts || Array.isArray(report.layerCounts) || typeof report.layerCounts !== 'object')
+          measure('contract', 1, `${label} layerCounts`);
+        else for (const [key, minimum] of Object.entries(style.minLayerCounts)) {
+          const value = report.layerCounts[key];
+          const item = data.get(`layerCount.${key}`);
+          if (!item) continue;
+          item.worst = Math.min(item.worst, value);
+          if (!Number.isInteger(value) || value < minimum) {
+            item.pass = false;
+            failures.push(`layerCount.${key}: ${label} (${value ?? 'missing'} < ${minimum})`);
+          }
+        }
       }
       if (data.has('shadingSteps')) {
         if (!Array.isArray(report.shadingSteps) || !report.shadingSteps.length)
@@ -198,6 +220,7 @@ export function evaluateStyle(style, palette, pages) {
       if (!Number.isFinite(data.get(name).worst)) data.get(name).worst = 0;
   }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
-  const checks = [...data].map(([name, item]) => ({ name, pass: item.pass, worst: Number(item.worst.toFixed(3)) }));
+  const checks = [...data].map(([name, item]) => ({ name, pass: item.pass,
+    worst: Number.isFinite(item.worst) ? Number(item.worst.toFixed(3)) : 0 }));
   return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10), warnings: warnings.slice(0, 10) };
 }
