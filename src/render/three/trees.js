@@ -17,18 +17,27 @@ const TREE_SPOTS = [
   [2.1, 1.45, 0.88], [4.6, 1.4, 1.00],
   // Rìa ngoài cạnh lô đất (không che lô)
   [-6.3, 4.4, 0.92], [6.45, 4.4, 0.94],
+  // Giữ mật độ của mẫu 11 ô trong vùng camera cạnh trước.
+  [-5.8, 0.5, 0.88], [-5.0, 0.4, 0.85], [-4.4, -0.1, 0.86],
+  [-3.6, 0.7, 0.90], [-3.0, 0.2, 0.82], [-2.4, 0.7, 0.86],
+  [1.8, 0.3, 0.88], [2.4, 0.7, 0.92], [3.0, 0.2, 0.84],
+  [3.8, 0.6, 0.86], [4.4, 0.1, 0.91], [5.0, 0.6, 0.87],
+  [-4.9, 1.0, 0.83], [4.9, 1.0, 0.86], [-3.0, 1.2, 0.84], [3.0, 1.2, 0.82],
+  [3.5, 0.9, 0.84],
 ];
 
 const ROCK_SPOTS = [
   [-2.35, -0.1, 1.0], [-2.05, 0.8, 0.75], [1.65, -1.75, 0.90], [1.85, 0.55, 0.80],
   [-1.55, -2.4, 0.95], [1.35, 1.75, 0.70], [-1.75, 1.85, 0.78], [4.4, -2.8, 1.05],
   [-4.9, -2.9, 1.10], [-3.5, -2.6, 0.85], [5.8, -1.7, 0.80], [-5.9, -2.1, 0.90],
+  [-2.0, 1.2, 0.75], [1.6, 1.1, 0.72], [-2.4, 1.8, 0.68], [2.2, 1.8, 0.70],
 ];
 
 const BUSH_SPOTS = [
   [-2.8, 1.9, 0.9], [-1.95, 2.05, 0.75], [1.55, 2.0, 0.85], [2.85, 1.95, 0.92],
   [4.1, 1.95, 0.80], [-4.8, 1.85, 0.88], [-3.4, -0.35, 0.95], [2.9, -0.45, 0.90],
   [5.2, 0.35, 0.85], [-5.4, 0.3, 0.82],
+  [3.3, 0.9, 0.80],
 ];
 
 /** Tạo texture vân lá vẽ tay (vệt cọ hình bán nguyệt + chấm mực mảnh) cho tán cây chùm. */
@@ -104,6 +113,7 @@ export function buildInkTrees() {
   const rockMat = createCelMaterial({ color: '#9BA3A8', threshold: 0.18 });
 
   const n = validTrees.length;
+  group.userData.groundAnchors = [];
   const trunks = new THREE.InstancedMesh(trunkGeom, trunkMat, n);
   const puffMain = new THREE.InstancedMesh(puffGeom, canopyMat, n);
   const puffSideA = new THREE.InstancedMesh(puffGeom, canopyMat, n);
@@ -115,6 +125,14 @@ export function buildInkTrees() {
   }
 
   const dummy = new THREE.Object3D();
+  trunkGeom.computeBoundingBox();
+  rockGeom.computeBoundingBox(); bushGeom.computeBoundingBox();
+  function groundInstance(mesh, index, x, z, ground) {
+    const box = mesh.geometry.boundingBox.clone().applyMatrix4(dummy.matrix);
+    dummy.position.y += ground - box.min.y;
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+  }
   const cSage = new THREE.Color(PALETTE_INK.foliage.sage);
   const cOlive = new THREE.Color(PALETTE_INK.foliage.olive);
   const cDeep = new THREE.Color(PALETTE_INK.foliage.deep);
@@ -122,15 +140,16 @@ export function buildInkTrees() {
 
   validTrees.forEach(([x, z, s], idx) => {
     const y = terrainHeight(x, z);
+    group.userData.groundAnchors.push({ x, z, bottom: y });
     const ry = ((idx * 1.618) % 1) * Math.PI * 2;
     const tilt = ((idx % 3) - 1) * 0.06;
 
     // Thân
-    dummy.position.set(x, y + 0.16 * s, z);
+    dummy.position.set(x, y + 0.18 * s, z);
     dummy.rotation.set(tilt, ry, -tilt * 0.6);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
-    trunks.setMatrixAt(idx, dummy.matrix);
+    groundInstance(trunks, idx, x, z, y);
 
     // Chùm chính hơi bẹt
     const ox1 = Math.cos(ry) * 0.06 * s;
@@ -175,14 +194,15 @@ export function buildInkTrees() {
   rocks.receiveShadow = true;
   validRocks.forEach(([x, z, s], idx) => {
     const y = terrainHeight(x, z);
-    dummy.position.set(x, y + 0.05 * s, z);
+    dummy.position.set(x, y + 0.109 * s, z);
     dummy.rotation.set(idx * 0.4, idx * 1.1, idx * 0.2);
     dummy.scale.set(s * 1.25, s * 0.68, s);
     dummy.updateMatrix();
-    rocks.setMatrixAt(idx, dummy.matrix);
+    groundInstance(rocks, idx, x, z, y);
   });
   rocks.instanceMatrix.needsUpdate = true;
   rocks.name = 'ink-river-rocks';
+  validRocks.forEach(([x, z]) => group.userData.groundAnchors.push({ x, z, bottom: terrainHeight(x, z) }));
 
   // Bụi cỏ ven đường & ven sông
   const validBushes = BUSH_SPOTS.filter(([x, z]) => Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.3);
@@ -191,14 +211,17 @@ export function buildInkTrees() {
   bushes.receiveShadow = true;
   validBushes.forEach(([x, z, s], idx) => {
     const y = terrainHeight(x, z);
-    dummy.position.set(x, y + 0.07 * s, z);
+    dummy.position.set(x, y + 0.101 * s, z);
     dummy.rotation.set(0, idx * 0.9, 0);
     dummy.scale.set(s * 1.25, s * 0.72, s * 1.1);
     dummy.updateMatrix();
-    bushes.setMatrixAt(idx, dummy.matrix);
+    groundInstance(bushes, idx, x, z, y);
     bushes.setColorAt(idx, idx % 2 === 0 ? cOlive : cSage);
   });
   bushes.instanceMatrix.needsUpdate = true;
+  validBushes.forEach(([x, z]) => group.userData.groundAnchors.push({ x, z, bottom: terrainHeight(x, z) }));
+  trunks.name = 'ink-tree-trunks';
+  bushes.name = 'ink-bushes';
   if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
 
   group.add(trunks, puffMain, puffSideA, puffTop, rocks, bushes);

@@ -86,6 +86,7 @@ export function evaluateStyle(style, palette, pages) {
   if (style.maxLightness !== undefined) specs.push(['lightness', style.maxLightness]);
   if (style.requiredLayers !== undefined) specs.push(['layers', 0]);
   if (style.maxShadingSteps !== undefined) specs.push(['shadingSteps', style.maxShadingSteps]);
+  if (style.maxFloatingObjects !== undefined) specs.push(['floatingObjects', style.maxFloatingObjects]);
   if (style.minLayerCounts !== undefined) {
     if (!style.minLayerCounts || Array.isArray(style.minLayerCounts) || typeof style.minLayerCounts !== 'object' ||
         !Object.keys(style.minLayerCounts).length || Object.entries(style.minLayerCounts).some(([key, value]) =>
@@ -119,6 +120,7 @@ export function evaluateStyle(style, palette, pages) {
       measure('contract', 1, label);
     } else {
       measure('drawCalls', report.drawCalls, label);
+      if (data.has('floatingObjects')) measure('floatingObjects', report.floatingObjects, label);
       if (data.has('layers')) {
         if (!Array.isArray(style.requiredLayers) || style.requiredLayers.some(x => typeof x !== 'string') ||
             !Array.isArray(report.layers) || report.layers.some(x => typeof x !== 'string'))

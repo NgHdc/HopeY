@@ -603,8 +603,8 @@ export function buildInkRiverAndRoadBridge() {
 
   // Viền đá cuội & bờ kè dọc 2 bên mép sông (1 InstancedMesh duy nhất -> chỉ +1 draw call)
   const bankStoneSpecs = [];
-  for (let i = 0; i < 34; i++) {
-    const t = (i + 0.5) / 34;
+  for (let i = 0; i < 48; i++) {
+    const t = (i + 0.5) / 48;
     const z = BOARD_MIN_Z + 0.25 + (BOARD_MAX_Z - BOARD_MIN_Z - 0.50) * t;
     // Tránh chồng lên cầu đường bộ và mố Cầu Rồng
     if (Math.abs(z - ROAD_Z) < 0.72 || Math.abs(z + 0.65) < 0.72) continue;
@@ -619,6 +619,7 @@ export function buildInkRiverAndRoadBridge() {
     }
   }
   const bankStoneGeom = new THREE.DodecahedronGeometry(1, 0);
+  bankStoneGeom.computeBoundingBox();
   const bankStoneMat = createCelMaterial({ color: '#FFFFFF', threshold: 0.14, shadowStrength: 0.62 });
   const bankStones = new THREE.InstancedMesh(bankStoneGeom, bankStoneMat, bankStoneSpecs.length);
   bankStones.castShadow = true;
@@ -630,6 +631,9 @@ export function buildInkRiverAndRoadBridge() {
     dummyStone.position.set(s.x, s.y, s.z);
     dummyStone.rotation.set(idx * 0.35, s.ry, idx * 0.22);
     dummyStone.scale.set(s.sc * 1.25, s.sc * 0.55, s.sc * 1.15);
+    dummyStone.updateMatrix();
+    const bottom = bankStoneGeom.boundingBox.clone().applyMatrix4(dummyStone.matrix).min.y;
+    dummyStone.position.y += terrainHeight(s.x, s.z) - bottom;
     dummyStone.updateMatrix();
     bankStones.setMatrixAt(idx, dummyStone.matrix);
     bankStones.setColorAt(idx, s.isDark ? cStoneDark : cStoneLight);

@@ -85,6 +85,13 @@ test('requiredLayers bắt lớp thiếu và lớp không hiện trong báo cáo
   assert.equal(check(result([page([])], {}, rules), 'contract').pass, false);
 });
 
+test('maxFloatingObjects rejects a prop above ground', () => {
+  const rules = { ...style, maxFloatingObjects: 0 };
+  assert.equal(result([page([], { floatingObjects: 0 })], {}, rules).pass, true);
+  assert.equal(check(result([page([], { floatingObjects: 1 })], {}, rules), 'floatingObjects').pass, false);
+  assert.equal(check(result([page([])], {}, rules), 'floatingObjects').pass, false);
+});
+
 test('minLayerCounts bắt cảnh thưa dù lớp vẫn hiện', () => {
   const rules = { ...style, minLayerCounts: { trees: 12, rocks: 8, clouds: 4 } };
   const counts = { trees: 12, rocks: 8, clouds: 4 };

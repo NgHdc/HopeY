@@ -11,6 +11,7 @@
   },
   "requiredLayers": ["terrain", "sky", "clouds", "mountains", "trees", "rocks", "props", "river", "river-ripples", "river-banks"],
   "maxShadingSteps": 2,
+  "maxFloatingObjects": 0,
   "minLayerCounts": {
     "trees": 24,
     "rocks": 11,
