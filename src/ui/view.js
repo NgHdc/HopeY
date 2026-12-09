@@ -2,6 +2,7 @@
 // Bố cục theo mockup 0.4 "Giấy mới". Màu/font: design/tokens.css (qua class trong style.css).
 import { CUR, BAIL, SALARY, START_MONEY, GO_JAIL, buyable, groupOf, unmortCost } from '../core/board.js';
 import { MAPS, mapOf } from '../core/maps/index.js';
+import { seatColorOf } from './board3dHost.js';
 import { ownsGroup, ownedOfType, canManage, rentFor, netWorth, choiceTiles, betRange, prestige, festBounds, BC_FACES } from '../core/rules.js';
 import { festPanelHtml, festRevealHtml, setFestContent as setFest, xlTitlesHtml } from './festival.js';
 import { xlTitles } from '../core/bots.js';
@@ -214,7 +215,7 @@ function tileHtml(S, ctx, t, i, sel, picks) {
     const fog = isFog(S, i);
     const price = buyable(t) ? t.price : t.type === 'tax' ? '−' + t.amount : '';
     const short = fog ? '?' : esc(t.short || t.name);
-    const owner = !fog && o != null ? `<span class="go-flag" style="--flag:${pieceColor(S.players[o].piece)}" aria-hidden="true"></span>` : '';
+    const owner = !fog && o != null ? `<span class="go-flag" style="--flag:${seatColorOf(o)}" aria-hidden="true"></span>` : '';
     return `<button type="button" class="${cls} go-tile${fog ? ' fog' : ''}" style="grid-row:${r};grid-column:${c}" data-tile="${i}" data-type="${fog ? '' : esc(t.type)}" data-d="${fog ? '' : (t.d || '')}" aria-label="${fog ? 'Ô chưa ai tới' : esc(label)}">
       <span class="go-sign"><span class="go-sign-num">${pad(i)}</span><span class="go-sign-name">${short}</span>${price && !fog ? `<span class="go-sign-price">${price}</span>` : ''}${owner}</span>
       ${!fog && t.type === 'prop' ? `<span class="go-fence" style="--district:${['#86a866','#91ad79','#a8b875','#97b38a','#8eab7b','#b5b477','#8eb18d','#a2b27c'][(t.d || 1) - 1]}"></span>` : ''}
@@ -234,7 +235,7 @@ function tileHtml(S, ctx, t, i, sel, picks) {
     <span class="t-top"><span class="t-num">${pad(i)}</span><span class="sw ${swClass(t, mapOf(S))}"></span></span>
     <span class="t-name">${t.short || t.name}</span>
     <span class="pieces">${here}</span>
-    <span class="t-bot"><span>${price}</span><span class="houses">${houses}</span><span class="own" style="background:${o != null ? pieceColor(S.players[o].piece) : 'transparent'}"></span></span>
+    <span class="t-bot"><span>${price}</span><span class="houses">${houses}</span><span class="own" style="background:${o != null ? seatColorOf(o) : 'transparent'}"></span></span>
   </button>`;
 }
 
@@ -560,7 +561,7 @@ export function gameHtml(S, ctx) {
  */
 function goHtml(S, ctx, v, sel, picks, picking) {
   const M = mapOf(S), local = ctx.mode === 'local';
-  const chips = S.players.map((x, k) => `<div class="pl ${k === S.turn ? 'cur' : ''} ${x.out ? 'out' : ''}" title="${esc(x.name)}">
+  const chips = S.players.map((x, k) => `<div class="pl ${k === S.turn ? 'cur' : ''} ${x.out ? 'out' : ''}" style="--seat:${seatColorOf(k)}" title="${esc(x.name)}">
       ${pieceSvg(x.piece, 20)}<span class="nm">${esc(x.name)}${k === ctx.me && !local ? ' <small>(bạn)</small>' : ''}</span>
       <span class="money ${x.money < 0 ? 'neg' : ''}">${money(x.money)}</span>${S.xl ? `<span class="rep" title="uy tín"><img src="../assets/xomla/icons/prestige.png" alt="uy tín">${prestige(S, k).total}</span>` : ''}</div>`).join('');
   const pop = ctx.popup && v ? (v.kind === 'card' ? eventCardHtml(S, v) : isFog(S, v.i) ? fogCardHtml() : deedHtml(S, v.i)) : '';
@@ -594,7 +595,7 @@ function goHtml(S, ctx, v, sel, picks, picking) {
       <div class="go-dock">${bounce(dockHtml(S, ctx))}</div>
       ${btn('drawer', ctx.drawer ? 'Đóng bảng' : 'Đất · nhật ký · chat', 'sm go-menu')}
       <div class="go-drawer${ctx.drawer ? ' open' : ''}">
-        <div class="go-drawer-acts">${btn('layout', 'Bố cục cũ', 'xs ghost')}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}${btn('drawer', 'Đóng', 'xs ghost')}</div>
+        <div class="go-drawer-acts">${btn('layout', 'Bố cục cũ', 'xs ghost')}${ctx.gfxLabel ? btn('gfx', ctx.gfxLabel, 'xs ghost') : ''}${btn('sound', ctx.sound ? 'Tắt tiếng' : 'Bật tiếng', 'xs ghost')}${btn('rules', 'Luật chơi', 'xs')}${btn('exit', ctx.mode === 'local' ? 'Thoát ván' : 'Rời phòng', 'xs')}${btn('drawer', 'Đóng', 'xs ghost')}</div>
         ${sideHtml(S, ctx)}
       </div>
     </main>`;

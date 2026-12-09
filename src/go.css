@@ -268,3 +268,11 @@ body[data-layout="go"] .pieces-layer .pc.turn::after {
 .game.go .custom-stamp.wrong::before { width: 128px; height: 80px; background-image: url('../assets/xomla/customs/stamp-wrong.png'); background-size: 512px 80px; --stamp-end: -384px; }
 @keyframes stamp-frames { from { background-position: 0 0; } to { background-position: var(--stamp-end) 0; } }
 @media (prefers-reduced-motion: reduce) { .game.go .custom-stamp::before { animation: none; background-position: var(--stamp-end) 0; } }
+
+/* ---------- K7 · sa bàn three.js (body.gfx-3d): canvas thay bàn CSS, quân, khối ---------- */
+#board3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+body.gfx-3d .go-stage > .cam, body.gfx-3d .go-stage > .board-objs { visibility: hidden; }
+body.gfx-3d .pieces-layer { display: none; }
+body.gfx-3d .go-stage { transform: none !important; }
+.game.go .go-players .pl { box-shadow: inset 4px 0 0 var(--seat, transparent), var(--shadow); }
+.gfx-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--paper); border: 2px solid var(--ink); box-shadow: 0 4px 0 var(--ink); max-width: calc(100vw - 24px); }
