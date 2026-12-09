@@ -60,7 +60,7 @@
 **Chưa có:** game thật vẫn dùng bàn CSS cũ; sa bàn 3D chỉ chạy trong lab/demo. Chưa push `dev` (`474d079`, `ef7ff6e`).
 
 ### Việc, theo thứ tự
-1. **Người dùng duyệt A22** (xem `design/lab/board-vietnam.html`; cần server, hỏi trước khi bật). Đồng ý → Claude merge `agy/assets` → `dev`, `bash scripts/check.sh`, push.
+1. ✅ 2026-12-09: người dùng duyệt, đã merge `agy/assets` → `dev` `07627b5`, test 142/142. ~~**Người dùng duyệt A22** (xem `design/lab/board-vietnam.html`; cần server, hỏi trước khi bật). Đồng ý → Claude merge `agy/assets` → `dev`, `bash scripts/check.sh`, push.~~ Còn: push.
 2. **A22b (Agy, nhỏ)** — sửa theo Haiku: dây điện không bay qua ô/sông (bỏ hoặc cắt theo `scenicLayout`); mép núi lùi khỏi hàng ô trên trái; lô 5–6 và lô chạm mép đường lùi vào; ảnh kiểm `a22-edge` đủ khung. Nhận: máy kiểm đạt, `floatingObjects` = 0, Haiku không thấy đè.
    - Phần trong `src/render/three/*` (núi, lô) là vùng Codex → gộp vào U18 hoặc U18a, Agy chỉ ghi đề xuất.
 3. **K7 khung + K9 phần 2 (Claude, `src/main.js`, `src/ui/*`, `src/style.css`)** — đưa sa bàn vào game thật:
