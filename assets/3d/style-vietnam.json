@@ -41,6 +41,31 @@
     "trisCharacter": 3000,
     "firstLoadKB": 3072
   },
+  "requiredLayers": [
+    "terrain",
+    "sky",
+    "clouds",
+    "mountains",
+    "trees",
+    "rocks",
+    "props",
+    "river",
+    "river-ripples",
+    "river-banks"
+  ],
+  "maxShadingSteps": 2,
+  "maxFloatingObjects": 0,
+  "minLayerCounts": {
+    "trees": 24,
+    "rocks": 11,
+    "bushes": 10,
+    "props": 8,
+    "mountains": 2,
+    "clouds": 4,
+    "riverRipples": 1,
+    "riverBankStones": 56,
+    "tileInkOutlines": 40
+  },
   "minFaceVisible": 0.6,
   "minTouchPx": 44,
   "feelChecklist": [

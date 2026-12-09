@@ -239,9 +239,8 @@
   </footer>
 
   <script type="module">
-    import { createBoard3D } from './ink/boardInk.js';
-    import { EDGE_TILES } from './three/layout.js';
-    import { inkTileColor } from './ink/inkShader.js';
+    import { createBoard3D } from '../../src/render/board3d.js';
+    import { inkTileColor } from '../../src/render/three/ink.js';
 
     const canvas = document.getElementById('board-canvas');
     const statsEl = document.getElementById('stats');
@@ -261,12 +260,12 @@
     const valWobble = document.getElementById('val-wobble');
 
     const viewState = {
-      owner: Array(11).fill(null),
-      houses: Array(11).fill(0),
+      owner: Array(40).fill(null),
+      houses: Array(40).fill(0),
       players: [
-        { id: 'non-la', name: 'Cô Hai', color: '#C94432', pos: 0 },
-        { id: 'xich-lo', name: 'Bác Ba', color: '#D99B1E', pos: 3 },
-        { id: 'ao-dai', name: 'Minh Thư', color: '#B84274', pos: 6 },
+        { id: 'non-la', name: 'Cô Hai', color: '#C93A2B', pos: 0 },
+        { id: 'xich-lo', name: 'Bác Ba', color: '#22509E', pos: 3 },
+        { id: 'ao-dai', name: 'Minh Thư', color: '#EAB22C', pos: 6 },
       ],
     };
     viewState.owner[1] = 0;
@@ -276,23 +275,16 @@
     const params = new URLSearchParams(location.search);
     const initInk = params.get('ink') !== '0';
     const initShadow = params.get('shadow') !== '0';
-    const legacyParam = params.get('legacy');
-    const initLegacyS3 = legacyParam === '1' || legacyParam === 's3';
-    const initLegacyS4 = legacyParam === 's4';
-    const iouParam = Number(params.get('iou'));
-    const initIou = Number.isFinite(iouParam) && iouParam > 0 && iouParam <= 1 ? iouParam : 0.85;
     chkInk.checked = initInk;
     chkShadow.checked = initShadow;
 
     const board = createBoard3D(canvas, {
       map: 'vietnam',
-      ink: initInk,
       shadows: initShadow,
-      legacyS3: initLegacyS3,
-      legacyS4: initLegacyS4,
-      iouThreshold: initIou,
+      strokeWidth: initInk ? Number(rngThick.value) : 0,
+      jitter: Number(rngWobble.value),
       onStats(s) {
-        statsEl.textContent = `FPS ${s.fps} · ${s.calls} lần vẽ · ${s.rtW}×${s.rtH}`;
+        statsEl.textContent = `FPS ${s.fps} · ${s.calls} lần vẽ · ${s.triangles} △`;
       },
     });
     board.update(viewState);
@@ -300,19 +292,19 @@
     let hoverTile = -1;
     function showTooltipFor(idx) {
       hoverTile = idx;
-      board.setHighlight(idx);
-      if (idx < 0 || idx >= EDGE_TILES.length) {
+      board.setHighlight?.(idx);
+      if (idx < 0 || idx >= board.tiles.length) {
         tooltip.classList.remove('show');
         return;
       }
-      const tile = EDGE_TILES[idx];
+      const tile = board.tiles[idx];
       const pt = board.tileScreen(idx);
       ttSwatch.style.background = inkTileColor(tile);
-      ttName.textContent = `#${tile.index} · ${tile.name}`;
+      ttName.textContent = `#${idx} · ${tile.name}`;
       const lv = viewState.houses[idx] || 0;
       const lvTxt = lv === 5 ? ' · Phố' : lv > 0 ? ` · Nhà cấp ${lv}` : '';
       ttSub.textContent = tile.price
-        ? `${tile.district ? tile.district + ' · ' : ''}${tile.price} ₫g${lvTxt}`
+        ? `${tile.price} ₫g${lvTxt}`
         : (tile.note || '');
       tooltip.style.left = `${Math.max(84, Math.min(window.innerWidth - 84, pt.x))}px`;
       tooltip.style.top = `${Math.max(84, Math.min(window.innerHeight - 24, pt.y))}px`;
@@ -330,6 +322,7 @@
 
     let zoom = 1.0;
     canvas.addEventListener('wheel', ev => {
+      if (!board.setZoom) return;
       ev.preventDefault();
       zoom = board.setZoom(zoom * (ev.deltaY < 0 ? 1.1 : 0.91));
       if (hoverTile >= 0) showTooltipFor(hoverTile);
@@ -376,12 +369,12 @@
       });
     });
 
-    chkInk.addEventListener('change', () => board.setInkEnabled(chkInk.checked));
-    chkShadow.addEventListener('change', () => board.setShadows(chkShadow.checked));
+    chkInk.addEventListener('change', () => board.setThickness(chkInk.checked ? Number(rngThick.value) : 0));
+    chkShadow.addEventListener('change', () => board.setQuality(chkShadow.checked ? 'high' : 'low'));
     rngThick.addEventListener('input', () => {
       const v = Number(rngThick.value);
       valThick.textContent = v.toFixed(1);
-      board.setThickness(v);
+      if (chkInk.checked) board.setThickness(v);
     });
     rngWobble.addEventListener('input', () => {
       const v = Number(rngWobble.value);
@@ -392,7 +385,7 @@
     if (Number.isFinite(thickParam) && thickParam > 0) {
       rngThick.value = String(thickParam);
       valThick.textContent = thickParam.toFixed(1);
-      board.setThickness(thickParam);
+      if (chkInk.checked) board.setThickness(thickParam);
     }
     const wobbleParam = params.get('wobble');
     if (wobbleParam !== null && Number.isFinite(Number(wobbleParam))) {
@@ -402,10 +395,10 @@
       board.setWobble(wv);
     }
 
-    // Tham số URL phục vụ chụp ảnh kiểm (cam, zoom, houses, pos0, focus, hover, quality)
+    // Tham số URL phục vụ chụp ảnh kiểm (cam, houses, pos0, focus, hover, quality)
     const camParam = Number(params.get('cam'));
-    if (Number.isInteger(camParam) && camParam >= 0) {
-      const step = board.setCameraDirection(camParam, true);
+    if (Number.isInteger(camParam) && camParam > 0) {
+      const step = board.rotateCamera(camParam % 4);
       btnCam.textContent = `Xoay (${step + 1}/4)`;
     }
     const housesParam = params.get('houses');
@@ -417,7 +410,7 @@
       } else {
         for (const pair of housesParam.split(',')) {
           const [ti, lv] = pair.split(':').map(Number);
-          if (Number.isInteger(ti) && ti >= 0 && ti < 11 && Number.isInteger(lv)) {
+          if (Number.isInteger(ti) && ti >= 0 && ti < 40 && Number.isInteger(lv)) {
             viewState.houses[ti] = Math.max(0, Math.min(5, lv));
           }
         }
@@ -427,19 +420,15 @@
     }
     const pos0Param = params.get('pos0');
     if (pos0Param !== null && Number.isInteger(Number(pos0Param))) {
-      viewState.players[0].pos = Math.max(0, Math.min(10, Number(pos0Param)));
+      viewState.players[0].pos = Math.max(0, Math.min(39, Number(pos0Param)));
       board.update(viewState);
     }
     const focusParam = params.get('focus');
     if (focusParam !== null && Number.isInteger(Number(focusParam))) {
       focused = true;
-      board.focus(Number(focusParam), true);
+      board.focus(Number(focusParam));
       btnFocus.textContent = 'Toàn bàn';
       btnFocus.classList.add('active');
-    }
-    const zoomParam = Number(params.get('zoom'));
-    if (Number.isFinite(zoomParam) && zoomParam > 0) {
-      zoom = board.setZoom(zoomParam, true);
     }
     if (params.get('quality') === 'low') {
       board.setQuality('low');
@@ -448,11 +437,13 @@
 
     let readyDone = false;
     board.ready.then(() => {
-      readyDone = true;
-      const hoverParam = params.get('hover');
-      if (hoverParam !== null && Number.isInteger(Number(hoverParam))) {
-        showTooltipFor(Number(hoverParam));
-      }
+      setTimeout(() => {
+        readyDone = true;
+        const hoverParam = params.get('hover');
+        if (hoverParam !== null && Number.isInteger(Number(hoverParam))) {
+          showTooltipFor(Number(hoverParam));
+        }
+      }, 600);
     });
 
     window.__s1 = { board, viewState, showTooltipFor, isReady: () => readyDone };
