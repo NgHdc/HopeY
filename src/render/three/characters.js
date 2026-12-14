@@ -3,9 +3,10 @@
 //     nhân vật cao ~0,60 ô (hơi cao hơn mái hiên nhà cấp 1); vòng màu người chơi mỏng dưới chân.
 import * as THREE from '../../../vendor/three/three.module.js';
 import { tilePosition } from './layout.js';
-import { PALETTE_INK, createCelMaterial } from './ink.js';
+import { PALETTE_INK } from './ink.js';
 import { loadCelGLB } from './glbLoader.js';
 import { seatColor } from './seatColors.js';
+import { CAMERA_YAWS } from './framing.js';
 
 const AVATAR_IDS = ['non-la', 'xich-lo', 'ao-dai', 'be-den-long', 'chu-do', 'co-hoa',
   'co-vuon', 'hai-dang', 'ngu-dan', 'ong-do', 'tha-dieu', 'tho-gom'];
@@ -71,44 +72,47 @@ function refineNonLaHat(glb) {
   }
 }
 
-/** Tạo vòng màu người chơi mỏng dưới chân (dạng đĩa viền mực mảnh, không thành bệ dày). */
-function createThinPlayerRing(colorHex) {
-  const ringGroup = new THREE.Group();
-  const outerMat = createCelMaterial({ color: PALETTE_INK.ink, threshold: 0.08, shadowStrength: 0.30 });
-  const colorMat = createCelMaterial({ color: colorHex, threshold: 0.08, shadowStrength: 0.35 });
-  const innerMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.08, shadowStrength: 0.35 });
-
-  // Vòng mảnh sát mặt ô (tổng độ dày chỉ 0.014)
-  const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.232, 0.008, 22), outerMat);
-  outer.position.y = 0.004;
-  outer.receiveShadow = true;
-
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.208, 0.012, 22), colorMat);
-  band.position.y = 0.006;
-  band.receiveShadow = true;
-
-  const center = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.148, 0.014, 20), innerMat);
-  center.position.y = 0.007;
-  center.receiveShadow = true;
-
-  ringGroup.add(outer, band, center);
-  return {
-    ringGroup,
-    colorMat,
-    dispose() {
-      outer.geometry.dispose();
-      band.geometry.dispose();
-      center.geometry.dispose();
-      outerMat.dispose();
-      colorMat.dispose();
-      innerMat.dispose();
-    },
-  };
-}
-
+/** Dựng 1–6 quân và hai dải vòng chân dùng chung lần vẽ. */
 export function buildInkCharacters(roster = DEFAULT_ROSTER) {
+  if (!Array.isArray(roster) || roster.length < 1 || roster.length > 6 ||
+      roster.some(entry => !entry?.id || !entry?.glb)) {
+    throw new RangeError('Roster 3D cần 1 đến 6 nhân vật có id và glb');
+  }
   const group = new THREE.Group();
   group.name = 'ink-characters-layer';
+  // Two instanced bands serve every seat, keeping six-player scenes within the draw-call budget.
+  const rings = new THREE.Group();
+  rings.name = 'ink-player-rings';
+  const outerGeometry = new THREE.RingGeometry(0.205, 0.232, 24);
+  const bandGeometry = new THREE.RingGeometry(0.145, 0.205, 24);
+  const innerGeometry = new THREE.RingGeometry(0.136, 0.147, 24);
+  outerGeometry.rotateX(-Math.PI / 2);
+  bandGeometry.rotateX(-Math.PI / 2);
+  innerGeometry.rotateX(-Math.PI / 2);
+  const outerMaterial = new THREE.MeshBasicMaterial({ color: PALETTE_INK.ink, side: THREE.DoubleSide });
+  const bandMaterial = new THREE.MeshBasicMaterial({ color: '#FFFFFF', side: THREE.DoubleSide });
+  const innerMaterial = new THREE.MeshBasicMaterial({ color: '#EFEAE0', side: THREE.DoubleSide });
+  const outerRings = new THREE.InstancedMesh(outerGeometry, outerMaterial, roster.length);
+  const colorRings = new THREE.InstancedMesh(bandGeometry, bandMaterial, roster.length);
+  const innerRings = new THREE.InstancedMesh(innerGeometry, innerMaterial, roster.length);
+  outerRings.name = 'player-ring-outline';
+  colorRings.name = 'player-ring-color';
+  rings.add(outerRings, colorRings, innerRings);
+  const ringTransform = new THREE.Object3D();
+  let cameraYaw = CAMERA_YAWS[0];
+  const badges = new THREE.Group();
+  let crowdBadge = null;
+  if (globalThis.document) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 64;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    crowdBadge = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }));
+    crowdBadge.visible = false;
+    crowdBadge.renderOrder = 5;
+    crowdBadge.scale.set(0.62, 0.31, 1);
+    badges.add(crowdBadge);
+  }
 
   const slots = roster.map((cfg, seat) => {
     const root = new THREE.Group();
@@ -117,8 +121,8 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
     const rig = new THREE.Group();
     root.add(rig);
 
-    const ring = createThinPlayerRing(seatColor(null, seat));
-    root.add(ring.ringGroup);
+
+    colorRings.setColorAt(seat, new THREE.Color(seatColor(null, seat)));
 
     const modelHolder = new THREE.Group();
     modelHolder.position.y = 0.014;
@@ -131,7 +135,6 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
       cfg,
       root,
       rig,
-      ring,
       modelHolder,
       mixer: null,
       idleAction: null,
@@ -148,26 +151,78 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
   // Tính tọa độ neo trên ô, tự xếp lệch gọn nếu nhiều nhân vật đứng cùng một ô
   function tileAnchor(tileIdx, seatIdx = 0) {
     const p = tilePosition(tileIdx);
-    const peers = slots.filter(s => !s.hop && s.curTile === tileIdx);
+    const peers = slots.filter(s => !s.hop && s.root.visible && s.curTile === tileIdx);
     let ox = 0;
     let oz = 0;
-    if (peers.length > 1) {
+    if (peers.length >= 5) {
+      const order = peers.findIndex(s => s.seat === seatIdx);
+      const cols = peers.length === 5 && order < 2 ? 2 : 3;
+      const col = peers.length === 5 && order < 2 ? order : peers.length === 5 ? order - 2 : order % 3;
+      const row = peers.length === 5 ? (order < 2 ? 0 : 1) : Math.floor(order / 3);
+      const horizontal = (col - (cols - 1) / 2) * 0.40;
+      const depth = (row - 0.5) * 0.62;
+      ox = Math.cos(cameraYaw) * horizontal - Math.sin(cameraYaw) * depth;
+      oz = -Math.sin(cameraYaw) * horizontal - Math.cos(cameraYaw) * depth;
+      // The crowded formation sits just inside the corner to clear its landmark.
+      if (tileIdx % 10 === 0) {
+        ox += p.x > 0 ? -0.44 : 0.44;
+        oz += p.z > 0 ? -0.44 : 0.44;
+      }
+    } else if (peers.length > 1) {
       const order = peers.findIndex(s => s.seat === seatIdx);
       const angle = (order / peers.length) * Math.PI * 2 + Math.PI * 0.25;
-      const r = peers.length === 2 ? 0.17 : 0.19;
+      const r = peers.length === 2 ? 0.24 : 0.31;
       ox = Math.cos(angle) * r;
       oz = Math.sin(angle) * r;
     }
     return { x: p.x + ox, y: p.y + 0.04, z: p.z + oz };
   }
 
+  function updateRings() {
+    for (const s of slots) {
+      ringTransform.position.copy(s.root.position);
+      ringTransform.position.y += 0.005;
+      ringTransform.scale.setScalar(s.root.visible ? s.root.scale.x : 0.001);
+      ringTransform.updateMatrix();
+      outerRings.setMatrixAt(s.seat, ringTransform.matrix);
+      colorRings.setMatrixAt(s.seat, ringTransform.matrix);
+      innerRings.setMatrixAt(s.seat, ringTransform.matrix);
+    }
+    outerRings.instanceMatrix.needsUpdate = true;
+    colorRings.instanceMatrix.needsUpdate = true;
+    innerRings.instanceMatrix.needsUpdate = true;
+  }
   function layoutAllIdleSlots() {
     for (const s of slots) {
       if (s.hop) continue;
+      const peers = slots.filter(peer => !peer.hop && peer.root.visible && peer.curTile === s.curTile);
+      const scale = peers.length >= 6 ? 0.68 : peers.length === 5 ? 0.72 : peers.length === 4 ? 0.84 : 1;
+      s.root.scale.setScalar(scale);
       const a = tileAnchor(s.curTile, s.seat);
       s.root.position.set(a.x, a.y, a.z);
       s.modelHolder.rotation.y = FRONT_YAW;
     }
+    if (crowdBadge) {
+      const crowded = slots.filter(s => s.root.visible && !s.hop &&
+        slots.filter(peer => peer.root.visible && !peer.hop && peer.curTile === s.curTile).length >= 5);
+      crowdBadge.visible = crowded.length >= 5;
+      if (crowded.length >= 5) {
+        crowdBadge.position.set(
+          crowded.reduce((sum, s) => sum + s.root.position.x, 0) / crowded.length,
+          crowded[0].root.position.y + 0.92,
+          crowded.reduce((sum, s) => sum + s.root.position.z, 0) / crowded.length,
+        );
+        const ctx = crowdBadge.material.map.image.getContext('2d');
+        ctx.clearRect(0, 0, 128, 64);
+        ctx.fillStyle = '#EFEAE0'; ctx.strokeStyle = '#1B263B'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(5, 8, 118, 48, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1B263B'; ctx.font = 'bold 32px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`${crowded.length} quân`, 64, 33);
+        crowdBadge.material.map.needsUpdate = true;
+      }
+    }
+    updateRings();
   }
   layoutAllIdleSlots();
 
@@ -264,11 +319,17 @@ function softenCharacterColors(glb, maxSat = 0.82) {
         continue;
       }
       slot.root.visible = true;
-      slot.ring.colorMat.color.set(seatColor(playersArr, i));
+      const color = seatColor(playersArr, i);
+      colorRings.setColorAt(i, new THREE.Color(color));
       if (!slot.hop && Number.isInteger(p.pos)) {
         slot.curTile = Math.max(0, Math.min(39, p.pos));
       }
     }
+    layoutAllIdleSlots();
+    colorRings.instanceColor.needsUpdate = true;
+  }
+  function setYaw(value) {
+    cameraYaw = value;
     layoutAllIdleSlots();
   }
 
@@ -290,6 +351,7 @@ function softenCharacterColors(glb, maxSat = 0.82) {
       to: firstTarget,
       onDone,
     };
+    layoutAllIdleSlots();
     slot.emoteTime = 0;
     if (slot.walkAction) switchAction(slot, slot.walkAction, 0.08);
     else if (slot.jumpAction) switchAction(slot, slot.jumpAction, 0.08);
@@ -371,19 +433,25 @@ function softenCharacterColors(glb, maxSat = 0.82) {
         }
       }
     }
+    updateRings();
   }
 
   function dispose() {
     for (const slot of slots) {
       if (slot.mixer) slot.mixer.stopAllAction();
-      slot.ring.dispose();
     }
+    crowdBadge?.material.map.dispose(); crowdBadge?.material.dispose();
+    outerGeometry.dispose(); bandGeometry.dispose(); innerGeometry.dispose();
+    outerMaterial.dispose(); bandMaterial.dispose(); innerMaterial.dispose();
   }
 
   return {
     group,
+    rings,
+    badges,
     ready,
     applyPlayers,
+    setYaw,
     moveToken,
     emote,
     tick,

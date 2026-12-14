@@ -22,15 +22,21 @@
     const label = document.querySelector('#stats');
     if (!detectWebGL()) label.textContent = 'Máy không có WebGL';
     else {
+      const params = new URLSearchParams(location.search);
+      const sixSeats = params.get('players') === '6';
+      const avatarIds = ['non-la', 'xich-lo', 'ao-dai', 'be-den-long', 'chu-do', 'co-hoa'];
       const board = createBoard3D(document.querySelector('#board'), {
         map: new URLSearchParams(location.search).get('map') || 'vietnam',
         view: new URLSearchParams(location.search).get('view') || 'board',
+        roster: sixSeats ? avatarIds.map(id => ({ id, glb: new URL(`../../assets/avatars/lab/${id}-rigged.glb`, import.meta.url).href })) : undefined,
+        lotManifest: params.has('a24'),
         onStats: s => { label.textContent = `${s.fps} FPS · ${s.calls} lần vẽ`; },
       });
       const view = { owner: Array(40).fill(null), houses: Array(40).fill(0), players: [
         { pos: 0, color: '#C93A2B' }, { pos: 3, color: '#D9A434' }, { pos: 6, color: '#B84274' }] };
       for (const [i, level] of [[1, 1], [3, 3], [6, 4]]) { view.owner[i] = 0; view.houses[i] = level; }
-      const params = new URLSearchParams(location.search);
+      if (sixSeats) view.players = ['#C93A2B', '#22509E', '#EAB22C', '#44A182', '#A87AE8', '#702848']
+        .map(color => ({ pos: 0, color }));
       if (params.has('xomla')) {
         view.layout = Array.from({ length: 40 }, (_, i) => i);
         [view.layout[1], view.layout[3]] = [view.layout[3], view.layout[1]];

@@ -217,4 +217,10 @@
 - Checks: render 47/47, project 151/151, Vietnam style pass (normal 284, Xóm lạ 196 calls), screenshots `tools/art/u23-{1440,390}.png` (204/132 calls); port 5187 stopped after capture.
 - Vision criticisms: repeated straight fog bands, dark/yellow sawtooth along the inner edge, exposed beige lot feet and a floating-cloud look; 390 focus shows one edge and HUD crowds the top. Next: A25 cloud art and Claude HUD review. Proposed BOARD row: `U23 | 3D Xóm lạ | codex | review | claude | render 47/47, npm 151/151, style pass`; BOARD is outside this task's explicit edit-only paths.
 
+## 2026-12-15 · U24
+- Done: six-seat roster, seat-colored instanced rings, camera-aligned 3×2 crowd placement with a compact count label, and optional A24 lot loader with states empty/owned/mortgaged/levels 1–5; missing assets retain legacy lots.
+- Conservative choice: `lotManifest` stays opt-in until Agy's GLBs join this branch; no Agy assets were copied. The loader uses A24's UV palette and recolors `flag_cloth` from `view.players[seat].color`.
+- Files: `src/render/board3d.js`, `src/render/three/{characters,houses,lotStates,lotsManifest}.js`, render tests, `tools/art/{board3d-demo.html,capture_u24.mjs,u24-1440.png,u24-390.png}`.
+- Checks: render 53/53, project 151/151, Vietnam style pass, screenshots 288/286 draw calls. Vision criticism: six are countable at 1440; at 390 the count label is small and seems to float behind the group, individual figures remain hard to count, and figures touch tiles 1/39; cream edge only slightly helps dark purple. A24 visual integration awaits assets; Claude can enable the manifest after merge.
+
 

@@ -354,5 +354,13 @@ export function buildInkHousesLayer(padH = 0.06) {
     clothGeom.dispose();
   }
 
-  return { group, ready, setMapTiles, applyHouses, applyOwners, tick, dispose };
+  function setA24Active(active) {
+    for (const rec of records) {
+      if (!rec.tile.buildable) continue;
+      rec.housesGroup.visible = !active;
+      rec.flagGroup.visible = !active && Boolean(rec.ownerColor);
+    }
+  }
+
+  return { group, ready, setMapTiles, applyHouses, applyOwners, setA24Active, tick, dispose };
 }
