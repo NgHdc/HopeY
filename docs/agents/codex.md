@@ -205,4 +205,10 @@
 - Done: `board3d` passes the optional roster to the character builder and tracks every roster seat; existing character loading already isolates duplicate IDs and applies avatar rules by `cfg.id`.
 - Files/checks: `src/render/board3d.js`, `tests/render/characters.test.mjs`; render 40/40 and project 147/147 passed. Next: Claude commits these changes for 0.11.0.
 
+## 2026-12-14 · U22
+- Done: `powerLineConflicts` caught 5 defects on the original Vietnam board, then 0 after replacing poles/wires with roadside stalls and bikes; `tileOverlaps` remains 0.
+- Done: portrait `boardFrame` fits five complete tiles in the 90–644 px safe area; narrow tile numbers/labels grew, and `setPickable(indices|null)` draws outlined flat rings plus corner markers.
+- Files: `src/render/{board3d.js,three/{boardVietnamManifest,footprints,framing,props,terrainInk,tiles}.js}`, `tools/art/{style_check_core,capture_u22}.mjs`, two `u22-*.png` screenshots, render tests.
+- Checks: render 43/43, project 151/151, Vietnam style pass, 282 desktop/182 phone draw calls; port 5184 stopped. Visual review: labels 14/16 remain somewhat crowded on 390; the corner marker is still visually heavier than the ring. Next: queue runner commits; Claude reviews screenshots.
+
 

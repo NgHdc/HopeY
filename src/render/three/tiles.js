@@ -5,6 +5,7 @@ import { makeInkTileTexture } from './terrainInk.js';
 
 export function buildTiles(mapTiles = []) {
   let activeTiles = mapTiles;
+  let narrowLabels = false;
   const group = new THREE.Group();
   // A square ring, leaving the middle open for terrain, river and landmarks.
   const ring = new THREE.Group();
@@ -40,7 +41,7 @@ export function buildTiles(mapTiles = []) {
   const atlasCtx = atlasCanvas.getContext('2d');
   paintTile = function(i) {
     const tile = { ...activeTiles[i], index: i };
-    const decal = makeInkTileTexture(tile, ownerColors[i]);
+    const decal = makeInkTileTexture(tile, ownerColors[i], narrowLabels);
     atlasCtx.drawImage(decal.image, (i % 8) * 128, Math.floor(i / 8) * 128);
     decal.dispose();
     atlas.needsUpdate = true;
@@ -86,6 +87,48 @@ export function buildTiles(mapTiles = []) {
   edge.instanceMatrix.needsUpdate = true;
   edge.name = 'tile-ink-outline';
   group.add(edge);
+  // Two concentric flat strokes and a corner diamond keep selection legible without relying on hue.
+  function squareRing(outer, inner) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-outer, -outer); shape.lineTo(outer, -outer);
+    shape.lineTo(outer, outer); shape.lineTo(-outer, outer); shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-inner, -inner); hole.lineTo(-inner, inner);
+    hole.lineTo(inner, inner); hole.lineTo(inner, -inner); hole.closePath();
+    shape.holes.push(hole);
+    const geometry = new THREE.ShapeGeometry(shape);
+    geometry.rotateX(-Math.PI / 2);
+    return geometry;
+  }
+  const pickLayers = [
+    ['pick-ring-ink', squareRing(0.49, 0.43), PALETTE_INK.ink, 0, 0.285],
+    ['pick-ring-paper', squareRing(0.47, 0.445), PALETTE_INK.accent2, 0, 0.291],
+    ['pick-marker-ink', new THREE.ConeGeometry(0.13, 0.22, 4), PALETTE_INK.ink, -0.43, 0.46],
+    ['pick-marker-paper', new THREE.ConeGeometry(0.09, 0.17, 4), PALETTE_INK.accent2, -0.43, 0.49],
+  ].map(([name, geometry, color, offset, y]) => {
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ color }), TILE_COUNT);
+    mesh.name = name; mesh.count = 0; mesh.userData.pickOffset = offset; mesh.userData.pickY = y;
+    if (name.includes('marker')) geometry.rotateY(Math.PI / 4);
+    group.add(mesh);
+    return mesh;
+  });
+  function setPickable(indices) {
+    if (indices !== null && !Array.isArray(indices)) throw new TypeError('setPickable expects indices or null');
+    const unique = indices === null ? [] : [...new Set(indices)];
+    if (unique.some(i => !Number.isInteger(i) || i < 0 || i >= TILE_COUNT))
+      throw new RangeError('setPickable tile index out of range');
+    for (const mesh of pickLayers) {
+      mesh.count = unique.length;
+      unique.forEach((i, n) => {
+        const p = TILE_POSITIONS[i];
+        dummy.position.set(p.x + mesh.userData.pickOffset, p.y + mesh.userData.pickY, p.z - 0.43 * Number(mesh.name.includes('marker')));
+        dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+        mesh.setMatrixAt(n, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.boundingSphere = null; // count changes after the first render; refresh frustum culling.
+    }
+  }
   return { group, pickTargets: [tiles], setMapTiles(nextTiles) {
     activeTiles = nextTiles;
     for (let i = 0; i < TILE_COUNT; i++) {
@@ -93,12 +136,16 @@ export function buildTiles(mapTiles = []) {
       paintTile(i);
     }
     tiles.instanceColor.needsUpdate = true;
+  }, setNarrowLabels(value) {
+    if (narrowLabels === Boolean(value)) return;
+    narrowLabels = Boolean(value);
+    for (let i = 0; i < TILE_COUNT; i++) paintTile(i);
   }, setOwner(i, color) {
     if (i >= 0 && i < TILE_COUNT) {
       ownerRing.setColorAt(i, new THREE.Color(color || PALETTE_INK.terrain.stone)); ownerRing.instanceColor.needsUpdate = true;
       if (ownerColors[i] !== color) { ownerColors[i] = color; paintTile(i); }
     }
-  }, setHighlight(i) {
+  }, setPickable, setHighlight(i) {
     for (let n = 0; n < TILE_COUNT; n++) tiles.setColorAt(n, new THREE.Color(n === i ? PALETTE_INK.accent2 : inkTileColor(activeTiles[n] || { type: 'card' })));
     tiles.instanceColor.needsUpdate = true;
   } };

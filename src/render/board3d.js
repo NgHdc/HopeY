@@ -1,6 +1,6 @@
 import * as THREE from '../../vendor/three/three.module.js';
 import { MAPS, mapOf } from '../core/maps/index.js';
-import { TILE_COUNT, TILE_POSITIONS } from './three/layout.js';
+import { TILE_COUNT, TILE_POSITIONS, LOT_POSITIONS } from './three/layout.js';
 import { tileScreen as projectTile, pickTile } from './three/projection.js';
 import { PALETTE_INK, createInkPipeline } from './three/ink.js';
 import { buildTerrain } from './three/terrain.js';
@@ -20,7 +20,7 @@ import { seatColor } from './three/seatColors.js';
 import { buildInkHousesLayer } from './three/houses.js';
 import { terrainHeight } from './three/scenicLayout.js';
 import { boardFrame, CAMERA_PITCH, CAMERA_YAWS } from './three/framing.js';
-import { countTileOverlaps } from './three/footprints.js';
+import { countTileOverlaps, countPowerLineConflicts } from './three/footprints.js';
 
 export function detectWebGL() {
   try {
@@ -121,6 +121,7 @@ export function createBoard3D(canvas, options = {}) {
     const h = Math.max(1, Math.round(rect.height || canvas.clientHeight || 600));
     if (!force && w === width && h === height) return;
     width = w; height = h;
+    tiles.setNarrowLabels(w / h < 0.75);
     const dpr = quality === 'low' ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); ink.resize(w, h);
     desired = boardFrame(focusIndex, width, height, yaw);
@@ -183,6 +184,7 @@ export function createBoard3D(canvas, options = {}) {
     desired = boardFrame(focusIndex, width, height, yaw);
     if (options.headless) { target = desired.target; frustum = desired.frustum; cameraBounds(); updateCamera(); }
   }
+  function setPickable(indices) { tiles.setPickable(indices); }
   function setQuality(value) {
     quality = value === 'low' ? 'low' : 'high';
     renderer.shadowMap.enabled = quality === 'high'; sun.castShadow = renderer.shadowMap.enabled;
@@ -367,8 +369,13 @@ export function createBoard3D(canvas, options = {}) {
       ...(manifestLayer?.getFootprints?.() || []),
     ];
     const tileOverlaps = countTileOverlaps(footprints);
+    const powerLineConflicts = countPowerLineConflicts(
+      [...(props?.group.userData.powerLines?.poles || []), ...(manifestLayer?.getPowerLines?.().poles || [])],
+      [...(props?.group.userData.powerLines?.wires || []), ...(manifestLayer?.getPowerLines?.().wires || [])],
+      [...LOT_POSITIONS.map(p => [p.x, p.z, 0.43]), ...(manifestLayer?.getFootprints?.() || [])],
+      manifestLayer?.getWaterways?.() || []);
     return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, layerCounts,
-      layerCountsInView, floatingObjects, floatingDetails, tileOverlaps, shadingSteps, objects };
+      layerCountsInView, floatingObjects, floatingDetails, tileOverlaps, powerLineConflicts, shadingSteps, objects };
   }
   function dispose() {
     if (disposed) return;
@@ -386,7 +393,7 @@ export function createBoard3D(canvas, options = {}) {
   }
   if (globalThis.window) globalThis.window.__styleReport = getStyleReport;
   return { map: map.id, tiles: map.tiles, ready: Promise.all([landmarks.ready, manifestLayer?.ready, characters?.ready]), update, tileScreen, pick,
-    moveToken, emote, focus, setQuality, fx, dispose, rotateCamera,
+    moveToken, emote, focus, setPickable, setQuality, fx, dispose, rotateCamera,
     setThickness: ink.setThickness, setWobble: ink.setWobble,
     getStats: () => lastStats, getStyleReport };
 }

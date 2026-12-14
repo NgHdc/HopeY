@@ -4,9 +4,35 @@ import { createBoard3D, detectWebGL } from '../../src/render/board3d.js';
 import { TILE_POSITIONS, LOT_POSITIONS, tilePosition } from '../../src/render/three/layout.js';
 import { tileScreen, pickTile } from '../../src/render/three/projection.js';
 import { PLAYER_COLORS, seatColor } from '../../src/render/three/seatColors.js';
-import { boardFrame } from '../../src/render/three/framing.js';
+import { buildTiles } from '../../src/render/three/tiles.js';
+import { boardFrame, CAMERA_YAWS } from '../../src/render/three/framing.js';
 
 const projection = { width: 900, height: 650, yaw: Math.PI * 0.14, pitch: Math.PI * 44 / 180, zoom: 1, frustum: 17 };
+
+test('portrait focus fits five complete tiles inside the HUD-free area at every yaw', () => {
+  for (const index of [5, 15, 25, 35]) for (const yaw of CAMERA_YAWS) {
+    const frame = boardFrame(index, 390, 844, yaw);
+    for (let i = index - 2; i <= index + 2; i++) {
+      const p = tileScreen(i, { width: 390, height: 844, yaw, ...frame });
+      const margin = 0.5 * 844 / frame.frustum;
+      assert.ok(p.x - margin >= 0 && p.x + margin <= 390, `tile ${i} x yaw ${yaw}`);
+      assert.ok(p.y - margin >= 90 && p.y + margin <= 644, `tile ${i} y yaw ${yaw}`);
+    }
+  }
+});
+
+test('setPickable adds ink ring and shape marker, then clears them', () => {
+  const tiles = buildTiles();
+  const names = ['pick-ring-ink', 'pick-ring-paper', 'pick-marker-ink', 'pick-marker-paper'];
+  for (const name of names) tiles.group.getObjectByName(name).boundingSphere = { radius: 0 };
+  tiles.setPickable([2, 4, 4]);
+  for (const name of names) {
+    assert.equal(tiles.group.getObjectByName(name).count, 2, name);
+    assert.equal(tiles.group.getObjectByName(name).boundingSphere, null, `${name} frustum bounds`);
+  }
+  tiles.setPickable(null);
+  for (const name of names) assert.equal(tiles.group.getObjectByName(name).count, 0, name);
+});
 
 test('focus đóng khung một cạnh và thu về toàn bàn không cần WebGL', () => {
   const whole = boardFrame(null, 720, 900);
@@ -66,6 +92,10 @@ test('hợp đồng createBoard3D với renderer giả, không cần WebGL', () 
   assert.equal(board.pick(...Object.values(board.tileScreen(0))), 0);
   board.update({ owner: Array(40).fill(null), houses: Array(40).fill(0), players: [{ pos: 0, color: '#C93A2B' }] });
   board.setQuality('low'); board.focus(6); board.focus(null);
+  assert.equal(typeof board.setPickable, 'function');
+  board.setPickable([3, 5, 5]);
+  board.setPickable(null);
+  assert.throws(() => board.setPickable([40]), RangeError);
   assert.equal(typeof board.getStyleReport().drawCalls, 'number');
   board.dispose(); board.dispose();
   assert.equal(detectWebGL(), false);

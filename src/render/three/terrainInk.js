@@ -180,7 +180,7 @@ export function buildInkTerrain() {
 }
 
 /** Vẽ decal nét mực sắc nét trên phiến đá ô (128×128, không còn pixel thô). */
-export function makeInkTileTexture(tile, ownerColor = null) {
+export function makeInkTileTexture(tile, ownerColor = null, narrow = false) {
   const size = 128;
   const cv = document.createElement('canvas');
   cv.width = size;
@@ -229,10 +229,25 @@ export function makeInkTileTexture(tile, ownerColor = null) {
 
     // Số ô nét đậm sạch
     ctx.fillStyle = ink;
-    ctx.font = '800 44px "Segoe UI", system-ui, sans-serif';
+    ctx.font = `800 ${narrow ? 53 : 44}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(tile.index), size / 2, 48);
+    ctx.fillText(String(tile.index), size / 2, narrow ? 34 : 48);
+    if (narrow && tile.short) {
+      ctx.font = '700 27px "Segoe UI", system-ui, sans-serif';
+      const words = String(tile.short).split(/\s+/);
+      const lines = [''];
+      for (const word of words) {
+        const next = [lines.at(-1), word].filter(Boolean).join(' ');
+        if (ctx.measureText(next).width > 108 && lines.at(-1) && lines.length < 2) lines.push(word);
+        else lines[lines.length - 1] = next;
+      }
+      lines.slice(0, 2).forEach((line, n) => {
+        const y = lines.length === 1 ? 82 : 78 + n * 20;
+        if (n === 1) { ctx.strokeStyle = PALETTE_INK.terrain.stone; ctx.lineWidth = 4; ctx.strokeText(line, size / 2, y, 112); }
+        ctx.fillText(line, size / 2, y, 112);
+      });
+    }
   } else {
     // Ô đặc biệt: viền màu nhỏ trên/dưới + biểu tượng vẽ mực gọn
     ctx.fillStyle = band;
@@ -304,10 +319,15 @@ export function makeInkTileTexture(tile, ownerColor = null) {
     }
 
     ctx.fillStyle = ink;
-    ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
+    ctx.font = `800 ${narrow ? 38 : 22}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(tile.index), size / 2, 92);
+    if (narrow && tile.short) {
+      ctx.fillStyle = PALETTE_INK.terrain.stone;
+      ctx.font = '700 17px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(String(tile.short), size / 2, 114, 112);
+    }
   }
 
   // Dấu chủ sở hữu góc trên phải
