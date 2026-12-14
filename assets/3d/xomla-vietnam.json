@@ -33,21 +33,20 @@
       "kind": "fog",
       "file": "assets/3d/models/xomla/fog-cloud-1.glb",
       "size": [
-        1.083,
-        0.23,
-        0.854
+        1.178,
+        0.145,
+        0.92
       ],
       "anchor": [
         0,
         0,
         0
       ],
-      "triangles": 228,
-      "fileBytes": 19996,
+      "triangles": 186,
+      "fileBytes": 5884,
       "colors": [
         "#EAECE6",
-        "#D4DFDC",
-        "#B8C9C6"
+        "#D4DFDC"
       ]
     },
     {
@@ -56,21 +55,20 @@
       "kind": "fog",
       "file": "assets/3d/models/xomla/fog-cloud-2.glb",
       "size": [
-        1.06,
-        0.24,
-        0.731
+        1.16,
+        0.135,
+        0.718
       ],
       "anchor": [
         0,
         0,
         0
       ],
-      "triangles": 204,
-      "fileBytes": 18064,
+      "triangles": 174,
+      "fileBytes": 5620,
       "colors": [
         "#EAECE6",
-        "#D4DFDC",
-        "#B8C9C6"
+        "#D4DFDC"
       ]
     },
     {
@@ -79,21 +77,20 @@
       "kind": "fog",
       "file": "assets/3d/models/xomla/fog-cloud-3.glb",
       "size": [
-        1.015,
-        0.21,
-        0.784
+        1.162,
+        0.14,
+        0.831
       ],
       "anchor": [
         0,
         0,
         0
       ],
-      "triangles": 222,
-      "fileBytes": 19516,
+      "triangles": 180,
+      "fileBytes": 5756,
       "colors": [
         "#EAECE6",
-        "#D4DFDC",
-        "#B8C9C6"
+        "#D4DFDC"
       ]
     },
     {
@@ -102,7 +99,7 @@
       "kind": "festival",
       "file": "assets/3d/models/xomla/festival-pole.glb",
       "size": [
-        0.586,
+        0.732,
         1.54,
         0.3
       ],
@@ -165,9 +162,9 @@
         -0.58
       ],
       "boardPosition": [
+        2.55,
         0.0,
-        0.0,
-        -0.25
+        1.85
       ]
     },
     {

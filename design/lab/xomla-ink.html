@@ -225,9 +225,9 @@
     const staticBatchItems = [];
     const dummy = new THREE.Object3D();
 
-    // 2a. Đình làng đặt ở bãi cỏ giữa-đông bàn (x=2.35, z=0.45), tách sạch sông & Cầu Rồng
-    const DINH_X = 2.35;
-    const DINH_Z = 0.45;
+    // 2a. Đình làng đặt ở bãi cỏ giữa-đông-nam bàn (x=2.55, z=1.85), tách sạch Cầu Rồng & sông; ẩn địa danh Chợ Bến Thành trùng vị trí
+    const DINH_X = 2.55;
+    const DINH_Z = 1.85;
     const DINH_Y = Math.max(0.0, terrainHeight(DINH_X, DINH_Z));
     const DINH_ROT_Y = Math.PI; // mặt trước (-Z) xoay ra phía +Z hướng camera
 
@@ -242,17 +242,21 @@
       }
     }
 
-    // 2b. Mây sương phủ 12 ô chưa mở (cạnh Tây 11–18 & cạnh Bắc 21–24), xoay tự nhiên
+    // 2b. Mây sương phủ 12 ô chưa mở (cạnh Tây 11–18 & cạnh Bắc 21–24), biến thiên tỉ lệ & góc để tự nhiên
     const FOG_TILES = [11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24];
-    const FOG_YAWS = [0.0, 0.35, -0.4, 2.8, 0.85, -1.1, 1.7, 0.25, -0.55, 2.2, 0.6, -2.6];
+    const FOG_YAWS = [0.18, 1.15, -0.65, 2.75, 0.92, -1.42, 1.88, 0.42, -0.95, 2.35, 0.72, -2.5];
+    const FOG_SCALES = [1.08, 0.94, 1.12, 0.98, 1.05, 0.92, 1.10, 0.96, 1.06, 0.93, 1.09, 0.97];
     FOG_TILES.forEach((tileIdx, k) => {
       const tp = TILE_POSITIONS[tileIdx];
       const variantId = manifest.fogVariants[k % manifest.fogVariants.length];
       const entry = loadedModels.get(variantId);
       if (!tp || !entry) return;
-      dummy.position.set(tp.x, 0.14, tp.z);
+      const sc = FOG_SCALES[k % FOG_SCALES.length];
+      const ox = Math.sin(k * 2.1) * 0.08;
+      const oz = Math.cos(k * 1.7) * 0.08;
+      dummy.position.set(tp.x + ox, 0.14, tp.z + oz);
       dummy.rotation.set(0, FOG_YAWS[k % FOG_YAWS.length], 0);
-      dummy.scale.set(1.02, 1.0, 1.02);
+      dummy.scale.set(sc, 0.95 + (k % 3) * 0.08, sc);
       dummy.updateMatrix();
       for (const m of entry.glb.meshes) {
         staticBatchItems.push({ geom: m.geometry, matrix: dummy.matrix.clone() });
@@ -327,9 +331,22 @@
         });
         const origRender = renderer.render.bind(renderer);
         renderer.render = (scene, camera) => {
-          if (scene?.isScene && scene.children.length > 5 && !attachedBoard) {
-            scene.add(xomlaBoardGroup);
-            attachedBoard = true;
+          if (scene?.isScene && scene.children.length > 5) {
+            if (!attachedBoard) {
+              scene.add(xomlaBoardGroup);
+              attachedBoard = true;
+            }
+            // Ẩn địa danh Dải đất nằm trong vùng sân Đình làng (góc đông-nam x > 0.8, z > 0.2) để Đình + Hũ quỹ không chồng khối
+            const wp = new THREE.Vector3();
+            scene.traverse(obj => {
+              if (!obj.name) return;
+              if (obj.name.startsWith('stack-') || obj.name.includes('landmark') || obj.name.includes('ben-thanh') || obj.name.includes('pho-hien') || obj.name.includes('lang-nom')) {
+                obj.getWorldPosition(wp);
+                if (wp.x > 0.8 && wp.z > 0.2 && wp.x < 4.5 && wp.z < 4.0) {
+                  obj.visible = false;
+                }
+              }
+            });
           }
           return origRender(scene, camera);
         };
@@ -347,9 +364,8 @@
       houses: Array(40).fill(0),
       players: [
         { id: 'non-la', name: 'Cô Hai', color: SEAT_COLORS_6[0], pos: 0 },
-        { id: 'xich-lo', name: 'Bác Ba', color: SEAT_COLORS_6[1], pos: 3 },
-        { id: 'ao-dai', name: 'Minh Thư', color: SEAT_COLORS_6[2], pos: 7 },
-        { id: 'ong-do', name: 'Ông Đồ', color: SEAT_COLORS_6[3], pos: 33 },
+        { id: 'xich-lo', name: 'Bác Ba', color: SEAT_COLORS_6[1], pos: 10 },
+        { id: 'ao-dai', name: 'Minh Thư', color: SEAT_COLORS_6[2], pos: 20 },
       ],
     });
 
@@ -431,16 +447,16 @@
       return inst;
     });
 
-    placeLineupItem('fund-jar-0', 0.45, -0.85, Math.PI, 'Hũ quỹ 0 (rỗng)');
-    placeLineupItem('fund-jar-1', 1.45, -0.85, Math.PI, 'Hũ quỹ 1 (vài xu)');
-    placeLineupItem('fund-jar-2', 2.45, -0.85, Math.PI, 'Hũ quỹ 2 (lưng)');
-    placeLineupItem('fund-jar-3', 3.45, -0.85, Math.PI, 'Hũ quỹ 3 (đầy tràn)');
+    placeLineupItem('fund-jar-0', 0.05, -0.85, Math.PI, 'Hũ quỹ 0 (rỗng)');
+    placeLineupItem('fund-jar-1', 0.95, -0.85, Math.PI, 'Hũ quỹ 1 (vài xu)');
+    placeLineupItem('fund-jar-2', 1.85, -0.85, Math.PI, 'Hũ quỹ 2 (lưng)');
+    placeLineupItem('fund-jar-3', 2.75, -0.85, Math.PI, 'Hũ quỹ 3 (đầy tràn)');
+    placeLineupItem('festival-pole', 3.95, -0.65, Math.PI - 0.25, 'Cây phướn hội làng');
 
-    // Hàng trước: 3 biến thể mây sương + Cây phướn hội làng
-    placeLineupItem('fog-cloud-1', -2.85, 1.35, 0.15, 'Mây sương 1');
-    placeLineupItem('fog-cloud-2', -1.25, 1.35, -0.1, 'Mây sương 2');
-    placeLineupItem('fog-cloud-3', 0.35, 1.35, 0.2, 'Mây sương 3');
-    placeLineupItem('festival-pole', 2.15, 1.35, Math.PI - 0.25, 'Cây phướn hội làng');
+    // Hàng trước: 3 biến thể mây sương trải rộng thoáng
+    placeLineupItem('fog-cloud-1', -2.65, 1.35, 0.15, 'Mây sương 1');
+    placeLineupItem('fog-cloud-2', -0.55, 1.35, -0.1, 'Mây sương 2');
+    placeLineupItem('fog-cloud-3', 1.55, 1.35, 0.2, 'Mây sương 3');
 
     let lineupYaw = 0.22;
     let lastLineupCalls = 0;
