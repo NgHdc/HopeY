@@ -1,5 +1,9 @@
 # Nhật ký agent Agy
 
+## 2026-12-14 · A28 (Ảnh bìa phát hành 0.11.0 — chờ Claude duyệt)
+- **Đã làm & file:** tạo ảnh bìa 16:9 gốc theo style nét mực tô phẳng (`docs/ART_3D.md` mục S) bằng Nano Banana và nén Pillow vào `assets/release/cover-0.11.0.jpg` (`1344×756`, `< 400 KB`), kèm nguồn + prompt đầy đủ trong `assets/release/SOURCES.md` (không gắn vào game, giữ nguyên `image.png`).
+- **Tiếp theo:** chờ **Claude** duyệt và merge A28. **Vướng:** không.
+
 ## 2026-12-09 · A22b (Sửa 4 điểm duyệt A22 trong vùng Agy + đề xuất Codex U18 — chờ Claude duyệt)
 - **Đã làm:** (1) Bỏ hẳn `powerPoles` (`[]`) trong `assets/3d/board-vietnam.json` để dây điện Bắc/Đông không cắt qua sông hay chạy sát mép ô; (2) Kéo `seaEast.xMin` từ `7.05 → 7.32` (`shoreWidth: 0.24`, chỉnh neo bãi cát trong `design/lab/ink/boardVietnamManifest.js`) để dãy lô Đông `31–39` (`x ≤ 7.09`) tách sạch khỏi mép biển; (3) Chuyển thanh HUD ở `design/lab/board-vietnam.html` xuống đáy gọn (`.hud-bottom`) và chụp lại `design/lab/check/a22-{edge,whole}.png` (`1440×900`, `115,4 KB < 400 KB`) trọn bàn 40 ô không bị cắt 4 phía, không che nhãn ô `15/29/32`.
 - **File & kiểm thử:** `assets/3d/board-vietnam.json`, `design/lab/ink/boardVietnamManifest.js`, `design/lab/board-vietnam.html`, `design/lab/check/a22-{edge,whole}.png`; `style_check.mjs` xanh (`pass:true`, `284` calls, `floatingObjects: 0`, `0` lỗi console, `hueShift 22,231°`, `chroma 0,182`, `lightness 0,938`); subagent soi ảnh xác nhận 0 lỗi cắt khung / 0 che HUD / sạch vùng Agy; `npm test` `142/142`, render `37/37` xanh.
