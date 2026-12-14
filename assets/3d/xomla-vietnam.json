@@ -1,0 +1,282 @@
+{
+  "map": "vietnam",
+  "mode": "xomla",
+  "version": 1,
+  "name": "Cảnh vật Xóm lạ (A25)",
+  "paletteTexture": "assets/3d/palette-vietnam-16.png",
+  "styleFile": "assets/3d/style-vietnam.json",
+  "frontAxis": "-Z",
+  "fogVariants": [
+    "fog-cloud-1",
+    "fog-cloud-2",
+    "fog-cloud-3"
+  ],
+  "festivalPole": "festival-pole",
+  "communalHouse": {
+    "id": "dinh-lang",
+    "fundAnchor": [
+      0.0,
+      0.18,
+      -0.58
+    ],
+    "fundLevels": [
+      "fund-jar-0",
+      "fund-jar-1",
+      "fund-jar-2",
+      "fund-jar-3"
+    ]
+  },
+  "models": [
+    {
+      "id": "fog-cloud-1",
+      "label": "Mây sương 1 (dải rộng)",
+      "kind": "fog",
+      "file": "assets/3d/models/xomla/fog-cloud-1.glb",
+      "size": [
+        1.083,
+        0.23,
+        0.854
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 228,
+      "fileBytes": 19996,
+      "colors": [
+        "#EAECE6",
+        "#D4DFDC",
+        "#B8C9C6"
+      ]
+    },
+    {
+      "id": "fog-cloud-2",
+      "label": "Mây sương 2 (vệt cọ nghiêng)",
+      "kind": "fog",
+      "file": "assets/3d/models/xomla/fog-cloud-2.glb",
+      "size": [
+        1.06,
+        0.24,
+        0.731
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 204,
+      "fileBytes": 18064,
+      "colors": [
+        "#EAECE6",
+        "#D4DFDC",
+        "#B8C9C6"
+      ]
+    },
+    {
+      "id": "fog-cloud-3",
+      "label": "Mây sương 3 (cụm đôi)",
+      "kind": "fog",
+      "file": "assets/3d/models/xomla/fog-cloud-3.glb",
+      "size": [
+        1.015,
+        0.21,
+        0.784
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 222,
+      "fileBytes": 19516,
+      "colors": [
+        "#EAECE6",
+        "#D4DFDC",
+        "#B8C9C6"
+      ]
+    },
+    {
+      "id": "festival-pole",
+      "label": "Cây phướn hội làng",
+      "kind": "festival",
+      "file": "assets/3d/models/xomla/festival-pole.glb",
+      "size": [
+        0.586,
+        1.54,
+        0.3
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 306,
+      "fileBytes": 25596,
+      "colors": [
+        "#AE5242",
+        "#BD6A52",
+        "#85634D",
+        "#5E4537",
+        "#D8A638",
+        "#E5C160",
+        "#A89B86",
+        "#C9BEAA",
+        "#B53E2F"
+      ]
+    },
+    {
+      "id": "dinh-lang",
+      "label": "Đình làng (trung tâm Xóm lạ)",
+      "kind": "communalHouse",
+      "file": "assets/3d/models/xomla/dinh-lang.glb",
+      "size": [
+        2.332,
+        1.57,
+        2.094
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 728,
+      "fileBytes": 57820,
+      "colors": [
+        "#AE5242",
+        "#BD6A52",
+        "#EFE7D8",
+        "#DFCCA6",
+        "#85634D",
+        "#5E4537",
+        "#D8A638",
+        "#E5C160",
+        "#A89B86",
+        "#7E977D",
+        "#6E8D76",
+        "#C9BEAA",
+        "#8E7962",
+        "#E2DAC7",
+        "#B53E2F"
+      ],
+      "fundAnchor": [
+        0.0,
+        0.18,
+        -0.58
+      ],
+      "boardPosition": [
+        0.0,
+        0.0,
+        -0.25
+      ]
+    },
+    {
+      "id": "fund-jar-0",
+      "label": "Hũ quỹ bậc 0 (rỗng)",
+      "kind": "fundJar",
+      "file": "assets/3d/models/xomla/fund-jar-0.glb",
+      "size": [
+        0.397,
+        0.38,
+        0.428
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 176,
+      "fileBytes": 14692,
+      "colors": [
+        "#1B263B",
+        "#D8A638",
+        "#E5C160",
+        "#9A5B3A",
+        "#6E3F28",
+        "#B53E2F"
+      ],
+      "fillLevel": 0
+    },
+    {
+      "id": "fund-jar-1",
+      "label": "Hũ quỹ bậc 1 (vài xu)",
+      "kind": "fundJar",
+      "file": "assets/3d/models/xomla/fund-jar-1.glb",
+      "size": [
+        0.397,
+        0.385,
+        0.428
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 304,
+      "fileBytes": 25704,
+      "colors": [
+        "#1B263B",
+        "#D8A638",
+        "#E5C160",
+        "#9A5B3A",
+        "#6E3F28",
+        "#B53E2F"
+      ],
+      "fillLevel": 1
+    },
+    {
+      "id": "fund-jar-2",
+      "label": "Hũ quỹ bậc 2 (lưng hũ)",
+      "kind": "fundJar",
+      "file": "assets/3d/models/xomla/fund-jar-2.glb",
+      "size": [
+        0.397,
+        0.487,
+        0.428
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 360,
+      "fileBytes": 30524,
+      "colors": [
+        "#1B263B",
+        "#D8A638",
+        "#E5C160",
+        "#9A5B3A",
+        "#6E3F28",
+        "#B53E2F"
+      ],
+      "fillLevel": 2
+    },
+    {
+      "id": "fund-jar-3",
+      "label": "Hũ quỹ bậc 3 (đầy tràn)",
+      "kind": "fundJar",
+      "file": "assets/3d/models/xomla/fund-jar-3.glb",
+      "size": [
+        0.498,
+        0.585,
+        0.428
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 540,
+      "fileBytes": 45816,
+      "colors": [
+        "#1B263B",
+        "#D8A638",
+        "#E5C160",
+        "#9A5B3A",
+        "#6E3F28",
+        "#B53E2F"
+      ],
+      "fillLevel": 3
+    }
+  ]
+}
