@@ -11,7 +11,9 @@ export function buildLots(mapTiles = []) {
   houses.count = 0;
   const dummy = new THREE.Object3D();
   for (let i = 0; i < TILE_COUNT; i++) {
-    const p = LOT_POSITIONS[i]; dummy.position.set(p.x, p.y, p.z); dummy.updateMatrix(); pads.setMatrixAt(i, dummy.matrix);
+    const p = LOT_POSITIONS[i]; dummy.position.set(p.x, p.y, p.z);
+    dummy.scale.set(i === 22 ? 0.72 : 1, 1, i === 5 || i === 6 ? 0.82 : 1);
+    dummy.updateMatrix(); pads.setMatrixAt(i, dummy.matrix);
     pads.setColorAt(i, new THREE.Color(activeTiles[i]?.type === 'prop' ? PALETTE_INK.terrain.lotGrass : PALETTE_INK.terrain.stoneRim));
   }
   pads.instanceMatrix.needsUpdate = true; pads.receiveShadow = true; pads.name = 'lot-pads'; group.add(pads, houses);
@@ -26,6 +28,7 @@ export function buildLots(mapTiles = []) {
       const p = LOT_POSITIONS[i];
       for (let j = 0; j < level; j++) {
         dummy.position.set(p.x + ((j % 2) - 0.5) * 0.38, 0.39, p.z + (Math.floor(j / 2) - 0.5) * 0.36);
+        dummy.scale.set(1, 1, 1);
         dummy.updateMatrix(); houses.setMatrixAt(n++, dummy.matrix);
       }
     }

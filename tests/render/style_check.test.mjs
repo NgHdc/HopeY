@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { hsl, hueDistance, oklch, oklabDeltaE, resolvePalettePath, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
+import { overlapsTileRoad, countTileOverlaps } from '../../src/render/three/footprints.js';
 
 const style = { maxChroma: .2, maxLightness: .9, maxHueShift: 25, budgets: { drawCalls: 300, trisHouse: 1500, trisLandmark: 5000, trisCharacter: 3000 } };
 const page = (colors, overrides = {}) => ({ url: 'lab', report: { drawCalls: 262, objects: [{ id: 'stone', kind: 'landmark', tris: 1400, colors }], ...overrides }, consoleErrors: [] });
@@ -90,6 +91,15 @@ test('maxFloatingObjects rejects a prop above ground', () => {
   assert.equal(result([page([], { floatingObjects: 0 })], {}, rules).pass, true);
   assert.equal(check(result([page([], { floatingObjects: 1 })], {}, rules), 'floatingObjects').pass, false);
   assert.equal(check(result([page([])], {}, rules), 'floatingObjects').pass, false);
+});
+
+test('tileOverlaps catches scenery footprint crossing a tile or road', () => {
+  assert.equal(overlapsTileRoad(5.5, 1.2, 0.1), true);
+  assert.equal(overlapsTileRoad(4.4, 1.2, 0.1), false);
+  assert.equal(countTileOverlaps([[4.4, 1.2, 0.1], [5.5, 1.2, 0.1]]), 1);
+  assert.equal(check(result([page([], { layers: ['terrain'], tileOverlaps: 0 })]), 'tileOverlaps').pass, true);
+  assert.equal(check(result([page([], { layers: ['terrain'], tileOverlaps: 1 })]), 'tileOverlaps').pass, false);
+  assert.equal(check(result([page([], { layers: ['terrain'] })]), 'tileOverlaps').pass, false);
 });
 
 test('minLayerCounts bắt cảnh thưa dù lớp vẫn hiện', () => {

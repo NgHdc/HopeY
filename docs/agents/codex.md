@@ -1,4 +1,11 @@
-# Nhật ký Codex
+﻿# Nhật ký Codex
+
+## 2026-12-10 · U18
+- Done: manifest driven Vietnam board, cached GLB bytes, instanced fences, four seat AnimationMixers with walk and emote, corrected mountain/wire/lot placement and seat colors.
+- Files: src/render/board3d.js, src/render/three/* (U18), tools/art/style_check_core.mjs, tests/render/*.test.mjs.
+- Checks: style_check on demo/board-vietnam/board-ink passed (284 calls, tileOverlaps 0, console 0); render 38/38; npm 147/147; whole-board vision review found no overlap.
+- Next: commit exact U18 files, then rebase local dev (now 7c14fc5); Claude may assess external font/PeerJS network errors in restricted real-game browser.
+- Blocker: Git common metadata under Monopoly/.git is outside writable roots, so git add cannot create index.lock; sandbox escalation is unavailable. Kaizen proposal for Claude-owned KAIZEN.md: a generic `});` patch matched ink setup; use unique context and verify the exact hunk.
 
 ## 2026-11-27 · C1
 - Đã đồng bộ `codex/art-pipeline` với `dev`, đọc skill và mã nguồn sprite stacking tại commit `0cce02e`.
@@ -193,3 +200,5 @@
 - Same 720×900 frame, lab → official `layerCountsInView`: trees 17→24, rocks 9→12, bushes 7→10, street props 8→8, grass tufts 21→22, river-bank stones 48→60. The lab counts are computed from its scene builders and fixed camera by `capture_u17g.mjs`; the official report also gives mountains 3 in view and 0 floating objects.
 - Files: `src/render/board3d.js`, `src/render/three/{framing,mountains,trees,props,terrainInk}.js`, render tests, `tools/art/{capture_u17g.mjs,board3d-demo.html,board3d-compare.html,style_check_core.mjs,style-board3d-demo.json,fixtures/u17g-*.png}`. Checks: 284 whole/282 focus draw calls, 0 console errors, render 37/37, `npm.cmd test` 142/142, temporary port 5181 matched this worktree and was stopped.
 - Next: Claude reviews the three fixtures. Visual review found matched scale and denser scenery; the official lots still show fewer decorative fences than the lab. Agy-owned lab and style JSON remain untouched; propose K13 `auto` via the in-view counts and floating check.
+
+

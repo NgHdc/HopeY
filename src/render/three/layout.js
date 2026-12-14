@@ -23,6 +23,10 @@ export function lotPosition(index) {
   else if (p.side === 1) p.x -= offset;
   else if (p.side === 2) p.z -= offset;
   else p.x += offset;
+  // Các lô kề hai nhánh sông lùi dọc bờ để mặt lô không chìm vào nước.
+  if (index === 5) p.x += 0.58;
+  if (index === 6) p.x -= 0.38;
+  if (index === 22) p.x += 0.38;
   p.y = 0.08;
   return p;
 }

@@ -22,6 +22,15 @@ const COMPONENT_TYPED_ARRAY = {
   5126: Float32Array,
 };
 
+const glbBytes = new Map();
+function fetchGLB(url) {
+  if (!glbBytes.has(url)) glbBytes.set(url, fetch(url).then(async res => {
+    if (!res.ok) throw new Error(`Không tải được GLB: ${url} (${res.status})`);
+    return res.arrayBuffer();
+  }).catch(error => { glbBytes.delete(url); throw error; }));
+  return glbBytes.get(url);
+}
+
 function readAccessor(gltf, binBuffer, accessorIdx) {
   const acc = gltf.accessors[accessorIdx];
   const bv = gltf.bufferViews[acc.bufferView];
@@ -64,9 +73,7 @@ function readAccessor(gltf, binBuffer, accessorIdx) {
 
 /** Nạp file GLB (có xương + hoạt ảnh) và áp vật liệu tô phẳng 2 bậc. */
 export async function loadCelGLB(url, materialOptions = {}) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Không tải được GLB: ${url} (${res.status})`);
-  const buf = await res.arrayBuffer();
+  const buf = await fetchGLB(url);
   const dv = new DataView(buf);
 
   const magic = dv.getUint32(0, true);
