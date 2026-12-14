@@ -32,6 +32,8 @@ ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id
 const send = (method, params = {}, sessionId) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
 
 async function openPage(url, width = 1440, height = 900) {
+  // bài này kiểm lớp quân CSS: chạy bản Đơn giản (sa bàn 3D có tests/e2e/gfx3d.mjs)
+  url += (url.includes('?') ? '&' : '?') + 'gfx=simple';
   const { result: { browserContextId } } = await send('Target.createBrowserContext');
   const { result: { targetId } } = await send('Target.createTarget', { url, browserContextId });
   const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });

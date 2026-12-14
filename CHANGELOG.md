@@ -3,6 +3,25 @@
 Mọi thay đổi đáng kể được ghi ở đây. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 Quy trình phát hành và rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
 
+## [0.11.0] — 2026-12-14 · Sa bàn (thử nghiệm)
+
+Ghép vào game: Claude (K7, K9). Sa bàn three.js: Codex (U17–U18b). Nhân vật, địa danh, công trình góc và bảng màu: Agy (A21–A22b).
+
+### Thêm
+- **Đồ họa 3D (thử nghiệm) cho map Việt Nam.** Mở ngăn kéo "Đất · nhật ký · chat" rồi bấm **Đồ họa: 3D (thử nghiệm)**. Lựa chọn được nhớ trên máy này.
+  - Cả dải đất thành một sa bàn vẽ nét mực: sông, cầu, núi, địa danh và bốn công trình ở góc bàn.
+  - Nhân vật 3D đúng với quân bạn chọn, đi từng ô, vòng dưới chân theo màu người chơi.
+  - Bấm vào ô trên sa bàn để xem thẻ đất. Trên điện thoại, camera bám ô đang tới lượt.
+  - Máy chạy chậm thì game gợi ý quay về đồ họa Đơn giản.
+- Đồ họa Đơn giản vẫn là mặc định và không phải tải thêm phần 3D.
+
+### Giới hạn của bản thử nghiệm
+- Chỉ dùng cho map Việt Nam, ván thường, tối đa 4 người. Xóm lạ, map Phố Giấy và ván 5–6 người tự dùng đồ họa Đơn giản.
+- Trên điện thoại số ô còn nhỏ, và một vài đường dây điện còn chạy ngang qua ô.
+
+### Không đổi
+- Luật chơi, chế độ online và ván đã lưu giữ nguyên, vẫn vào chung phòng được với bản 0.10.0.
+
 ## [0.10.0] — 2026-12-07 · Lệ làng
 
 Engine, bot, cân bằng và ghép: Claude (X6a–c, K4–K6, T2). Giao diện lệ làng và hiệu ứng juice: Codex (U15, U16). Chữ, hướng dẫn và art lệ làng: Agy (G11, G12, A19).

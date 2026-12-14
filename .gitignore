@@ -7,3 +7,6 @@ Thumbs.db
 _site/
 __pycache__/
 *.pyc
+
+# agent-kit runtime outputs
+out/

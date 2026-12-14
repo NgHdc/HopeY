@@ -1,0 +1,26 @@
+{
+  "map": "vietnam",
+  "testSentence": "Bàn cờ giữ mật độ núi, cây, đá, vật ven đường và mây của cảnh lab trong cùng vùng nhìn.",
+  "paletteFile": "../../assets/3d/palette-vietnam.json",
+  "maxHueShift": 25,
+  "budgets": {
+    "drawCalls": 300,
+    "trisHouse": 1500,
+    "trisLandmark": 5000,
+    "trisCharacter": 3000
+  },
+  "requiredLayers": ["terrain", "sky", "clouds", "mountains", "trees", "rocks", "props", "river", "river-ripples", "river-banks"],
+  "maxShadingSteps": 2,
+  "maxFloatingObjects": 0,
+  "minLayerCounts": {
+    "trees": 24,
+    "rocks": 11,
+    "bushes": 10,
+    "props": 8,
+    "mountains": 2,
+    "clouds": 4,
+    "riverRipples": 1,
+    "riverBankStones": 56,
+    "tileInkOutlines": 40
+  }
+}

@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>A21 · 12 nhân vật nét mực (bảng màu Việt Nam)</title>
+  <link rel="icon" href="../../assets/ui/favicon-32.png">
+  <style>
+    :root {
+      --paper: #FFFDF7;
+      --paper-2: #F4EAD2;
+      --ink: #1B263B;
+      --ink-2: #4B5B73;
+      --accent: #C93A2B;
+      --accent-2: #D49524;
+      --sky: #DCEBE7;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+    #gallery-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+    .tag {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: rgba(255, 253, 247, 0.92);
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font: 700 11px/1.25 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      white-space: nowrap;
+      box-shadow: 1.5px 2px 0 rgba(27, 38, 59, 0.5);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tag .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      flex: 0 0 auto;
+    }
+    .tag .tri {
+      color: var(--ink-2);
+      font: 600 10px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    .col-header {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font: 800 13px/1.2 "Segoe UI", system-ui, sans-serif;
+      white-space: nowrap;
+      box-shadow: 2px 3px 0 rgba(27, 38, 59, 0.35);
+    }
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 11px 9px 12px 8px;
+      box-shadow: 3px 4px 0 var(--ink);
+      padding: 6px 10px;
+    }
+    .title-badge {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--accent);
+      margin-right: 4px;
+    }
+    button.btn {
+      font: 700 12px/1.15 inherit;
+      color: var(--ink);
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 1.5px 2px 0 var(--ink);
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+    button.btn:hover { background: #FBE5A8; }
+    button.btn.active { background: #E9C46A; }
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font: 700 12px/1.1 inherit;
+      padding: 4px 8px;
+      background: #FAF3E3;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    label.toggle input { accent-color: var(--accent); margin: 0; }
+    .stats-pill {
+      margin-left: auto;
+      pointer-events: auto;
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font: 700 12px/1.25 ui-monospace, "Cascadia Mono", Consolas, monospace;
+      box-shadow: 2px 3px 0 rgba(27, 38, 59, 0.35);
+      white-space: nowrap;
+    }
+    .back-link {
+      pointer-events: auto;
+      font: 700 12px/1.15 inherit;
+      color: var(--ink);
+      text-decoration: none;
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 5px 9px;
+      box-shadow: 1.5px 2px 0 var(--ink);
+    }
+    .back-link:hover { background: #FBE5A8; }
+    @media (max-width: 700px) {
+      .tag { font-size: 9px; padding: 1px 4px; }
+      .stats-pill { font-size: 10px; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gallery-canvas"></canvas>
+    <div id="labels"></div>
+  </div>
+
+  <header class="hud-top">
+    <div class="panel">
+      <span class="title-badge">A21 · 12 nhân vật nét mực</span>
+      <a class="back-link" href="./board-ink.html">← Sa bàn</a>
+      <button id="btn-view-closeup" class="btn active" type="button">Cận cảnh</button>
+      <button id="btn-view-board" class="btn" type="button">Cỡ bàn cờ</button>
+      <button id="btn-view-seats" class="btn" type="button">4 ghế (Seats)</button>
+      <button id="btn-view-poses" class="btn" type="button">3 dáng (Poses)</button>
+      <button data-anim="idle" class="btn active" type="button">Đứng (Idle)</button>
+      <button data-anim="jump" class="btn" type="button">Nhảy (Jump)</button>
+      <button data-anim="happy" class="btn" type="button">Vui (Happy)</button>
+      <button data-anim="sad" class="btn" type="button">Buồn (Sad)</button>
+      <button id="btn-rot" class="btn" type="button">Xoay +30°</button>
+      <label class="toggle"><input id="chk-spin" type="checkbox"> Tự xoay</label>
+      <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
+      <label class="toggle"><input id="chk-labels" type="checkbox" checked> Nhãn</label>
+    </div>
+    <div id="stats" class="stats-pill">Đang tải 12 nhân vật…</div>
+  </header>
+
+  <script type="module">
+    import * as THREE from './vendor/three/three.module.js';
+    import { PALETTE_INK, createCelMaterial } from './ink/inkShader.js';
+    import { createInkPipeline } from './ink/inkPass.js';
+    import { loadCelGLB } from './ink/glbLoader.js';
+    import { CHARACTER_ROSTER, SEAT_COLORS, createThinPlayerRing } from './ink/characters.js';
+
+    const canvas = document.getElementById('gallery-canvas');
+    const labelsEl = document.getElementById('labels');
+    const statsEl = document.getElementById('stats');
+    const btnViewCloseup = document.getElementById('btn-view-closeup');
+    const btnViewBoard = document.getElementById('btn-view-board');
+    const btnViewSeats = document.getElementById('btn-view-seats');
+    const btnViewPoses = document.getElementById('btn-view-poses');
+    const animBtns = Array.from(document.querySelectorAll('button[data-anim]'));
+    const btnRot = document.getElementById('btn-rot');
+    const chkSpin = document.getElementById('chk-spin');
+    const chkInk = document.getElementById('chk-ink');
+    const chkLabels = document.getElementById('chk-labels');
+
+    const params = new URLSearchParams(location.search);
+    const rawView = params.get('view');
+    const hasSeatParam = params.has('seat');
+    let viewMode = hasSeatParam || rawView === 'seats'
+      ? 'seats'
+      : rawView === 'board'
+        ? 'board'
+        : rawView === 'poses'
+          ? 'poses'
+          : 'closeup';
+    let animMode = ['idle', 'jump', 'happy', 'sad'].includes(params.get('anim')) ? params.get('anim') : 'idle';
+    const freezeTime = params.has('t') ? Number(params.get('t')) : null;
+    chkSpin.checked = params.get('spin') === '1';
+    chkInk.checked = params.get('ink') !== '0';
+    chkLabels.checked = params.get('labels') !== '0';
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.setClearColor(new THREE.Color(PALETTE_INK.sky.horizon), 1);
+    renderer.info.autoReset = false;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(PALETTE_INK.sky.horizon);
+
+    const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.2, 60);
+    const sun = new THREE.DirectionalLight(PALETTE_INK.light, 1.0);
+    sun.position.set(-7, 14, 11);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 40;
+    sun.shadow.camera.left = -9;
+    sun.shadow.camera.right = 9;
+    sun.shadow.camera.top = 7;
+    sun.shadow.camera.bottom = -7;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.02;
+    scene.add(sun);
+
+    const inkPipeline = createInkPipeline(renderer);
+    inkPipeline.setInkEnabled(chkInk.checked);
+    inkPipeline.setThickness(1.65);
+    inkPipeline.setWobble(0.75);
+
+    // Mặt nền giấy và 12 phiến ô đá 1×1 để đo đúng tỉ lệ 0.6 ô của nhân vật trên sa bàn
+    const floorGeom = new THREE.PlaneGeometry(28, 22);
+    floorGeom.rotateX(-Math.PI / 2);
+    const floorMat = createCelMaterial({ color: '#DDE5DC', threshold: 0.08, shadowStrength: 0.35 });
+    const floor = new THREE.Mesh(floorGeom, floorMat);
+    floor.position.y = -0.04;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const COLS = 4;
+    const ROWS = 3;
+    const CELL_X = 1.75;
+    const CELL_Z = 3.05;
+    const TARGET_HEIGHT = 0.60;
+
+    // 1 InstancedMesh cho 12 phiến ô đá 1.0×1.0 (lưới 12 nhân vật)
+    const gridGroup = new THREE.Group();
+    const seatsGroup = new THREE.Group();
+    seatsGroup.visible = false;
+    const posesGroup = new THREE.Group();
+    posesGroup.visible = false;
+    scene.add(gridGroup, seatsGroup, posesGroup);
+
+    const tileGeom = new THREE.BoxGeometry(0.94, 0.04, 0.94);
+    const tileMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.12, shadowStrength: 0.38 });
+    const tiles = new THREE.InstancedMesh(tileGeom, tileMat, CHARACTER_ROSTER.length);
+    tiles.receiveShadow = true;
+    tiles.castShadow = true;
+
+    const slots = [];
+    const seatSlots = [];
+    const poseSlots = [];
+    const poseHeaders = [];
+    let seatsBuilt = false;
+    let posesBuilt = false;
+    let modelAngle = 0.22;
+    let width = 1;
+    let height = 1;
+
+    function updateCamera() {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+      const h = Math.max(1, Math.round(rect.height || window.innerHeight));
+      if (w !== width || h !== height) {
+        width = w;
+        height = h;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(width, height, false);
+        inkPipeline.resize(width, height);
+      }
+      const aspect = width / height;
+
+      if (viewMode === 'board') {
+        // Góc camera 44° đúng cỡ sa bàn thật, đủ khe giữa các hàng để nhãn không đè đầu hàng dưới
+        const frustumH = Math.max(9.6, 12.6 / aspect);
+        camera.left = (-frustumH * aspect) / 2;
+        camera.right = (frustumH * aspect) / 2;
+        camera.top = frustumH / 2;
+        camera.bottom = -frustumH / 2;
+        camera.position.set(0, 12.2, 12.6);
+        camera.lookAt(0, 0.20, -0.15);
+      } else if (viewMode === 'seats') {
+        // 4 nhân vật đứng cạnh nhau theo 4 màu ghế cố định ở cỡ bàn cờ (góc 44°)
+        const frustumH = Math.max(5.4, 7.6 / aspect);
+        camera.left = (-frustumH * aspect) / 2;
+        camera.right = (frustumH * aspect) / 2;
+        camera.top = frustumH / 2;
+        camera.bottom = -frustumH / 2;
+        camera.position.set(0, 12.2, 12.6);
+        camera.lookAt(0, 0.18, 0.0);
+      } else if (viewMode === 'poses') {
+        // 3 cột (Vui | Nhảy | Buồn) × 3 hàng nhân vật tiêu biểu, đủ thoáng khi nhảy cao
+        const frustumH = Math.max(7.8, 9.4 / aspect);
+        camera.left = (-frustumH * aspect) / 2;
+        camera.right = (frustumH * aspect) / 2;
+        camera.top = frustumH / 2;
+        camera.bottom = -frustumH / 2;
+        camera.position.set(0, 7.8, 12.2);
+        camera.lookAt(0, 0.38, -0.25);
+      } else {
+        // Cận cảnh gọn 4×3, tăng CELL_Z và nâng nhẹ góc nhìn để nhãn hàng trên không bao giờ đè đầu hàng dưới
+        const gridW = COLS * CELL_X + 0.80;
+        const gridH = ROWS * CELL_Z + 0.60;
+        const frustumH = Math.max(gridH * 0.66, gridW / aspect);
+        camera.left = (-frustumH * aspect) / 2;
+        camera.right = (frustumH * aspect) / 2;
+        camera.top = frustumH / 2;
+        camera.bottom = -frustumH / 2;
+        camera.position.set(0, 7.4, 12.0);
+        camera.lookAt(0, 0.28, -0.18);
+      }
+      camera.updateProjectionMatrix();
+    }
+
+    const projVec = new THREE.Vector3();
+    function updateLabels() {
+      const show = chkLabels.checked;
+      labelsEl.style.display = show ? 'block' : 'none';
+      if (!show) return;
+      const inPoses = viewMode === 'poses';
+      const inSeats = viewMode === 'seats';
+      const inGrid = !inPoses && !inSeats;
+      for (const s of slots) {
+        s.tagEl.style.display = inGrid ? 'inline-flex' : 'none';
+        if (!inGrid) continue;
+        projVec.set(s.x, 0.0, s.z + 0.50);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        const sy = (-projVec.y * 0.5 + 0.5) * height;
+        s.tagEl.style.left = `${sx}px`;
+        s.tagEl.style.top = `${sy}px`;
+      }
+      for (const s of seatSlots) {
+        s.tagEl.style.display = inSeats ? 'inline-flex' : 'none';
+        if (!inSeats) continue;
+        projVec.set(s.x, 0.0, s.z + 0.52);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        const sy = (-projVec.y * 0.5 + 0.5) * height;
+        s.tagEl.style.left = `${sx}px`;
+        s.tagEl.style.top = `${sy}px`;
+      }
+      for (const s of poseSlots) {
+        s.tagEl.style.display = inPoses ? 'inline-flex' : 'none';
+        if (!inPoses) continue;
+        projVec.set(s.x, 0.0, s.z + 0.50);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        const sy = (-projVec.y * 0.5 + 0.5) * height;
+        s.tagEl.style.left = `${sx}px`;
+        s.tagEl.style.top = `${sy}px`;
+      }
+      const hudEl = document.querySelector('.hud-top');
+      const headerTop = hudEl ? Math.ceil(hudEl.getBoundingClientRect().bottom) + 10 : 140;
+      for (const h of poseHeaders) {
+        h.el.style.display = inPoses ? 'block' : 'none';
+        if (!inPoses) continue;
+        projVec.set(h.x, 1.05, h.z);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * width;
+        h.el.style.left = `${sx}px`;
+        h.el.style.top = `${headerTop}px`;
+      }
+    }
+
+    function collectSubtreeReport(root) {
+      let tris = 0;
+      const hexSet = new Set();
+      const tmpCol = new THREE.Color();
+      const addHex = col => {
+        if (!col) return;
+        hexSet.add('#' + col.getHexString().toUpperCase());
+      };
+      root.traverse(obj => {
+        if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+        const geom = obj.geometry;
+        const pos = geom.attributes?.position;
+        if (!pos) return;
+        tris += geom.index ? Math.floor(geom.index.count / 3) : Math.floor(pos.count / 3);
+        const cAttr = geom.attributes?.color;
+        if (cAttr) {
+          const step = Math.max(1, Math.floor(cAttr.count / 600));
+          for (let i = 0; i < cAttr.count; i += step) {
+            tmpCol.setRGB(cAttr.getX(i), cAttr.getY(i), cAttr.getZ(i));
+            addHex(tmpCol);
+          }
+        } else {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (m && m.color) addHex(m.color);
+          }
+        }
+      });
+      return {
+        tris,
+        colors: Array.from(hexSet).map(hex => ({ hex, sourceHex: null })),
+      };
+    }
+
+    function applyAnimMode(mode) {
+      animMode = mode;
+      for (const b of animBtns) b.classList.toggle('active', b.dataset.anim === mode);
+      for (const list of [slots, seatSlots]) {
+        for (let i = 0; i < list.length; i++) {
+          const s = list[i];
+          const next = s.actions[mode] || s.actions.idle;
+          if (!next) continue;
+          if (s.activeAction && s.activeAction !== next) {
+            s.activeAction.stop();
+          }
+          next.reset();
+          next.play();
+          if (Number.isFinite(freezeTime)) {
+            next.time = freezeTime;
+            s.mixer.update(0);
+          } else {
+            next.time = (i * 0.14) % Math.max(0.1, next.getClip().duration || 1);
+          }
+          s.activeAction = next;
+        }
+      }
+    }
+
+    function resolveSeatRoster() {
+      const raw = (params.get('seat') || '').trim();
+      if (raw.includes(',')) {
+        const picked = raw.split(',').slice(0, 4).map((tok, i) => {
+          const t = tok.trim();
+          const byId = CHARACTER_ROSTER.find(c => c.id === t);
+          if (byId) return byId;
+          const n = Number(t);
+          return Number.isInteger(n) && n >= 0 ? CHARACTER_ROSTER[n % CHARACTER_ROSTER.length] : CHARACTER_ROSTER[i];
+        });
+        while (picked.length < 4) picked.push(CHARACTER_ROSTER[picked.length]);
+        return picked;
+      }
+      const offset = raw && Number.isInteger(Number(raw)) ? Math.max(0, Number(raw)) : 0;
+      return [0, 1, 2, 3].map(i => CHARACTER_ROSTER[(offset + i) % CHARACTER_ROSTER.length]);
+    }
+
+    async function ensureSeatsBuilt() {
+      if (seatsBuilt) return;
+      seatsBuilt = true;
+      const seatRoster = resolveSeatRoster();
+      const sTiles = new THREE.InstancedMesh(tileGeom, tileMat, 4);
+      sTiles.receiveShadow = true;
+      sTiles.castShadow = true;
+      const dummy = new THREE.Object3D();
+      const loaded = await Promise.all(
+        seatRoster.map(cfg => loadCelGLB(cfg.glb, { threshold: 0.10, shadowStrength: 0.60 })),
+      );
+      const cellX = 1.65;
+      seatRoster.forEach((cfg, seat) => {
+        const glb = loaded[seat];
+        const x = (seat - 1.5) * cellX;
+        const z = 0;
+        const seatColor = SEAT_COLORS[seat];
+
+        dummy.position.set(x, -0.02, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        sTiles.setMatrixAt(seat, dummy.matrix);
+
+        const root = new THREE.Group();
+        root.name = `seat-${seat}-${cfg.id}`;
+        root.position.set(x, 0.0, z);
+        const ring = createThinPlayerRing(seatColor);
+        root.add(ring.ringGroup);
+
+        const pivot = new THREE.Group();
+        pivot.position.y = 0.014;
+        pivot.rotation.y = modelAngle;
+        const box = new THREE.Box3().setFromObject(glb.scene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = TARGET_HEIGHT / Math.max(0.01, size.y);
+        glb.scene.scale.setScalar(scale);
+        glb.scene.position.y = -box.min.y * scale;
+        pivot.add(glb.scene);
+        root.add(pivot);
+        seatsGroup.add(root);
+
+        const mixer = new THREE.AnimationMixer(glb.scene);
+        const findClip = rx => glb.animations.find(a => rx.test(a.name)) || glb.animations[0];
+        const actions = {
+          idle: findClip(/idle/i) ? mixer.clipAction(findClip(/idle/i)) : null,
+          jump: findClip(/jump/i) ? mixer.clipAction(findClip(/jump/i)) : null,
+          happy: findClip(/happy|win/i) ? mixer.clipAction(findClip(/happy|win/i)) : null,
+          sad: findClip(/sad/i) ? mixer.clipAction(findClip(/sad/i)) : null,
+        };
+        for (const a of Object.values(actions)) if (a) a.setLoop(THREE.LoopRepeat, Infinity);
+        const activeAction = actions[animMode] || actions.idle;
+        if (activeAction) {
+          activeAction.play();
+          activeAction.time = Number.isFinite(freezeTime) ? freezeTime : seat * 0.18;
+          mixer.update(0);
+        }
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'tag';
+        tagEl.innerHTML = `<span class="dot" style="background:${seatColor}"></span>Ghế ${seat + 1} · ${cfg.name}`;
+        tagEl.style.display = 'none';
+        labelsEl.appendChild(tagEl);
+
+        seatSlots.push({ cfg, seat, seatColor, root, pivot, ring, mixer, actions, activeAction, x, z, tagEl });
+      });
+      sTiles.instanceMatrix.needsUpdate = true;
+      seatsGroup.add(sTiles);
+    }
+
+    const POSE_CHARS = ['non-la', 'chu-do', 'hai-dang'];
+    const POSE_COLS = [
+      { mode: 'happy', label: 'VUI (Happy)', t: 0.33 },
+      { mode: 'jump',  label: 'NHẢY (Jump)', t: 0.33 },
+      { mode: 'sad',   label: 'BUỒN (Sad)',  t: 0.50 },
+    ];
+
+    async function ensurePosesBuilt() {
+      if (posesBuilt) return;
+      posesBuilt = true;
+      const pCols = POSE_COLS.length;
+      const pRows = POSE_CHARS.length;
+      const pCellX = 2.25;
+      const pCellZ = 3.45;
+      const pTiles = new THREE.InstancedMesh(tileGeom, tileMat, pCols * pRows);
+      pTiles.receiveShadow = true;
+      pTiles.castShadow = true;
+      const dummy = new THREE.Object3D();
+
+      POSE_COLS.forEach((colCfg, ci) => {
+        const x = (ci - (pCols - 1) * 0.5) * pCellX;
+        const zTop = -((pRows - 1) * 0.5) * pCellZ - 0.55;
+        const el = document.createElement('div');
+        el.className = 'col-header';
+        el.textContent = colCfg.label;
+        el.style.display = 'none';
+        labelsEl.appendChild(el);
+        poseHeaders.push({ el, x, z: zTop });
+      });
+
+      const jobs = [];
+      POSE_CHARS.forEach((cid, ri) => {
+        const cfg = CHARACTER_ROSTER.find(c => c.id === cid);
+        POSE_COLS.forEach((colCfg, ci) => {
+          jobs.push({ cfg, colCfg, ri, ci });
+        });
+      });
+      const loaded = await Promise.all(
+        jobs.map(j => loadCelGLB(j.cfg.glb, { threshold: 0.10, shadowStrength: 0.60 })),
+      );
+      jobs.forEach((j, idx) => {
+        const glb = loaded[idx];
+        const x = (j.ci - (pCols - 1) * 0.5) * pCellX;
+        const z = (j.ri - (pRows - 1) * 0.5) * pCellZ;
+        dummy.position.set(x, -0.02, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        pTiles.setMatrixAt(idx, dummy.matrix);
+
+        const root = new THREE.Group();
+        root.name = `pose-${j.cfg.id}-${j.colCfg.mode}`;
+        root.position.set(x, 0.0, z);
+        const poseSeatColor = SEAT_COLORS[j.ri % SEAT_COLORS.length];
+        const ring = createThinPlayerRing(poseSeatColor);
+        root.add(ring.ringGroup);
+
+        const pivot = new THREE.Group();
+        pivot.position.y = 0.014;
+        pivot.rotation.y = modelAngle;
+        const box = new THREE.Box3().setFromObject(glb.scene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = TARGET_HEIGHT / Math.max(0.01, size.y);
+        glb.scene.scale.setScalar(scale);
+        glb.scene.position.y = -box.min.y * scale;
+        pivot.add(glb.scene);
+        root.add(pivot);
+        posesGroup.add(root);
+
+        const mixer = new THREE.AnimationMixer(glb.scene);
+        const rxMap = { happy: /happy|win/i, jump: /jump/i, sad: /sad/i };
+        const clip = glb.animations.find(a => rxMap[j.colCfg.mode].test(a.name)) || glb.animations[0];
+        const action = clip ? mixer.clipAction(clip) : null;
+        if (action) {
+          action.setLoop(THREE.LoopRepeat, Infinity);
+          action.play();
+          action.time = Number.isFinite(freezeTime) ? freezeTime : j.colCfg.t;
+          mixer.update(0);
+        }
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'tag';
+        tagEl.innerHTML = `<span class="dot" style="background:${poseSeatColor}"></span>${j.cfg.name}`;
+        tagEl.style.display = 'none';
+        labelsEl.appendChild(tagEl);
+
+        poseSlots.push({ cfg: j.cfg, root, pivot, mixer, action, x, z, tagEl, colCfg: j.colCfg });
+      });
+      pTiles.instanceMatrix.needsUpdate = true;
+      posesGroup.add(pTiles);
+    }
+
+    async function applyViewMode(mode) {
+      viewMode = mode;
+      btnViewCloseup.classList.toggle('active', mode === 'closeup');
+      btnViewBoard.classList.toggle('active', mode === 'board');
+      btnViewSeats.classList.toggle('active', mode === 'seats');
+      btnViewPoses.classList.toggle('active', mode === 'poses');
+      if (mode === 'seats') {
+        await ensureSeatsBuilt();
+      }
+      if (mode === 'poses') {
+        await ensurePosesBuilt();
+      }
+      gridGroup.visible = mode !== 'poses' && mode !== 'seats';
+      seatsGroup.visible = mode === 'seats';
+      posesGroup.visible = mode === 'poses';
+      for (const s of slots) {
+        s.pivot.visible = true;
+        if (s.triEl) {
+          s.triEl.style.display = mode === 'board' ? 'none' : 'inline';
+          s.triEl.textContent = `Ghế ${s.seat + 1} · ${s.tris}△`;
+        }
+      }
+      updateCamera();
+      updateLabels();
+    }
+
+    let isReady = false;
+    let lastDrawCalls = 0;
+    let maxTris = 0;
+
+    const readyPromise = (async () => {
+      const dummy = new THREE.Object3D();
+      const loaded = await Promise.all(
+        CHARACTER_ROSTER.map(cfg => loadCelGLB(cfg.glb, { threshold: 0.10, shadowStrength: 0.60 })),
+      );
+
+      CHARACTER_ROSTER.forEach((cfg, idx) => {
+        const glb = loaded[idx];
+        const col = idx % COLS;
+        const row = Math.floor(idx / COLS);
+        const x = (col - (COLS - 1) * 0.5) * CELL_X;
+        const z = (row - (ROWS - 1) * 0.5) * CELL_Z;
+
+        dummy.position.set(x, -0.02, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        tiles.setMatrixAt(idx, dummy.matrix);
+
+        const root = new THREE.Group();
+        root.name = `char-${cfg.id}`;
+        root.position.set(x, 0.0, z);
+
+        const seat = idx % SEAT_COLORS.length;
+        const seatColor = SEAT_COLORS[seat];
+        // Vòng màu ghế cố định (ghế 0–3 lặp vòng qua 12 nhân vật)
+        const ring = createThinPlayerRing(seatColor);
+        root.add(ring.ringGroup);
+
+        const pivot = new THREE.Group();
+        pivot.position.y = 0.014;
+        pivot.rotation.y = modelAngle;
+
+        const box = new THREE.Box3().setFromObject(glb.scene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const scale = TARGET_HEIGHT / Math.max(0.01, size.y);
+        glb.scene.scale.setScalar(scale);
+        glb.scene.position.y = -box.min.y * scale;
+        pivot.add(glb.scene);
+        root.add(pivot);
+        gridGroup.add(root);
+
+        const mixer = new THREE.AnimationMixer(glb.scene);
+        const findClip = rx => glb.animations.find(a => rx.test(a.name)) || glb.animations[0];
+        const idleClip = findClip(/idle/i);
+        const jumpClip = findClip(/jump/i);
+        const happyClip = findClip(/happy|win/i);
+        const sadClip = findClip(/sad/i);
+
+        const actions = {
+          idle: idleClip ? mixer.clipAction(idleClip) : null,
+          jump: jumpClip ? mixer.clipAction(jumpClip) : null,
+          happy: happyClip ? mixer.clipAction(happyClip) : null,
+          sad: sadClip ? mixer.clipAction(sadClip) : null,
+        };
+        for (const a of Object.values(actions)) {
+          if (a) a.setLoop(THREE.LoopRepeat, Infinity);
+        }
+
+        const rep = collectSubtreeReport(root);
+        maxTris = Math.max(maxTris, rep.tris);
+
+        const tagEl = document.createElement('div');
+        tagEl.className = 'tag';
+        tagEl.innerHTML = `<span class="dot" style="background:${seatColor}"></span>${cfg.name}<span class="tri">Ghế ${seat + 1} · ${rep.tris}△</span>`;
+        const triEl = tagEl.querySelector('.tri');
+        labelsEl.appendChild(tagEl);
+
+        slots.push({
+          cfg,
+          seat,
+          seatColor,
+          root,
+          pivot,
+          ring,
+          mixer,
+          actions,
+          activeAction: null,
+          x,
+          z,
+          tagEl,
+          triEl,
+          tris: rep.tris,
+        });
+      });
+
+      tiles.instanceMatrix.needsUpdate = true;
+      gridGroup.add(tiles);
+
+      await applyViewMode(viewMode);
+      applyAnimMode(animMode);
+      isReady = true;
+    })();
+
+    btnViewCloseup.addEventListener('click', () => applyViewMode('closeup'));
+    btnViewBoard.addEventListener('click', () => applyViewMode('board'));
+    btnViewSeats.addEventListener('click', () => applyViewMode('seats'));
+    btnViewPoses.addEventListener('click', () => applyViewMode('poses'));
+    for (const b of animBtns) {
+      b.addEventListener('click', () => applyAnimMode(b.dataset.anim));
+    }
+    btnRot.addEventListener('click', () => { modelAngle += Math.PI / 6; });
+    chkInk.addEventListener('change', () => inkPipeline.setInkEnabled(chkInk.checked));
+    chkLabels.addEventListener('change', updateLabels);
+
+    let lastTime = performance.now();
+    let statTimer = lastTime;
+    let fpsCount = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      updateCamera();
+      if (chkSpin.checked) modelAngle += dt * 0.65;
+      for (const s of slots) {
+        s.pivot.rotation.y = modelAngle;
+        if (!Number.isFinite(freezeTime)) {
+          s.mixer.update(dt);
+        }
+      }
+      if (viewMode === 'seats') {
+        for (const s of seatSlots) {
+          s.pivot.rotation.y = modelAngle;
+          if (!Number.isFinite(freezeTime)) {
+            s.mixer.update(dt);
+          }
+        }
+      }
+      if (viewMode === 'poses') {
+        for (const s of poseSlots) {
+          s.pivot.rotation.y = modelAngle;
+          if (!Number.isFinite(freezeTime) && params.get('freeze') !== '1') {
+            s.mixer.update(dt);
+          }
+        }
+      }
+
+      renderer.info.reset();
+      inkPipeline.render(scene, camera, []);
+      lastDrawCalls = renderer.info.render.calls;
+      updateLabels();
+
+      fpsCount++;
+      if (now - statTimer >= 450 && isReady) {
+        const fps = Math.round((fpsCount * 1000) / (now - statTimer));
+        fpsCount = 0;
+        statTimer = now;
+        statsEl.textContent = `${slots.length}/12 nhân vật · max ${maxTris}△ (≤3000) · ${lastDrawCalls} lần vẽ · ${animMode} · ${fps} FPS`;
+      }
+    }
+    requestAnimationFrame(animate);
+
+    window.__s5Gallery = {
+      isReady: () => isReady,
+      setView: applyViewMode,
+      setAnim: applyAnimMode,
+      setAngle: a => { modelAngle = a; },
+    };
+    window.__a21Gallery = window.__s5Gallery;
+    window.__styleReport = () => {
+      const activeList = viewMode === 'seats' && seatSlots.length ? seatSlots : slots;
+      return {
+        drawCalls: lastDrawCalls || renderer.info.render.calls,
+        objects: activeList.map(s => {
+          const r = collectSubtreeReport(s.root);
+          return {
+            id: s.root.name,
+            kind: 'character',
+            tris: r.tris,
+            colors: r.colors,
+          };
+        }),
+      };
+    };
+  </script>
+</body>
+</html>

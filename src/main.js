@@ -15,6 +15,8 @@ import { mountJuice } from './render/juice.js';
 import { updateFund } from './render/customs.js';
 import { openHost, joinHost, makeRoomCode, peerAvailable } from './net/peer.js';
 import { createVoice } from './net/voice.js';
+import { GFX_KEY, resolveGfx, gfxToggleLabel, supports3d } from './ui/gfx.js';
+import { createBoardHost, hasWebGL, focusFor3d, rosterFor3d } from './ui/board3dHost.js';
 
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -34,7 +36,7 @@ const LAYOUT_KEY = 'phogiay-layout';
 const layoutParam = new URLSearchParams(location.search).get('layout');
 if (layoutParam === 'go' || layoutParam === 'classic') try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layoutParam)); } catch { /* bỏ qua */ }
 fetch('../content/xomla.json').then(r => r.json()).then(j => { V.setFestContent(j); if (app.screen === 'game') render(); }).catch(() => { /* lời mặc định */ });
-const fx = createFx(); // hiệu ứng phản hồi pixel: xúc xắc lăn, tiền nảy số, con dấu, lật thẻ, nền động, âm thanh
+const fx = createFx({ tileRect: i => (on3d() ? host3d.tileRect(i) : null) }); // hiệu ứng phản hồi pixel: xúc xắc lăn, tiền nảy số, con dấu, lật thẻ, nền động, âm thanh
 if (params.has('fps')) fpsMeter();
 
 const app = {
@@ -61,6 +63,37 @@ const store = {
   del: (k, s = localStorage) => { try { s.removeItem(k); } catch { /* bỏ qua */ } },
 };
 Object.assign(app, { layout: store.get(LAYOUT_KEY) === 'classic' ? 'classic' : 'go', drawer: false, popup: false });
+// K7/K9: đồ họa "3d" (sa bàn three.js, nạp lười) hay "simple" (bàn CSS). `?gfx=3d|simple` > đã lưu > 3D.
+const WEBGL = hasWebGL();
+app.gfx = resolveGfx({ param: params.get('gfx'), stored: store.get(GFX_KEY), webgl: WEBGL });
+const host3d = createBoardHost({ onSlow: slowToast });
+const can3d = () => WEBGL && app.layout === 'go' && !!app.S && supports3d(app.S, mapOf(app.S).id);
+const use3d = () => app.gfx === '3d' && app.screen === 'game' && can3d() && (app.S.winner == null || app.review);
+const on3d = () => use3d() && host3d.ready;
+/** Sau mỗi render() ở màn chơi: nạp sa bàn (lần đầu), gắn canvas, đẩy trạng thái, đặt camera. */
+function sync3d() {
+  document.body.classList.toggle('gfx-3d', use3d());
+  if (!use3d()) { $('.gfx-toast')?.remove(); if (host3d.ready) host3d.dispose(); return; }
+  const id = mapOf(app.S).id, list = cast.get(id);
+  if (!Array.isArray(list)) return; // avatars.json đang tải: useMap() vẽ lại khi xong
+  const key = `${id}:${app.S.players.map(p => p.piece).join()}`;
+  if (!host3d.isFor(key)) {
+    host3d.ensure(id, rosterFor3d(app.S, list), key).then(() => sync3d()).catch(err => { console.error(err); app.gfx = 'simple'; render(); });
+    return;
+  }
+  const S = app.S, pos = app.pos || S.players.map(p => p.pos);
+  const viewTile = app.viewOverride && app.viewOverride.kind === 'tile' ? app.viewOverride.i : null;
+  host3d.sync(S, app.pos, focusFor3d({ narrow: innerWidth < 700, turnTile: pos[S.turn], viewTile, zoom: app.focus ?? null }));
+}
+/** Máy chậm: báo một lần, không dùng confirm(). */
+function slowToast() {
+  if (document.querySelector('.gfx-toast')) return;
+  const t = document.createElement('div');
+  t.className = 'gfx-toast'; t.setAttribute('role', 'status');
+  t.innerHTML = '<span>Máy chạy chậm. Chuyển sang đồ họa Đơn giản?</span><button class="btn xs" data-act="gfx">Chuyển</button><button class="btn xs ghost" data-act="gfx-toast-close">Thôi</button>';
+  document.body.append(t);
+  setTimeout(() => t.remove(), 8000); // không che bàn mãi; nút đổi vẫn nằm trong ngăn kéo
+}
 const roomKey = code => 'phogiay-room-' + code;
 { const m = store.get(MAP_KEY); if (MAPS[m]) app.mapId = m; }
 function persist() {
@@ -106,7 +139,7 @@ function ctx() {
     tab: app.tab, layer: true, banner: lost ? 'Mất kết nối với chủ phòng.' : '', bet: app.bet, watchers: watcherNames().length,
     social: app.mode === 'local' ? null : { chat: app.chat || [], open: app.chatOpen, mic: app.voice && app.me >= 0 ? { on: app.voice.on, msg: app.micMsg || '' } : null },
     sound: fx.sound, net: netBadge(),
-    layout: app.layout, drawer: app.drawer, popup: app.popup || (S.phase === 'buy' && me === S.turn),
+    layout: app.layout, drawer: app.drawer, gfxLabel: gfxToggleLabel(app.gfx, can3d()), gfx3d: use3d(), popup: app.popup || (S.phase === 'buy' && me === S.turn),
     claim: app.claim, customFx: app.customFx, fundShown: app.fundShown, marks: loadMarks(),
   };
 }
@@ -184,6 +217,7 @@ function render() {
   document.body.dataset.layout = app.screen === 'game' ? app.layout : '';
   if (app.screen === 'game') { camera(); afterGameRender(); } else { unJuice(); unJuice = () => {}; }
   fx.after(app.screen === 'game' ? app.S : null);
+  sync3d();
   festClock();
   paintSpeaking();
 }
@@ -245,7 +279,7 @@ function camera() {
  * (tính ở toạ độ gốc, xem pieces.toBase) luôn khớp ô trong lúc camera trượt.
  */
 const ZOOM = 1.35;
-function zoomTo(i) { if (app.focus === i) return; app.focus = i; applyZoom(true); }
+function zoomTo(i) { if (app.focus === i) return; app.focus = i; if (on3d()) sync3d(); else applyZoom(true); }
 function applyZoom(animate) {
   const st = $('.go-stage'), layer = pieces.layer;
   const off = !st || innerWidth < 700 || app.focus == null || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -297,7 +331,10 @@ function show(next, events = []) {
       render(); // một lần: khóa nút, hiện số tiền mới; quân vẫn đứng chỗ cũ
       for (const e of events) {
         // quân trượt trên lớp riêng, không vẽ lại trang ở mỗi bước
-        if (e.type === 'move' && e.path.length) {
+        if (on3d() && (e.type === 'move' || e.type === 'jump')) {
+          const path = e.type === 'move' ? e.path : [e.to];
+          if (path.length) { await host3d.walk(e.seat, path); app.pos[e.seat] = path[path.length - 1]; }
+        } else if (e.type === 'move' && e.path.length) {
           await pieces.walk(next, app.pos, e.seat, e.path, STEP_MS); app.pos[e.seat] = e.path[e.path.length - 1]; pieces.emote(e.seat, 'jump', 420);
         } else if (e.type === 'jump') { await pieces.jump(next, app.pos, e.seat, e.to); app.pos[e.seat] = e.to; }
         else if (e.type === 'card') { render(); await sleep(700); }
@@ -316,7 +353,7 @@ function show(next, events = []) {
     // xong việc thì lùi về toàn cảnh sa bàn
     // hội làng là cửa sổ cho cả bàn: không lại gần ô
     if (live && next.winner == null && CHOICE_PHASES.includes(next.phase) && next.phase !== 'secret') zoomTo(next.players[next.turn].pos);
-    else if (app.focus != null) { app.focus = null; applyZoom(true); }
+    else if (app.focus != null) { app.focus = null; if (on3d()) sync3d(); else applyZoom(true); }
     const k = events.find(e => e.type === 'kingdom');
     if (k && next.players[k.seat]) {
       const D = mapOf(next).districts[2];
@@ -357,8 +394,8 @@ function stamps(prev, next, events) {
   if (big) fx.gold(big.to);
   // công trường: nhà mới rơi xuống, cải tạo thì quét sơn + lấp lánh; chủ nhà vui
   for (const e of events) {
-    if (e.type === 'build') { fx.build(e.i, e.level); pieces.emote(e.seat, 'happy', 900); }
-    if (e.type === 'renovate') { fx.renovate(e.i); pieces.emote(e.seat, 'happy', 1100); }
+    if (e.type === 'build') { fx.build(e.i, e.level); emoteSeat(e.seat, 'happy', 900); }
+    if (e.type === 'renovate') { fx.renovate(e.i); emoteSeat(e.seat, 'happy', 1100); }
   }
 }
 
@@ -371,7 +408,7 @@ function emotes(S, events) {
       if (e.from != null) mood.set(e.from, 'sad');
     } else if (e.type === 'jump' && e.to === S.players[e.seat]?.pos && S.players[e.seat]?.jail) mood.set(e.seat, 'sad');
   }
-  for (const [seat, anim] of mood) pieces.emote(seat, anim);
+  for (const [seat, anim] of mood) emoteSeat(seat, anim);
 }
 
 // ---------- hộp thoại ----------
@@ -461,8 +498,21 @@ function addChat(m) {
 function showEmote(m) {
   if (!m || !EMOTE_IDS.has(m.id) || !Number.isInteger(m.seat) || app.screen !== 'game') return;
   const name = (V.EMOTES.find(e => e[0] === m.id) || [])[1];
+  if (on3d()) return bubble3d(m.seat, V.emoteSrc(m.id), name);
   pieces.bubble(m.seat, V.emoteSrc(m.id), name);
 }
+/** Biểu cảm chat trên sa bàn: lớp quân CSS bị ẩn nên đặt bong bóng theo ô của người đó. */
+function bubble3d(seat, src, label) {
+  const p = app.S.players[seat], r = p && !p.out && host3d.tileRect(app.pos?.[seat] ?? p.pos);
+  if (!r) return;
+  const b = document.createElement('img');
+  b.className = 'bubble-3d'; b.src = src; b.alt = label || '';
+  b.style.left = `${r.left + r.width / 2}px`; b.style.top = `${r.top}px`;
+  document.body.append(b);
+  setTimeout(() => b.remove(), 2000);
+}
+/** Động tác nhân vật ở cả hai bản đồ họa. */
+function emoteSeat(seat, anim, ms) { pieces.emote(seat, anim, ms); if (on3d()) host3d.emote(seat, anim); }
 /** Chủ phòng: nhận tin chat/biểu cảm của `peerId` (null = chính chủ phòng), kiểm tra rồi gửi cho mọi máy. */
 function relaySocial(peerId, d) {
   const seat = peerId == null ? 0 : seatOfPeer(peerId);
@@ -673,6 +723,7 @@ function goHome() {
   Object.assign(app, { mode: null, screen: 'home', truth: null, S: null, net: null, room: '', status: '', started: false, seats: [], me: -1, viewOverride: null, pos: null, animating: false, modal: null, review: false });
   app.queue = Promise.resolve();
   pieces.clear();
+  host3d.dispose();
   setUrl('');
   render();
 }
@@ -754,6 +805,11 @@ document.addEventListener('click', e => {
   const mk = e.target.closest('[data-mark-custom]');
   if (mk) { e.preventDefault(); cycleMark(mk.dataset.markCustom, mk.dataset.markCond); return render(); }
   if (e.target.closest('.custom-dialog')) return; // bấm trong cửa sổ, không phải nền
+  if (on3d() && host3d.isCanvas(e.target)) {
+    const i = host3d.pick(e.clientX, e.clientY);
+    if (i >= 0) { ctx(); app.viewOverride = { kind: 'tile', i }; app.popup = true; render(); }
+    return;
+  }
   const tile = e.target.closest('[data-tile]');
   if (tile && app.S && app.screen === 'game') { ctx(); app.viewOverride = { kind: 'tile', i: +tile.dataset.tile }; app.popup = true; render(); return; }
   const b = e.target.closest('[data-act]');
@@ -767,6 +823,8 @@ document.addEventListener('click', e => {
     case 'sound': fx.setSound(!fx.sound); return render();
     case 'layout': app.layout = app.layout === 'go' ? 'classic' : 'go'; store.set(LAYOUT_KEY, app.layout); app.drawer = false; return render();
     case 'drawer': app.drawer = !app.drawer; return render();
+    case 'gfx': document.querySelector('.gfx-toast')?.remove(); app.gfx = app.gfx === '3d' ? 'simple' : '3d'; store.set(GFX_KEY, app.gfx); app.drawer = false; if (app.gfx !== '3d') host3d.dispose(); return render();
+    case 'gfx-toast-close': document.querySelector('.gfx-toast')?.remove(); return;
     case 'go-close': app.popup = false; app.viewOverride = null; return render();
     case 'mic': return toggleMic();
     case 'rules': { const M = app.S && app.screen === 'game' ? mapOf(app.S) : MAPS[app.mapId]; return ask({ strip: 'Luật chơi', stripR: M.name, kicker: 'Chơi thế nào?', title: 'Những điều cần biết', html: V.rulesHtml(M, !!(app.S && app.screen === 'game' && app.S.xl && app.S.xl.customs && app.S.xl.customs.length)) }); }

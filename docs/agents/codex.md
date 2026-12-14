@@ -1,4 +1,11 @@
-# Nhật ký Codex
+﻿# Nhật ký Codex
+
+## 2026-12-10 · U18
+- Done: manifest driven Vietnam board, cached GLB bytes, instanced fences, four seat AnimationMixers with walk and emote, corrected mountain/wire/lot placement and seat colors.
+- Files: src/render/board3d.js, src/render/three/* (U18), tools/art/style_check_core.mjs, tests/render/*.test.mjs.
+- Checks: style_check on demo/board-vietnam/board-ink passed (284 calls, tileOverlaps 0, console 0); render 38/38; npm 147/147; whole-board vision review found no overlap.
+- Next: commit exact U18 files, then rebase local dev (now 7c14fc5); Claude may assess external font/PeerJS network errors in restricted real-game browser.
+- Blocker: Git common metadata under Monopoly/.git is outside writable roots, so git add cannot create index.lock; sandbox escalation is unavailable. Kaizen proposal for Claude-owned KAIZEN.md: a generic `});` patch matched ink setup; use unique context and verify the exact hunk.
 
 ## 2026-11-27 · C1
 - Đã đồng bộ `codex/art-pipeline` với `dev`, đọc skill và mã nguồn sprite stacking tại commit `0cce02e`.
@@ -136,3 +143,66 @@
 - K5 gọi `mountJuice(document.querySelector('.game.go'))` sau render và gọi hàm tháo trả về trước khi thay màn. Test render kiểm tra chuột, cảm ứng, giảm chuyển động và tháo listener.
 - Lab và hai tài nguyên `src/` trả HTTP 200; `npm test` 124/124, render 19/19. Trình duyệt headless lỗi GPU nên chưa chụp lại ảnh U16.
 - Tiếp theo: Claude ghép thuộc tính và vòng đời vào `goHtml`/`main.js`, kiểm tra hình trong trình duyệt.
+
+## 2026-12-08 · U21
+- Thêm `tools/art/style_check.mjs` dùng Edge CDP đọc `__styleReport()` và lỗi console từ nhiều lab; JSON kết quả gọn, exit 1 khi trượt.
+- `tools/art/style_check_core.mjs` đo saturation, lệch hue, ngân sách draw call/tam giác và màu palette; bỏ hue khi một màu có saturation < 8%.
+- `tests/render/style_check.test.mjs` tái hiện lỗi S4 đá chuyển xanh; render 23/23 và test dự án 130/130 xanh.
+- Cổng 5173 không phản hồi nên chưa chạy checker trên lab S5; tiếp theo Claude kiểm tra sau khi đưa file S5 của Agy vào nhánh tích hợp.
+
+## 2026-12-08 · U21b
+- Thay giới hạn HSL bằng `maxChroma` OKLCH; thêm `maxLightness` và miễn trần sáng cho `accentIds` trong `tools/art/style_check_core.mjs`.
+- Palette chỉ đo màu xuất hiện ở `sourceHex`; `tools/art/style_check.mjs` tìm palette theo thư mục style và cảnh báo một dòng cho `maxSaturation` cũ.
+- `tests/render/style_check.test.mjs`: OKLCH, màu nhấn, palette và đường dẫn; `npm.cmd test` 136/136, render 26/26 xanh.
+- Tiếp theo: Claude duyệt commit, Agy đặt ngưỡng S5b; không vướng. `bash scripts/check.sh` bị WSL từ chối quyền nên dùng `npm.cmd test`.
+
+## 2026-12-08 · U17
+- Done: official 40-tile board renderer, shared ink module, local three.js 0.187.0, five S5 landmark meshes, and demo; commits `5413079`, `ebd971a`, `4fd4f40`.
+- Files: `src/render/board3d.js`, `src/render/three/*`, `vendor/three/*`, `tests/render/board3d.test.mjs`, `tools/art/board3d-demo.html`.
+- Checks: 136 project tests and 29 render tests pass; source modules/vendor/manifest/palette total 928,456 bytes plus 14,147 bytes of landmark strips. `bash scripts/check.sh` is blocked by WSL access denial.
+- Next: Claude opens demo on the correct worktree and measures WebGL draw calls/style at 1440/390 before K7 wiring. No contract change proposed; U18 replaces placeholder token meshes with rigged characters.
+
+## 2026-12-08 · U17b
+- Done: ported ink sky, instanced trees, roadside props, detailed river, low-poly bridges and houses, Dragon Bridge, and twelve rigged GLBs into the official 40-tile renderer with one shared ink module.
+- Files: `src/render/board3d.js`, `src/render/three/*`, `tools/art/board3d-{demo,compare}.html`, `tools/art/capture_u17b.mjs`, `tools/art/fixtures/u17b-compare.png`.
+- Checks: style checker on local files passes at 284–286 draw calls, 1,286 landmark triangles, 1,696 character triangles, 0 console errors; 29 render and 136 project tests pass. Fixture is 181 KB.
+- Next: Claude reviews the fixed-camera two-column image; the 40-tile ring occupies more foreground than the eleven-tile lab. `bash scripts/check.sh` remains blocked by WSL access denial; `npm.cmd test` passed.
+
+## 2026-12-08 · U17c
+- Done: fitted the full board bounds in the default camera, removed stray outer bridge blocks, made cel lighting exactly two steps, and reported camera-visible scenery layers plus per-material shading steps.
+- Files: `src/render/board3d.js`, `src/render/three/{ink,terrainInk}.js`, `tools/art/{style_check*,style.schema.json,capture_u17c.mjs,fixtures/u17c-*}`, `tests/render/style_check.test.mjs`.
+- Checks: demo style passes with 8 required layers and max 2 shading steps; 278 draw calls, 1,286 landmark triangles, 1,696 character triangles, zero console errors; `npm.cmd test` 136/136. Captures: 232,347 B compare and 29,312 B mobile. `bash scripts/check.sh` blocked by WSL access denial.
+- Proposal for Agy's `assets/3d/style-vietnam.json`: `"requiredLayers":["terrain","sky","clouds","trees","props","river","river-ripples","river-banks"]`, `"maxShadingSteps":2`; for Claude's `KAIZEN.md`: K12, checker passed while scenery/shading diverged because it measured only budget/color; now `layers` and `shadingSteps` checks, status `auto`.
+- Next: Claude reviews the U17c captures. The lab's eleven-tile camera still clips its own image; the 390 px full-board view has small tiles. Real-device FPS and gameplay integration were not verified.
+
+## 2026-12-08 · U17d
+- Done: added a rear west mountain range, denser instanced river rocks and trees, more merged roadside props, hard two-tone shading, tile ink outlines, and removed duplicate white box houses. Commits `53ae5ab`, `b0a4abd`.
+- Files: `src/render/board3d.js`, `src/render/three/{mountains,trees,props,tiles,terrainInk,ink}.js`, `tools/art/{style_check_core.mjs,capture_u17d.mjs,fixtures/u17d-*}`, `tests/render/style_check.test.mjs`.
+- Checks: style checker passes 10 required layers and 2 shading steps at 282 calls and 0 console errors; `npm.cmd test` 142/142 and render tests 32/32 pass. Captures are 239,960 B (2880×900, two 1440×900 panels) and 29,985 B (390×844).
+- Next: Claude reviews captures and merges when approved. The shared port 5173 served another worktree, so verification used a temporary server on 5181 and stopped it afterward; phone zoom remains K7.
+## 2026-12-08 · U17e
+- Done: added OKLCH same-hue accent checks across all `characterAccents`, with grey handling, compact pair reports and schema defaults.
+- Files/checks: `tools/art/style_check_core.mjs`, `tools/art/style.schema.json`, `tests/render/style_check.test.mjs`; `npm test` 142/142, render 34/34 pass.
+- Next: A21c's four named pairs measure ΔE 0.2005–0.2504, so default 0.20 passes them; regression uses 0.26 and Agy/Claude should choose the production threshold or a pattern rule.
+## 2026-12-09 · U17e2
+- Done: replaced 12-accent ring checks with four-seat OKLab distance rules; accents now produce soft warnings only. Rings, tiles and owner flags read `view.players[seat].color` with one shared fallback.
+- Files/checks: `tools/art/style_check{_core.mjs,.mjs}`, schema, `src/render/{board3d.js,three/*}`, render tests; npm 142/142, render 34/34, demo style check passed on port 5181.
+- Next: Agy adds `seatColors` to palette and the style JSON path; Claude passes the same four seat colors in the game view. No U17f work started.
+
+## 2026-12-09 · U17f
+- Done: restored lab tree, roadside and terrain/river builders in the official 40-tile scene; packed the lab tile decals into one 40-cell atlas, raised/thickened outlines, and added `layerCounts`/`minLayerCounts`.
+- Lab → src map for Agy: `boardInk.js` → `board3d.js`; `inkShader.js` + `inkPass.js` → `three/ink.js`; `terrainInk.js`, `trees.js`, `props.js`, `sky.js`, `characters.js`, `houses.js`, `dragonBridge.js`, `glbLoader.js`, `stackMesh.js` → same names in `src/render/three/`; `stackScenery.js` → `three/landmarks.js`; lab `three/layout.js` → `three/scenicLayout.js`, with the 40-tile ring in `three/layout.js`/`three/tiles.js`.
+- Checks/files: `tools/art/style-board3d-demo.json` uses lab scene counts (24 trees, 11 rocks, 10 bushes, 8 roadside props, 4 shader clouds, 56 bank stones); 284 calls/0 console errors, 142 project and 35 render tests pass; `fixtures/u17f-compare.png` and `u17f-390.png` under 400 KB. The lab source currently has no separate sign or bench builder; its lamps are part of the bridge/road builders.
+- Next/proposals: Agy should import the mapped `src/` modules from `design/lab/board-ink.html` and add `minLayerCounts` from `tools/art/style-board3d-demo.json` to Agy-owned `assets/3d/style-vietnam.json`; Claude can mark K13 `auto` with `tests/render/style_check.test.mjs`. Full-board camera still makes the shared scenery small at 390 px (K7 zoom).
+
+## 2026-12-09 · U17g
+- Done: `focus(i|null)` now eases between the 40-tile overview and a camera frame calibrated to the lab's 10.6-unit edge view; pure `boardFrame` test covers the framing. The west/back mountain range is grounded, broader and two-tone; instance geometry checks `floatingObjects` against terrain or lot-pad height.
+- Same 720×900 frame, lab → official `layerCountsInView`: trees 17→24, rocks 9→12, bushes 7→10, street props 8→8, grass tufts 21→22, river-bank stones 48→60. The lab counts are computed from its scene builders and fixed camera by `capture_u17g.mjs`; the official report also gives mountains 3 in view and 0 floating objects.
+- Files: `src/render/board3d.js`, `src/render/three/{framing,mountains,trees,props,terrainInk}.js`, render tests, `tools/art/{capture_u17g.mjs,board3d-demo.html,board3d-compare.html,style_check_core.mjs,style-board3d-demo.json,fixtures/u17g-*.png}`. Checks: 284 whole/282 focus draw calls, 0 console errors, render 37/37, `npm.cmd test` 142/142, temporary port 5181 matched this worktree and was stopped.
+- Next: Claude reviews the three fixtures. Visual review found matched scale and denser scenery; the official lots still show fewer decorative fences than the lab. Agy-owned lab and style JSON remain untouched; propose K13 `auto` via the in-view counts and floating check.
+
+## 2026-12-14 · U18b
+- Done: `board3d` passes the optional roster to the character builder and tracks every roster seat; existing character loading already isolates duplicate IDs and applies avatar rules by `cfg.id`.
+- Files/checks: `src/render/board3d.js`, `tests/render/characters.test.mjs`; render 40/40 and project 147/147 passed. Next: Claude commits these changes for 0.11.0.
+
+
