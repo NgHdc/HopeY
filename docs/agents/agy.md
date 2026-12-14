@@ -1,5 +1,11 @@
 # Nhật ký agent Agy
 
+## 2026-12-14 · A23a (Đề xuất 3 tham chiếu bằng lời + dữ liệu style & mẫu 1 cạnh Phố Giấy — đang làm)
+- **Đề xuất 3 tham chiếu (chỉ bằng lời, không dùng ảnh của người khác) cho người dùng duyệt:**
+  1. **Sổ ký hoạ phố cổ ven sông (Urban Sketching mực xanh đen trên giấy ngà):** *Chủ thể:* dãy nhà mái ngói thấp, bờ kè đá, cầu nhỏ bắc qua sông, bến thuyền và đèn đường mới lên. *Ánh sáng:* nắng chiều muộn xiên thấp, tường vôi bắt sáng vàng ngà, bóng đổ dài nhuộm xanh lam-xám dịu. *Nét:* mực xanh đen (`#1B263B`) hơi run ở viền ngoài, mảnh hơn ở xa, chừa khoảng giấy thoáng. *Vì sao:* khớp trực tiếp câu kiểm tra "trang sổ ký hoạ phố phường bên sông", thoáng và dễ đọc.
+  2. **Tranh minh hoạ kiến trúc ligne claire (nét sạch, tô phẳng) phố nhỏ lúc chạng vạng:** *Chủ thể:* đường lát đá ngà, phố nghề/bến sông, đèn đường vàng ấm làm điểm nhấn nhỏ, hàng cây tán thưa. *Ánh sáng:* tô phẳng 2 bậc sáng–bóng rõ ranh giới, sắc độ dịu hơn hẳn bản Dải đất. *Nét:* viền mực liên tục tách bạch đường – ô – lô nhà – sông để không rối khi thu nhỏ. *Vì sao:* giữ đúng kỹ thuật mục S (tô phẳng 2 tông + nét mực), tránh loang màu.
+  3. **Sa bàn giấy bìa ngà thủ công dưới nắng xế chiều tà:** *Chủ thể:* nền giấy ngà ấm, nhà mái ngói gốm trầm, rào gỗ thấp, cầu nhỏ và bờ sông cắt gọn. *Ánh sáng:* nắng chiều ấm mật ong nhạt, bóng đổ gọn có sắc lạnh dịu tạo không khí hoài niệm. *Nét:* nhấn cạnh khối bằng nét mực mảnh theo cùng thước đo (1 ô = 1, người/nhà cấp 1 = 0,6). *Vì sao:* nối tinh thần "Phố Giấy" ấm áp, hoài niệm với bố cục rõ ràng để chơi cờ.
+
 ## 2026-12-14 · A28 (Ảnh bìa phát hành 0.11.0 — chờ Claude duyệt)
 - **Đã làm & file:** tạo ảnh bìa 16:9 gốc theo style nét mực tô phẳng (`docs/ART_3D.md` mục S) bằng Nano Banana và nén Pillow vào `assets/release/cover-0.11.0.jpg` (`1344×756`, `< 400 KB`), kèm nguồn + prompt đầy đủ trong `assets/release/SOURCES.md` (không gắn vào game, giữ nguyên `image.png`).
 - **Tiếp theo:** chờ **Claude** duyệt và merge A28. **Vướng:** không.
