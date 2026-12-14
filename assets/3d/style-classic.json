@@ -17,8 +17,17 @@
     "accentIds": "Miễn trần sáng cho 2 nhân vật Phố Giấy trên mẫu 1 cạnh (Ông Lái Đò, Bé Lồng Đèn).",
     "seatColors": "Dùng đúng 4 màu ghế của Dải đất (#C93A2B, #22509E, #EAB22C, #44A182) để vòng chân, cờ chủ và thẻ người chơi nhất quán hai bản đồ.",
     "minSeatAbDist": "0.10 — khoảng cách tối thiểu OKLab (a,b) giữa mọi cặp màu ghế (K12).",
-    "minAccentDeltaE": "0.10 — ngưỡng cứng cho 4 màu ghế và cảnh báo mềm cho màu nhấn nhân vật."
+    "minAccentDeltaE": "0.10 — ngưỡng cứng cho 4 màu ghế và cảnh báo mềm cho màu nhấn nhân vật.",
+    "kaizenA23a2": "Các khóa đo được bổ sung sau vòng duyệt A23a để tránh lặp lỗi: skyMinWarmB (OKLab b ≥ 0.015 giữ nền trời giấy ngà ấm, chặn xám lạnh), lampChromaRange ([0.09, 0.16], quầng sáng phẳng 2 bậc không gradient mềm), minBridgeHouseClearance (≥ 0.35 ô giữa mép cầu và nhà gần nhất), footRingMaxBandWidth (≤ 0.035 ô kèm viền mực kép để không chói), propMinSpacingCV (hệ số biến thiên khoảng cách cột đèn ≥ 0.20, không lặp đều), viewportMarginPx (≥ 8 px tại 1440 và 390 để không cắt đỉnh đồi hay ô 0/10), minRenderScaleNarrow (≥ 1.5 ở khung hẹp 390 px giảm răng cưa)."
   },
+  "skyMinWarmB": 0.015,
+  "lampChromaRange": [0.09, 0.16],
+  "lampGlowFlatSteps": 2,
+  "minBridgeHouseClearance": 0.35,
+  "footRingMaxBandWidth": 0.035,
+  "propMinSpacingCV": 0.20,
+  "viewportMarginPx": 8,
+  "minRenderScaleNarrow": 1.5,
   "maxHueShift": 25,
   "ink": {
     "color": "#1B263B",
