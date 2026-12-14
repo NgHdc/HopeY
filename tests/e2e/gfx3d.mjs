@@ -93,7 +93,7 @@ try {
     }
     const res = await P.ev(botPlay(ACTIONS));
     // headless vẽ WebGL bằng CPU (SwiftShader, 2–4 hình/s): 3D chỉ đòi bot đi được vài bước
-    check(res.k >= (mode === '3d' ? 3 : 10), `${tag}: 2 bot chơi ${res.k} hành động trong ${res.sec}s, ${res.fps} hình/s${res.done ? ', ván xong' : ''} (phase ${res.phase}, animating ${res.animating})`);
+    check(res.k >= (mode === '3d' ? 3 : Math.min(10, ACTIONS)), `${tag}: 2 bot chơi ${res.k} hành động trong ${res.sec}s, ${res.fps} hình/s${res.done ? ', ván xong' : ''} (phase ${res.phase}, animating ${res.animating})`);
     if (mode === '3d') check(await P.ev(`!!document.querySelector('.go-stage #board3d')`), `${tag}: canvas còn sau nhiều lần vẽ lại`);
     await P.shot(`gfx-${tag}.png`);
     check(P.errs.length === 0, `${tag}: 0 lỗi console${P.errs.length ? ' — ' + P.errs.slice(0, 3).join(' | ').slice(0, 400) : ''}`);
