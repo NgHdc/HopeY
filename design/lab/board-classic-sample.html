@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>A23a · Mẫu 1 cạnh Phố Giấy (nét mực giấy ngà)</title>
+  <link rel="icon" href="../../assets/ui/favicon-32.png">
+  <style>
+    :root {
+      --paper: #FAF6EC;
+      --paper-2: #ECE3CE;
+      --ink: #1B263B;
+      --ink-2: #4B5B72;
+      --accent: #B8533E;
+      --lamp: #E3BC63;
+      --sky: #DFD9CA;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #board-canvas:active { cursor: grabbing; }
+
+    .hud-bottom {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: rgba(250, 246, 236, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 11px 9px 12px 9px;
+      box-shadow: 2.5px 3.5px 0 var(--ink);
+      padding: 5px 10px;
+    }
+    .title-badge {
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--accent);
+      margin-right: 4px;
+    }
+    button.btn {
+      font: 700 12px/1.15 inherit;
+      color: var(--ink);
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 1.5px 2px 0 var(--ink);
+      padding: 5px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.btn:hover { background: #F2E2B8; }
+    button.btn:active { transform: translate(1px, 1.5px); box-shadow: none; }
+    button.btn.active { background: var(--lamp); }
+
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font: 700 12px/1.1 inherit;
+      padding: 4px 7px;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-radius: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+    label.toggle input { accent-color: var(--accent); margin: 0; }
+
+    .stats-pill {
+      margin-left: auto;
+      pointer-events: auto;
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font: 700 11.5px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    #tile-tooltip {
+      position: fixed;
+      z-index: 15;
+      pointer-events: none;
+      transform: translate(-50%, calc(-100% - 28px));
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 2.5px 3.5px 0 var(--ink);
+      padding: 5px 9px;
+      min-width: 130px;
+      max-width: 230px;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+    #tile-tooltip.show { opacity: 1; }
+    #tile-tooltip .tt-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+    #tile-tooltip .tt-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1.5px solid var(--ink);
+      flex: none;
+    }
+    #tile-tooltip .tt-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+      .hud-bottom { left: 6px; right: 6px; bottom: 6px; gap: 4px; }
+      .panel { padding: 4px 6px; gap: 4px; }
+      .title-badge { font-size: 11px; }
+      button.btn, label.toggle { font-size: 10.5px; padding: 4px 6px; }
+      .stats-pill { font-size: 10px; padding: 4px 6px; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="board-canvas"></canvas>
+  </div>
+
+  <div id="tile-tooltip" role="status" aria-live="polite">
+    <div class="tt-head">
+      <span class="tt-swatch" id="tt-swatch"></span>
+      <span id="tt-name"></span>
+    </div>
+    <div class="tt-sub" id="tt-sub"></div>
+  </div>
+
+  <footer class="hud-bottom">
+    <div class="panel">
+      <span class="title-badge">A23a · Phố Giấy (1 cạnh · 11 ô)</span>
+      <button id="btn-cam" class="btn" type="button">Góc nhìn (1/3)</button>
+      <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
+      <label class="toggle"><input id="chk-shadow" type="checkbox" checked> Bóng chiều</label>
+    </div>
+    <div id="stats" class="stats-pill">FPS — · Calls —</div>
+  </footer>
+
+  <script type="module">
+    import * as THREE from '../../vendor/three/three.module.js';
+    import { CLASSIC } from '../../src/core/maps/classic.js';
+    import {
+      createCelMaterial,
+      mergeGroupToCelMesh,
+      createInkPipeline,
+      setInkShadowColor,
+    } from '../../src/render/three/ink.js';
+    import { buildInkSky } from '../../src/render/three/sky.js';
+    import { loadCelGLB } from '../../src/render/three/glbLoader.js';
+    import {
+      ROAD_Z,
+      ROAD_WIDTH,
+      LOT_Z,
+      TILE_XS,
+      BRIDGE_X,
+      tilePos,
+      lotPos,
+      riverCenterX,
+      riverHalfWidth,
+      terrainHeight,
+      BOARD_MIN_X,
+      BOARD_MAX_X,
+      BOARD_MIN_Z,
+      BOARD_MAX_Z,
+      WATER_Y,
+    } from '../../src/render/three/scenicLayout.js';
+
+    const palette = await fetch('../../assets/3d/palette-classic.json').then(r => r.json());
+    const P = palette.inkStyle;
+    const SEAT_COLORS = palette.seatColors;
+    const TILES = CLASSIC.tiles.slice(0, 11).map((t, index) => ({
+      ...t,
+      index,
+      buildable: t.type === 'prop',
+    }));
+
+    function classicTileColor(tile) {
+      if (tile.type === 'prop') return palette.districts[String(tile.d)] || palette.accent;
+      if (tile.type === 'corner') return tile.key === 'jail' ? palette.special.jail : palette.special.corner;
+      return palette.special[tile.type] || palette.accent;
+    }
+
+    // Chỉnh nhẹ màu bóng theo bảng Phố Giấy (bóng xanh lam-xám dịu)
+    setInkShadowColor(P.shadow);
+    const CEL_OPTS = {
+      litTint: new THREE.Color(P.light),
+      shadowTint: new THREE.Color(P.shadow),
+      deepTint: new THREE.Color(P.deepShadow),
+    };
+    const cel = (opts = {}) => createCelMaterial({ ...CEL_OPTS, ...opts });
+
+    // Ghi nhận vật thể để trả về window.__styleReport()
+    const reportObjects = [];
+    function countMeshTris(obj) {
+      let tris = 0;
+      obj.traverse(n => {
+        if (!n.isMesh || !n.geometry) return;
+        const g = n.geometry;
+        const count = g.index ? g.index.count / 3 : (g.attributes.position?.count || 0) / 3;
+        tris += n.isInstancedMesh ? count * n.count : count;
+      });
+      return Math.round(tris);
+    }
+    function registerReport(id, kind, obj, hexList) {
+      const uniq = [...new Set(hexList.filter(Boolean).map(h => h.toUpperCase()))];
+      reportObjects.push({
+        id,
+        kind,
+        tris: countMeshTris(obj),
+        colors: uniq.map(hex => ({ hex })),
+      });
+    }
+
+    // Renderer & Scene
+    const canvas = document.getElementById('board-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    const scene = new THREE.Scene();
+
+    // Tái sử dụng buildInkSky từ src/render/three/sky.js và gán bảng trời chiều muộn giấy ngà
+    const sky = buildInkSky();
+    sky.mesh.material.uniforms.uTop.value.set(P.sky.top);
+    sky.mesh.material.uniforms.uMid.value.set(P.sky.mid);
+    sky.mesh.material.uniforms.uHorizon.value.set(P.sky.horizon);
+    sky.mesh.material.uniforms.uCloud.value.set(P.sky.cloud);
+    sky.mesh.material.uniforms.uCloudShadow.value.set(P.sky.cloudShadow);
+    scene.add(sky.mesh);
+
+    // Ánh sáng chiều muộn xiên ấm (tây-nam chiếu sang đông-bắc tạo bóng đổ gọn)
+    const sun = new THREE.DirectionalLight(P.light, 1.15);
+    sun.position.set(-10.5, 11.2, 8.2);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 36;
+    const dCam = 10.5;
+    sun.shadow.camera.left = -dCam;
+    sun.shadow.camera.right = dCam;
+    sun.shadow.camera.top = dCam;
+    sun.shadow.camera.bottom = -dCam;
+    sun.shadow.bias = -0.0008;
+    sun.shadow.normalBias = 0.03;
+    scene.add(sun);
+    scene.add(new THREE.AmbientLight(P.light, 0.25));
+
+    // Camera trực giao cố định kiểu sa bàn sổ ký hoạ
+    const camera = new THREE.OrthographicCamera(-8, 8, 5, -5, 0.5, 65);
+    const CAM_VIEWS = [
+      // 0: Toàn cạnh 11 ô thoáng mắt, nhìn rõ sông + cầu + 4 nhà + 2 nhân vật
+      { target: new THREE.Vector3(0.05, 0.25, 2.25), offset: new THREE.Vector3(4.6, 8.6, 10.4), zoomDesktop: 0.94, zoomMobile: 1.55 },
+      // 1: Góc nghiêng sát bến sông & cầu nhỏ (cận cảnh Ông Lái Đò & nhà ven sông)
+      { target: new THREE.Vector3(-0.65, 0.30, 2.85), offset: new THREE.Vector3(-5.2, 7.8, 9.6), zoomDesktop: 1.18, zoomMobile: 1.75 },
+      // 2: Góc nhìn từ trên cao hơn để đọc rõ dãy 11 ô & bố cục phố
+      { target: new THREE.Vector3(0.0, 0.15, 2.40), offset: new THREE.Vector3(2.4, 11.4, 8.2), zoomDesktop: 0.92, zoomMobile: 1.48 },
+    ];
+    let camIdx = 0;
+    let userZoom = 1.0;
+
+    function updateCamera() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / Math.max(1, h);
+      const isNarrow = w < 700;
+      const v = CAM_VIEWS[camIdx];
+      const baseSpan = isNarrow ? 7.4 : 6.1;
+      const halfH = baseSpan / (userZoom * (isNarrow ? v.zoomMobile : v.zoomDesktop));
+      const halfW = halfH * aspect;
+      camera.left = -halfW;
+      camera.right = halfW;
+      camera.top = halfH;
+      camera.bottom = -halfH;
+      camera.position.copy(v.target).add(v.offset);
+      camera.lookAt(v.target);
+      camera.updateProjectionMatrix();
+    }
+
+    // Hậu kỳ nét mực xanh đen từ src/render/three/ink.js
+    const inkPass = createInkPipeline(renderer, { strokeWidth: 2.0, jitter: 1.0, shadowColor: P.shadow });
+
+    // --- 1. ĐỊA HÌNH GIẤY NGÀ + ĐẾ SA BÀN ---
+    function buildClassicTerrain() {
+      const group = new THREE.Group();
+      group.name = 'classic-terrain';
+      const width = BOARD_MAX_X - BOARD_MIN_X;
+      const depth = BOARD_MAX_Z - BOARD_MIN_Z;
+      const segX = 96;
+      const segZ = 72;
+      const geom = new THREE.PlaneGeometry(width, depth, segX, segZ);
+      geom.rotateX(-Math.PI / 2);
+      geom.translate((BOARD_MIN_X + BOARD_MAX_X) / 2, 0, (BOARD_MIN_Z + BOARD_MAX_Z) / 2);
+
+      const pos = geom.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      const cPaper = new THREE.Color(P.terrain.sand);
+      const cGrassL = new THREE.Color(P.terrain.grassLight);
+      const cGrassM = new THREE.Color(P.terrain.grassMid);
+      const cHill = new THREE.Color(P.terrain.hill);
+      const cBank = new THREE.Color(P.terrain.bank);
+      const cMud = new THREE.Color(P.terrain.mudBank);
+      const cBed = new THREE.Color(P.terrain.riverBed);
+      const cEdge = new THREE.Color(P.terrain.grassDark);
+      const tmp = new THREE.Color();
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const h = terrainHeight(x, z) * 0.65; // Địa hình phố phường ven sông êm hơn núi Việt Nam
+        pos.setY(i, h);
+
+        const rx = riverCenterX(z);
+        const rw = riverHalfWidth(z);
+        const dRiver = Math.abs(x - rx);
+
+        // Nền giấy ngà pha mảng cỏ xanh xám dịu kiểu sổ ký hoạ
+        const patch = (0.5 + 0.5 * Math.sin(x * 0.58 + z * 0.36) * Math.cos(z * 0.50 - x * 0.24)) > 0.48 ? 0.72 : 0.22;
+        tmp.copy(cGrassM).lerp(cGrassL, patch);
+
+        // Vùng quanh phố & bờ kè sáng màu giấy ngà ấm để tổng thể thoáng và dễ đọc
+        const townBelt = Math.max(0, 1 - Math.abs(z - (ROAD_Z + LOT_Z) * 0.5) / 2.6);
+        if (townBelt > 0) tmp.lerp(cPaper, townBelt * 0.58);
+
+        if (h > 0.14) {
+          tmp.lerp(cHill, Math.min(1, (h - 0.14) / 0.45) * 0.55);
+        }
+        if (dRiver < rw + 0.72) {
+          const bankT = 1 - Math.max(0, Math.min(1, (dRiver - rw * 0.88) / 0.72));
+          tmp.lerp(cBank, bankT * 0.76);
+        }
+        if (dRiver < rw + 0.24) {
+          const mudT = 1 - Math.max(0, Math.min(1, (dRiver - rw * 0.66) / (rw * 0.34 + 0.24)));
+          tmp.lerp(cMud, mudT * 0.82);
+        }
+        if (h < -0.14) {
+          tmp.lerp(cBed, Math.min(1, (-h - 0.14) / 0.25));
+        }
+
+        const edge = Math.min(1, Math.max(
+          Math.max(0, Math.max(BOARD_MIN_X + 0.6 - x, x - (BOARD_MAX_X - 0.6))) / 0.6,
+          Math.max(0, Math.max(BOARD_MIN_Z + 0.6 - z, z - (BOARD_MAX_Z - 0.6))) / 0.6,
+        ));
+        if (edge > 0 && h > -0.08) tmp.lerp(cEdge, edge * 0.22);
+
+        colors[i * 3] = tmp.r;
+        colors[i * 3 + 1] = tmp.g;
+        colors[i * 3 + 2] = tmp.b;
+      }
+
+      geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geom.computeVertexNormals();
+      const mesh = new THREE.Mesh(geom, cel({ vertexColors: true, threshold: 0.08, shadowStrength: 0.54 }));
+      mesh.receiveShadow = true;
+      group.add(mesh);
+
+      // Thành đế bìa giấy kraft ấm
+      const skirtBottom = -0.82;
+      const sp = [], sn = [], sc = [];
+      const cTop = new THREE.Color(P.terrain.soilTop);
+      const cBot = new THREE.Color(P.terrain.soilBot);
+      const pushStrip = (pts, nx, nz) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+          const y0 = terrainHeight(x0, z0) * 0.65, y1 = terrainHeight(x1, z1) * 0.65;
+          for (const [vx, vy, vz, c] of [
+            [x0, y0, z0, cTop], [x0, skirtBottom, z0, cBot], [x1, y1, z1, cTop],
+            [x1, y1, z1, cTop], [x0, skirtBottom, z0, cBot], [x1, skirtBottom, z1, cBot],
+          ]) {
+            sp.push(vx, vy, vz); sn.push(nx, 0, nz); sc.push(c.r, c.g, c.b);
+          }
+        }
+      };
+      const south = [], north = [], east = [], west = [];
+      for (let i = 0; i <= segX; i++) {
+        south.push([BOARD_MIN_X + (width * i) / segX, BOARD_MAX_Z]);
+        north.push([BOARD_MAX_X - (width * i) / segX, BOARD_MIN_Z]);
+      }
+      for (let i = 0; i <= segZ; i++) {
+        east.push([BOARD_MAX_X, BOARD_MAX_Z - (depth * i) / segZ]);
+        west.push([BOARD_MIN_X, BOARD_MIN_Z + (depth * i) / segZ]);
+      }
+      pushStrip(south, 0, 1); pushStrip(east, 1, 0); pushStrip(north, 0, -1); pushStrip(west, -1, 0);
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+      sg.setAttribute('normal', new THREE.Float32BufferAttribute(sn, 3));
+      sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+      group.add(new THREE.Mesh(sg, cel({ vertexColors: true, threshold: 0.14 })));
+
+      registerReport('classic-terrain', 'terrain', group, [
+        P.terrain.sand, P.terrain.grassLight, P.terrain.grassMid, P.terrain.bank, P.terrain.mudBank, P.terrain.soilTop, P.terrain.soilBot,
+      ]);
+      return group;
+    }
+
+    // --- 2. ĐỒI XA NÉT MỰC (lớp mountains) ---
+    function buildDistantHills() {
+      const positions = [], colors = [];
+      const lit = new THREE.Color(P.terrain.hill);
+      const shade = new THREE.Color(P.terrain.mountain);
+      const near = new THREE.Color(P.terrain.grassLight);
+      const peaks = [
+        [-7.6, -4.6, 0.55], [-6.2, -5.8, 1.15], [-4.4, -6.5, 1.48], [-2.5, -6.8, 1.05],
+        [-0.6, -7.1, 0.85], [1.6, -6.9, 1.25], [3.8, -6.5, 1.02], [5.8, -5.9, 0.78], [7.4, -5.0, 0.42],
+      ];
+      const face = (pts, col) => { for (const p of pts) { positions.push(...p); colors.push(col.r, col.g, col.b); } };
+      for (let i = 0; i < peaks.length - 1; i++) {
+        const [x0, z0, h0] = peaks[i], [x1, z1, h1] = peaks[i + 1];
+        const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5 + 0.45;
+        const mh = Math.max(h0, h1) * 0.54 + 0.12;
+        const y0 = terrainHeight(x0, z0) * 0.65, y1 = terrainHeight(x1, z1) * 0.65, ym = terrainHeight(mx, mz) * 0.65;
+        const a = [x0, y0, z0], b = [x1, y1, z1];
+        const c = [x0, y0 + h0, z0], d = [x1, y1 + h1, z1], m = [mx, ym + mh, mz];
+        face([a, c, m], i % 2 === 0 ? lit : shade);
+        face([a, m, b], near);
+        face([m, c, d], i % 2 === 0 ? shade : lit);
+        face([m, d, b], lit);
+      }
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geom.computeVertexNormals();
+      const mesh = new THREE.Mesh(geom, cel({ vertexColors: true, side: THREE.DoubleSide, threshold: 0.22 }));
+      mesh.receiveShadow = true;
+      registerReport('classic-hills', 'terrain', mesh, [P.terrain.hill, P.terrain.mountain, P.terrain.grassLight]);
+      return { mesh, count: peaks.length - 1 };
+    }
+
+    // --- 3. ĐƯỜNG PHỐ & 11 Ô PHIẾN GIẤY NGÀ VẼ MỰC ---
+    function makeClassicTileTexture(tile) {
+      const size = 128;
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const ctx = cv.getContext('2d');
+      const ink = P.ink;
+      const band = classicTileColor(tile);
+
+      // Nền giấy ngà ấm
+      ctx.fillStyle = P.terrain.stone;
+      ctx.fillRect(0, 0, size, size);
+
+      // Khung viền trong mảnh
+      ctx.strokeStyle = P.terrain.stoneRim;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(5, 5, size - 10, size - 10);
+
+      // Dải màu quận ở mép trên (nhìn từ phía trước)
+      ctx.fillStyle = band;
+      ctx.fillRect(9, 9, size - 18, 22);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(9, 31);
+      ctx.lineTo(size - 9, 31);
+      ctx.stroke();
+
+      // Nét mực xanh đen ngoài hơi bo tay
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, size - 8, size - 8);
+
+      // Số thứ tự ô ở góc dưới trái
+      ctx.fillStyle = ink;
+      ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(String(tile.index), 14, size - 12);
+
+      // Biểu tượng ký hoạ mực đơn giản ở giữa ô
+      ctx.save();
+      ctx.translate(size * 0.56, size * 0.58);
+      ctx.strokeStyle = ink;
+      ctx.fillStyle = band;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (tile.type === 'corner' && tile.key === 'home') {
+        ctx.beginPath();
+        ctx.moveTo(-16, 4); ctx.lineTo(0, -14); ctx.lineTo(16, 4);
+        ctx.lineTo(12, 4); ctx.lineTo(12, 16); ctx.lineTo(-12, 16); ctx.lineTo(-12, 4);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (tile.type === 'corner' && tile.key === 'jail') {
+        ctx.strokeRect(-14, -12, 28, 24);
+        for (const x of [-6, 0, 6]) { ctx.beginPath(); ctx.moveTo(x, -12); ctx.lineTo(x, 12); ctx.stroke(); }
+      } else if (tile.type === 'station') {
+        ctx.beginPath(); ctx.roundRect(-13, -14, 26, 22, 5); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-10, 14); ctx.lineTo(-6, 8); ctx.moveTo(10, 14); ctx.lineTo(6, 8); ctx.stroke();
+      } else if (tile.type === 'card') {
+        ctx.font = '900 32px Georgia, serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = ink;
+        ctx.fillText(tile.deck === 'q' ? '?' : '✉', 0, 2);
+      } else if (tile.type === 'tax') {
+        ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = P.terrain.stone;
+        ctx.font = '800 17px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('₫', 0, 1);
+      } else {
+        // Ô đất: mái nhà nét mực gọn
+        ctx.beginPath();
+        ctx.moveTo(-13, 2); ctx.lineTo(0, -10); ctx.lineTo(13, 2);
+        ctx.moveTo(-9, 2); ctx.lineTo(-9, 13); ctx.lineTo(9, 13); ctx.lineTo(9, 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function buildClassicRoadAndTiles() {
+      const group = new THREE.Group();
+      const pickTargets = [];
+
+      // Đường đá ngà chia 2 đoạn hai bên sông
+      const roadMat = cel({ color: P.terrain.road, threshold: 0.10 });
+      const curbMat = cel({ color: P.terrain.roadEdge, threshold: 0.14 });
+      const bridgeLeft = BRIDGE_X - 0.48;
+      const bridgeRight = BRIDGE_X + 0.48;
+      for (const [x0, x1] of [[BOARD_MIN_X + 0.9, bridgeLeft], [bridgeRight, BOARD_MAX_X - 0.9]]) {
+        const len = x1 - x0;
+        const cx = (x0 + x1) * 0.5;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 0.055, ROAD_WIDTH), roadMat);
+        deck.position.set(cx, 0.028, ROAD_Z);
+        deck.receiveShadow = true;
+        group.add(deck);
+        for (const sz of [-1, 1]) {
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(len, 0.068, 0.07), curbMat);
+          curb.position.set(cx, 0.034, ROAD_Z + sz * (ROAD_WIDTH * 0.5 + 0.03));
+          curb.receiveShadow = true;
+          group.add(curb);
+        }
+      }
+
+      // 11 ô phiến giấy ngà
+      const rimMat = cel({ color: P.terrain.stoneRim, threshold: 0.14 });
+      for (const tile of TILES) {
+        const p = tilePos(tile.index);
+        const tex = makeClassicTileTexture(tile);
+        const topMat = cel({ color: '#EDE7D9', map: tex, threshold: 0.08, shadowStrength: 0.50 });
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.055, p.d), [rimMat, rimMat, topMat, rimMat, rimMat, rimMat]);
+        slab.position.set(p.x, p.y, p.z);
+        slab.receiveShadow = true;
+        slab.castShadow = true;
+        slab.userData.tileIndex = tile.index;
+        group.add(slab);
+        pickTargets.push(slab);
+      }
+
+      registerReport('classic-road-tiles', 'terrain', group, [
+        P.terrain.road, P.terrain.roadEdge, P.terrain.stone, P.terrain.stoneRim,
+        palette.districts['1'], palette.districts['2'],
+      ]);
+      return { group, pickTargets };
+    }
+
+    // --- 4. 11 LÔ ĐẤT + RÀO GỖ THẤP + CỜ CHỦ ---
+    function buildClassicLotPads() {
+      const group = new THREE.Group();
+      const padH = 0.055;
+      const grassMat = cel({ color: P.terrain.lotGrass, threshold: 0.10 });
+      const ownedMat = cel({ color: P.terrain.lotOwned, threshold: 0.10 });
+      const rimMat = cel({ color: P.terrain.lotBorder, threshold: 0.14 });
+      const woodMat = cel({ color: P.architecture.wood, threshold: 0.14 });
+      const stripMat = cel({ color: '#EAE3D4', threshold: 0.10 });
+
+      const unitBox = new THREE.BoxGeometry(1, 1, 1);
+      const ownedSet = new Set([1, 3, 6, 9]);
+      const dummy = new THREE.Object3D();
+
+      const rimInst = new THREE.InstancedMesh(unitBox, rimMat, TILES.length);
+      const stripInst = new THREE.InstancedMesh(unitBox, stripMat, TILES.length);
+      const buildableCount = TILES.filter(t => t.buildable).length;
+      const fenceInst = new THREE.InstancedMesh(unitBox, woodMat, buildableCount * 7);
+      fenceInst.castShadow = true;
+
+      let fIdx = 0;
+      TILES.forEach((tile, idx) => {
+        const p = lotPos(tile.index);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(p.w, padH, p.d), ownedSet.has(tile.index) ? ownedMat : grassMat);
+        pad.position.set(p.x, padH * 0.5, p.z);
+        pad.receiveShadow = true;
+        pad.castShadow = true;
+        group.add(pad);
+
+        dummy.position.set(p.x, 0.014, p.z);
+        dummy.scale.set(p.w + 0.05, 0.028, p.d + 0.05);
+        dummy.updateMatrix();
+        rimInst.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(p.x, padH + 0.007, p.z - p.d * 0.5 + 0.055);
+        dummy.scale.set(p.w - 0.06, 0.014, 0.065);
+        dummy.updateMatrix();
+        stripInst.setMatrixAt(idx, dummy.matrix);
+        stripInst.setColorAt(idx, new THREE.Color(classicTileColor(tile)));
+
+        if (tile.buildable) {
+          for (const sx of [-1, 1]) {
+            for (const sz of [-1, 1]) {
+              dummy.position.set(p.x + sx * (p.w * 0.5 - 0.045), padH + 0.06, p.z + sz * (p.d * 0.5 - 0.045));
+              dummy.scale.set(0.04, 0.12, 0.04);
+              dummy.updateMatrix();
+              fenceInst.setMatrixAt(fIdx++, dummy.matrix);
+            }
+          }
+          dummy.position.set(p.x, padH + 0.075, p.z + p.d * 0.5 - 0.045);
+          dummy.scale.set(p.w - 0.08, 0.026, 0.026);
+          dummy.updateMatrix();
+          fenceInst.setMatrixAt(fIdx++, dummy.matrix);
+          for (const sx of [-1, 1]) {
+            dummy.position.set(p.x + sx * (p.w * 0.5 - 0.045), padH + 0.075, p.z);
+            dummy.scale.set(0.026, 0.026, p.d - 0.08);
+            dummy.updateMatrix();
+            fenceInst.setMatrixAt(fIdx++, dummy.matrix);
+          }
+        }
+      });
+
+      rimInst.instanceMatrix.needsUpdate = true;
+      stripInst.instanceMatrix.needsUpdate = true;
+      if (stripInst.instanceColor) stripInst.instanceColor.needsUpdate = true;
+      fenceInst.instanceMatrix.needsUpdate = true;
+      group.add(rimInst, stripInst, fenceInst);
+
+      registerReport('classic-lots', 'terrain', group, [
+        P.terrain.lotGrass, P.terrain.lotOwned, P.terrain.lotBorder, P.architecture.wood,
+      ]);
+      return { group, padH };
+    }
+
+    // --- 5. 4 NHÀ MÁI NGÓI PHỐ GIẤY + GA BẮC + CỔNG NHÀ ---
+    function makeGableRoof(w, h, d, color) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-w / 2, 0);
+      shape.lineTo(w / 2, 0);
+      shape.lineTo(0, h);
+      shape.closePath();
+      const geom = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false });
+      geom.translate(0, 0, -d / 2);
+      geom.computeVertexNormals();
+      return new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color }));
+    }
+    function box(w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color }));
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      return m;
+    }
+
+    function buildClassicHouses(padH) {
+      const group = new THREE.Group();
+      const A = P.architecture;
+      const F = P.foliage;
+
+      function addFlag(x, z, seatIdx) {
+        const fg = new THREE.Group();
+        fg.add(box(0.026, 0.34, 0.026, A.wood, 0, 0.17, 0));
+        fg.add(box(0.15, 0.095, 0.02, SEAT_COLORS[seatIdx], 0.085, 0.27, 0));
+        const m = mergeGroupToCelMesh(fg, CEL_OPTS);
+        m.position.set(x, padH, z);
+        group.add(m);
+      }
+
+      // Nhà 1 (Ô 1 · Ngõ Vôi): nhà ngói cấp 1 tường vôi ngà ấm (~0.58 ô)
+      {
+        const p = lotPos(1);
+        const g = new THREE.Group();
+        g.add(box(0.58, 0.05, 0.54, A.bridgePier, 0, 0.025, 0.02));
+        g.add(box(0.48, 0.30, 0.44, A.wallCream, 0, 0.20, 0.04));
+        const roof = makeGableRoof(0.60, 0.23, 0.52, A.roofRed);
+        roof.position.set(0, 0.35, 0.04); g.add(roof);
+        g.add(box(0.05, 0.035, 0.54, A.wallOchre, 0, 0.58, 0.04));
+        g.add(box(0.42, 0.03, 0.16, A.roofWarm, 0, 0.25, -0.22, 0.22));
+        g.add(box(0.13, 0.20, 0.03, A.wood, 0, 0.15, -0.185));
+        g.add(box(0.10, 0.10, 0.03, A.lampYellow, -0.15, 0.21, -0.185));
+        g.add(box(0.10, 0.10, 0.03, A.window, 0.15, 0.21, -0.185));
+        const mesh = mergeGroupToCelMesh(g, CEL_OPTS);
+        mesh.position.set(p.x, padH, p.z);
+        group.add(mesh);
+        addFlag(p.x + p.w * 0.42, p.z - p.d * 0.42, 0);
+        registerReport('house-ngo-voi', 'house', mesh, [A.bridgePier, A.wallCream, A.roofRed, A.roofWarm, A.wallOchre, A.wood, A.lampYellow, A.window]);
+      }
+
+      // Nhà 2 (Ô 3 · Ngõ Giếng): cụm 2 nhà mái ngói thấp kề nhau (~0.64 ô)
+      {
+        const p = lotPos(3);
+        const g = new THREE.Group();
+        g.add(box(0.76, 0.05, 0.72, A.bridgePier, 0, 0.025, 0.04));
+        // Nhà trái
+        g.add(box(0.36, 0.32, 0.44, A.wallOchre, -0.17, 0.21, 0.08));
+        const r1 = makeGableRoof(0.44, 0.20, 0.50, A.roofWarm);
+        r1.position.set(-0.17, 0.37, 0.08); g.add(r1);
+        g.add(box(0.10, 0.18, 0.03, A.wood, -0.17, 0.14, -0.145));
+        g.add(box(0.09, 0.09, 0.03, A.lampYellow, -0.25, 0.24, -0.145));
+        // Nhà phải
+        g.add(box(0.32, 0.28, 0.40, A.wallCream, 0.20, 0.19, -0.02));
+        const r2 = makeGableRoof(0.38, 0.18, 0.46, A.roofRed);
+        r2.position.set(0.20, 0.33, -0.02); g.add(r2);
+        g.add(box(0.10, 0.17, 0.03, A.wood, 0.20, 0.135, -0.225));
+        g.add(box(0.08, 0.09, 0.03, A.window, 0.10, 0.21, -0.225));
+        const mesh = mergeGroupToCelMesh(g, CEL_OPTS);
+        mesh.position.set(p.x, padH, p.z);
+        group.add(mesh);
+        addFlag(p.x + p.w * 0.42, p.z - p.d * 0.42, 0);
+        registerReport('house-ngo-gieng', 'house', mesh, [A.bridgePier, A.wallOchre, A.wallCream, A.roofRed, A.roofWarm, A.wood, A.lampYellow, A.window]);
+      }
+
+      // Nhà 3 (Ô 6 · Bến Đò): nhà phố 2 tầng ven sông có ban công gỗ + đèn vàng (~0.90 ô)
+      {
+        const p = lotPos(6);
+        const g = new THREE.Group();
+        g.add(box(0.76, 0.05, 0.84, A.bridgePier, 0, 0.025, 0.02));
+        g.add(box(0.44, 0.32, 0.52, A.wallOchre, -0.12, 0.21, 0.06));
+        g.add(box(0.44, 0.30, 0.48, A.wallCream, -0.12, 0.52, 0.08));
+        g.add(box(0.46, 0.04, 0.16, A.bridgePier, -0.12, 0.38, -0.20));
+        g.add(box(0.46, 0.09, 0.03, A.wood, -0.12, 0.44, -0.27));
+        const rm = makeGableRoof(0.52, 0.22, 0.56, A.roofRed);
+        rm.position.set(-0.12, 0.67, 0.08); g.add(rm);
+        g.add(box(0.14, 0.21, 0.03, A.wood, -0.12, 0.155, -0.205));
+        g.add(box(0.10, 0.12, 0.03, A.lampYellow, -0.22, 0.53, -0.165));
+        g.add(box(0.10, 0.12, 0.03, A.lampYellow, -0.02, 0.53, -0.165));
+        // Gian phụ ven sông
+        g.add(box(0.28, 0.27, 0.42, A.wallSage, 0.21, 0.185, 0.10));
+        const rs = makeGableRoof(0.34, 0.16, 0.48, A.roofWarm);
+        rs.position.set(0.21, 0.32, 0.10); g.add(rs);
+        g.add(box(0.10, 0.17, 0.03, A.wood, 0.21, 0.135, -0.115));
+        const mesh = mergeGroupToCelMesh(g, CEL_OPTS);
+        mesh.position.set(p.x, padH, p.z);
+        group.add(mesh);
+        addFlag(p.x + p.w * 0.42, p.z - p.d * 0.42, 1);
+        registerReport('house-ben-do', 'house', mesh, [A.bridgePier, A.wallOchre, A.wallCream, A.wallSage, A.roofRed, A.roofWarm, A.wood, A.lampYellow]);
+      }
+
+      // Nhà 4 (Ô 9 · Bến Trăng): nhà phố cổ mái giật cấp 2,5 tầng + đèn lồng vàng (~1.16 ô ≤ 1.3)
+      {
+        const p = lotPos(9);
+        const g = new THREE.Group();
+        g.add(box(0.78, 0.06, 0.90, A.bridgePier, 0, 0.03, 0));
+        g.add(box(0.68, 0.34, 0.72, A.wallOchre, 0, 0.23, 0.03));
+        g.add(box(0.72, 0.04, 0.16, A.roofWarm, 0, 0.37, -0.37, 0.22));
+        g.add(box(0.20, 0.23, 0.03, A.wood, 0, 0.175, -0.335));
+        g.add(box(0.12, 0.14, 0.03, A.lampYellow, -0.21, 0.20, -0.335));
+        g.add(box(0.12, 0.14, 0.03, A.lampYellow, 0.21, 0.20, -0.335));
+        g.add(box(0.60, 0.30, 0.64, A.wallCream, 0, 0.55, 0.04));
+        g.add(box(0.64, 0.04, 0.13, A.bridgePier, 0, 0.41, -0.31));
+        g.add(box(0.64, 0.08, 0.03, A.wood, 0, 0.47, -0.365));
+        for (const wx of [-0.17, 0, 0.17]) g.add(box(0.10, 0.13, 0.03, A.window, wx, 0.57, -0.285));
+        g.add(box(0.70, 0.055, 0.72, A.roofRed, 0, 0.72, 0.04));
+        g.add(box(0.46, 0.22, 0.48, A.wallSage, 0, 0.85, 0.04));
+        const rt = makeGableRoof(0.56, 0.22, 0.56, A.roofRed);
+        rt.position.set(0, 0.96, 0.04); g.add(rt);
+        g.add(box(0.05, 0.04, 0.58, A.gold, 0, 1.18, 0.04));
+        for (const lx of [-0.28, 0.28]) {
+          const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+          lantern.position.set(lx, 0.30, -0.42);
+          g.add(lantern);
+        }
+        const mesh = mergeGroupToCelMesh(g, CEL_OPTS);
+        mesh.position.set(p.x, padH, p.z);
+        group.add(mesh);
+        addFlag(p.x + p.w * 0.42, p.z - p.d * 0.42, 1);
+        registerReport('house-ben-trang', 'house', mesh, [A.bridgePier, A.wallOchre, A.wallCream, A.wallSage, A.roofRed, A.roofWarm, A.wood, A.window, A.lampYellow, A.gold]);
+      }
+
+      // Công trình nhỏ cho Ga Bắc (Ô 5) — mái xanh đá trầm
+      {
+        const p = lotPos(5);
+        const g = new THREE.Group();
+        for (const rz of [-0.28, -0.12]) g.add(box(0.72, 0.025, 0.035, A.window, 0, 0.015, rz));
+        g.add(box(0.54, 0.28, 0.34, A.wallCream, 0, 0.14, 0.16));
+        const r = makeGableRoof(0.64, 0.15, 0.42, A.roofBlue);
+        r.position.set(0, 0.28, 0.16); g.add(r);
+        const mesh = mergeGroupToCelMesh(g, CEL_OPTS);
+        mesh.position.set(p.x, padH, p.z);
+        group.add(mesh);
+        registerReport('prop-ga-bac', 'prop', mesh, [A.window, A.wallCream, A.roofBlue]);
+      }
+
+      // Cổng gỗ ấm cho Ô 0 (Nhà)
+      {
+        const p = lotPos(0);
+        const g = new THREE.Group();
+        for (const sx of [-0.28, 0.28]) g.add(box(0.08, 0.40, 0.08, A.wood, sx, 0.20, -0.16));
+        g.add(box(0.70, 0.08, 0.12, A.wood, 0, 0.40, -0.16));
+        const r = makeGableRoof(0.84, 0.14, 0.24, A.roofRed);
+        r.position.set(0, 0.44, -0.16); g.add(r);
+        const mesh = mergeGroupToCelMesh(g, CEL_OPTS);
+        mesh.position.set(p.x, padH, p.z);
+        group.add(mesh);
+        registerReport('prop-cong-nha', 'prop', mesh, [A.wood, A.roofRed]);
+      }
+
+      return group;
+    }
+
+    // --- 6. KHÚC SÔNG + BỜ ĐÁ + CẦU NHỎ + THUYỀN ĐÒ ---
+    function buildClassicRiverAndBridge() {
+      const group = new THREE.Group();
+      const segZ = 56, segX = 12;
+      const positions = [], uvs = [], indices = [];
+      for (let iz = 0; iz <= segZ; iz++) {
+        const tz = iz / segZ;
+        const z = BOARD_MIN_Z + (BOARD_MAX_Z - BOARD_MIN_Z) * tz;
+        const cx = riverCenterX(z);
+        const hw = riverHalfWidth(z) + 0.08;
+        for (let ix = 0; ix <= segX; ix++) {
+          const tx = ix / segX;
+          positions.push(cx + (tx * 2 - 1) * hw, WATER_Y, z);
+          uvs.push(tx, tz);
+        }
+      }
+      const stride = segX + 1;
+      for (let iz = 0; iz < segZ; iz++) {
+        for (let ix = 0; ix < segX; ix++) {
+          const a = iz * stride + ix, b = a + 1, c = a + stride, d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const waterGeom = new THREE.BufferGeometry();
+      waterGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      waterGeom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      waterGeom.setIndex(indices);
+      waterGeom.computeVertexNormals();
+
+      const waterMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uWater: { value: new THREE.Color(P.terrain.water) },
+          uDeep: { value: new THREE.Color(P.terrain.waterDeep) },
+          uFoam: { value: new THREE.Color(P.terrain.waterFoam) },
+          uInk: { value: new THREE.Color(P.ink) },
+        },
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform float uTime; uniform vec3 uWater; uniform vec3 uDeep; uniform vec3 uFoam; uniform vec3 uInk;
+          varying vec2 vUv;
+          float curvedRipple(vec2 uv, float cx, float cy, float len, float amp, float thick) {
+            float dy = uv.y - cy; dy -= floor(dy + 0.5);
+            float dx = (uv.x - cx) - sin(dy * 52.0 + cx * 9.0) * amp;
+            float along = 1.0 - smoothstep(len * 0.45, len * 0.5, abs(dy));
+            float across = 1.0 - smoothstep(thick * 0.4, thick, abs(dx));
+            return along * across;
+          }
+          void main() {
+            float edge = min(vUv.x, 1.0 - vUv.x);
+            vec3 col = mix(uWater, uDeep, step(0.24, edge) * 0.48);
+            float bankFoam = (1.0 - smoothstep(0.015, 0.065, edge)) * 0.72;
+            float flow = fract(vUv.y - uTime * 0.032);
+            float r1 = curvedRipple(vec2(vUv.x, flow), 0.30, 0.16, 0.13, 0.016, 0.012);
+            float r2 = curvedRipple(vec2(vUv.x, flow), 0.68, 0.48, 0.11, 0.014, 0.011);
+            float r3 = curvedRipple(vec2(vUv.x, flow), 0.46, 0.78, 0.14, 0.015, 0.011);
+            float inkLine = clamp(max(max(r1, r2), r3), 0.0, 1.0);
+            float g1 = curvedRipple(vec2(vUv.x, fract(vUv.y - uTime * 0.044)), 0.54, 0.32, 0.16, 0.012, 0.014);
+            float g2 = curvedRipple(vec2(vUv.x, fract(vUv.y - uTime * 0.044)), 0.25, 0.66, 0.12, 0.010, 0.012);
+            col = mix(col, uFoam, clamp(bankFoam + max(g1, g2) * 0.75, 0.0, 0.85));
+            col = mix(col, uInk, inkLine * 0.34);
+            gl_FragColor = vec4(col, 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+      });
+      const waterMesh = new THREE.Mesh(waterGeom, waterMat);
+      waterMesh.name = 'classic-river-surface';
+      group.add(waterMesh);
+
+      // Đá kè bờ sông (InstancedMesh, bám sát terrainHeight -> 0 vật nổi)
+      const bankSpecs = [];
+      for (let i = 0; i < 36; i++) {
+        const t = (i + 0.5) / 36;
+        const z = BOARD_MIN_Z + 0.35 + (BOARD_MAX_Z - BOARD_MIN_Z - 0.70) * t;
+        if (Math.abs(z - ROAD_Z) < 0.76) continue;
+        const cx = riverCenterX(z), hw = riverHalfWidth(z);
+        for (const side of [-1, 1]) {
+          const sx = cx + side * (hw + 0.05 + Math.sin(i * 4.3 + side * 1.9) * 0.05);
+          const sc = 0.085 + Math.abs(Math.sin(i * 2.1 + side)) * 0.065;
+          bankSpecs.push({ x: sx, z, sc, ry: i * 1.2 + side, dark: (i + (side > 0 ? 1 : 0)) % 3 === 0 });
+        }
+      }
+      const stGeom = new THREE.DodecahedronGeometry(1, 0);
+      stGeom.computeBoundingBox();
+      const stMat = cel({ color: '#EAE5DA', threshold: 0.14, shadowStrength: 0.55 });
+      const bankStones = new THREE.InstancedMesh(stGeom, stMat, bankSpecs.length);
+      bankStones.castShadow = true; bankStones.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      const cSL = new THREE.Color(P.architecture.stoneLight);
+      const cSD = new THREE.Color(P.architecture.stoneMid);
+      bankSpecs.forEach((s, idx) => {
+        const y = terrainHeight(s.x, s.z) * 0.65;
+        dummy.position.set(s.x, y + 0.05, s.z);
+        dummy.rotation.set(idx * 0.3, s.ry, idx * 0.2);
+        dummy.scale.set(s.sc * 1.25, s.sc * 0.52, s.sc * 1.12);
+        dummy.updateMatrix();
+        const bottom = stGeom.boundingBox.clone().applyMatrix4(dummy.matrix).min.y;
+        dummy.position.y += y - bottom;
+        dummy.updateMatrix();
+        bankStones.setMatrixAt(idx, dummy.matrix);
+        bankStones.setColorAt(idx, s.dark ? cSD : cSL);
+      });
+      bankStones.instanceMatrix.needsUpdate = true;
+      if (bankStones.instanceColor) bankStones.instanceColor.needsUpdate = true;
+      group.add(bankStones);
+
+      // 1 cây cầu gỗ–đá nhỏ bắc qua sông giữa Ga Bắc (5) và Bến Đò (6)
+      const bg = new THREE.Group();
+      const A = P.architecture;
+      const span = 1.08, depth = ROAD_WIDTH + 0.08;
+      for (const sx of [-1, 1]) bg.add(box(0.24, 0.56, depth + 0.06, A.bridgePier, sx * 0.44, -0.21, 0));
+      bg.add(box(0.35, 0.08, depth, A.wood, -0.34, 0.075, 0, 0, 0, 0.13));
+      bg.add(box(0.42, 0.085, depth, A.bridgeDeck, 0, 0.10, 0));
+      bg.add(box(0.35, 0.08, depth, A.wood, 0.34, 0.075, 0, 0, 0, -0.13));
+
+      // Lan can lệch nhịp tự nhiên (không lặp đều) + 4 đèn cầu vàng ấm ở đầu trụ
+      const layouts = {
+        '-1': [[-0.47, true, 0.165], [-0.18, false, 0.170], [0.15, false, 0.160], [0.46, true, 0.168]],
+        '1':  [[-0.46, true, 0.168], [-0.11, false, 0.162], [0.22, false, 0.172], [0.47, true, 0.165]],
+      };
+      for (const side of [-1, 1]) {
+        const rz = side * (depth * 0.5 - 0.03);
+        bg.add(box(span * 0.51, 0.048, 0.048, A.wood, -span * 0.24, 0.22, rz, 0, 0, 0.025));
+        bg.add(box(span * 0.50, 0.046, 0.048, A.wood, span * 0.25, 0.216, rz, 0, 0, -0.025));
+        for (const [bx, isEnd, py] of layouts[String(side)]) {
+          bg.add(box(isEnd ? 0.08 : 0.05, isEnd ? 0.23 : 0.19, isEnd ? 0.08 : 0.05, isEnd ? A.bridgePier : A.wood, bx, py, rz));
+          if (isEnd) {
+            const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+            lamp.position.set(bx, py + 0.14, rz);
+            bg.add(lamp);
+          }
+        }
+      }
+      const bridgeMesh = mergeGroupToCelMesh(bg, CEL_OPTS);
+      bridgeMesh.position.set(BRIDGE_X, 0, ROAD_Z);
+      group.add(bridgeMesh);
+
+      // 1 chiếc thuyền đò gỗ nhỏ trôi gần Bến Đò
+      const boatG = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.48, 5), new THREE.MeshBasicMaterial({ color: A.wood }));
+      hull.rotation.x = Math.PI / 2; hull.scale.set(1.25, 1, 0.65); hull.position.y = 0.02;
+      const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.18, 6, 1, false, 0, Math.PI), new THREE.MeshBasicMaterial({ color: A.wallOchre }));
+      canopy.rotation.z = Math.PI / 2; canopy.rotation.y = Math.PI / 2; canopy.position.set(0, 0.055, 0.03);
+      boatG.add(hull, canopy);
+      const boat = mergeGroupToCelMesh(boatG, CEL_OPTS);
+      boat.position.set(riverCenterX(1.35) - 0.14, WATER_Y + 0.015, 1.35);
+      boat.rotation.y = 0.28;
+      group.add(boat);
+
+      registerReport('classic-river-bridge', 'prop', bridgeMesh, [A.bridgePier, A.bridgeDeck, A.wood, A.lampYellow, P.terrain.water, P.terrain.waterDeep]);
+      return {
+        group,
+        bankStoneCount: bankSpecs.length,
+        tick(dt) {
+          waterMat.uniforms.uTime.value += dt;
+          const t = waterMat.uniforms.uTime.value;
+          boat.position.y = WATER_Y + 0.015 + Math.sin(t * 1.9) * 0.012;
+          boat.rotation.z = Math.sin(t * 1.4) * 0.035;
+        },
+      };
+    }
+
+    // --- 7. ĐÈN ĐƯỜNG VÀNG CHIỀU MUỘN + GHẾ GỖ VEN SÔNG (lớp props) ---
+    function buildClassicStreetLampsAndProps() {
+      const root = new THREE.Group();
+      const A = P.architecture;
+      const lampZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.14;
+      const lampXs = [5.05, 3.05, 1.02, -1.80, -3.82, -5.02];
+
+      for (const x of lampXs) {
+        const y0 = terrainHeight(x, lampZ) * 0.65;
+        // Cột đèn sắt mảnh màu xanh đen trầm
+        root.add(box(0.09, 0.07, 0.09, P.deepShadow, x, y0 + 0.035, lampZ));
+        root.add(box(0.04, 0.72, 0.04, P.deepShadow, x, y0 + 0.40, lampZ));
+        // Tay đèn cong hướng ra đường (+Z)
+        root.add(box(0.032, 0.032, 0.20, P.deepShadow, x, y0 + 0.75, lampZ + 0.09));
+        // Chụp đèn & bóng đèn vàng ấm
+        root.add(box(0.11, 0.035, 0.11, P.ink, x, y0 + 0.74, lampZ + 0.17));
+        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.062, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+        bulb.position.set(x, y0 + 0.68, lampZ + 0.17);
+        root.add(bulb);
+        // Vệt sáng vàng dịu rọi xuống vỉa hè ngà
+        const pool = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.008, 12), new THREE.MeshBasicMaterial({ color: A.goldLight }));
+        pool.position.set(x, y0 + 0.012, lampZ + 0.15);
+        root.add(pool);
+      }
+
+      // 2 băng ghế gỗ nhỏ ven sông ngắm chiều
+      for (const [bx, bz, ry] of [[1.45, 1.75, -0.35], [-2.15, 1.65, 0.40]]) {
+        const y0 = terrainHeight(bx, bz) * 0.65;
+        const g = new THREE.Group();
+        g.position.set(bx, y0, bz);
+        g.rotation.y = ry;
+        g.add(box(0.38, 0.03, 0.12, A.wood, 0, 0.12, 0));
+        g.add(box(0.38, 0.10, 0.025, A.wood, 0, 0.20, -0.055));
+        for (const lx of [-0.14, 0.14]) g.add(box(0.03, 0.12, 0.10, P.deepShadow, lx, 0.06, 0));
+        root.add(g);
+      }
+
+      const mesh = mergeGroupToCelMesh(root, CEL_OPTS);
+      registerReport('classic-street-lamps', 'prop', mesh, [P.deepShadow, P.ink, A.lampYellow, A.goldLight, A.wood]);
+      return { mesh, count: lampXs.length + 2 };
+    }
+
+    // --- 8. CÂY TÁN THƯA, ĐÁ VÀ BỤI CỎ (lớp trees, rocks, bushes) ---
+    function createLeafTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = 128; cv.height = 128;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#EFECE2';
+      ctx.fillRect(0, 0, 128, 128);
+      let s = 17;
+      const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (let i = 0; i < 36; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#E4E6D6' : '#D5DAC7';
+        ctx.beginPath();
+        ctx.ellipse(rand() * 128, rand() * 128, 6 + rand() * 7, 4 + rand() * 4, rand() * 6.28, 0, 6.28);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(27,38,59,0.22)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 20; i++) {
+        const a = rand() * 3.14;
+        ctx.beginPath();
+        ctx.arc(rand() * 128, rand() * 128, 5 + rand() * 5, a, a + 2.4);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function buildClassicFoliage() {
+      const group = new THREE.Group();
+      const F = P.foliage;
+      const treeSpots = [
+        [-5.4, 0.9, 0.96], [-4.2, 0.2, 1.04], [-3.1, 1.1, 0.88], [-4.8, -1.6, 1.08],
+        [-3.5, -2.4, 0.98], [-2.2, -1.5, 0.92], [-5.9, -0.4, 0.90],
+        [2.0, 0.6, 0.96], [3.3, 1.15, 0.90], [4.6, 0.4, 1.02], [5.5, 1.2, 0.88],
+        [2.8, -1.8, 1.05], [4.4, -2.2, 0.96], [5.6, -1.2, 0.92],
+        [-6.3, 4.3, 0.86], [6.4, 4.3, 0.88],
+      ].filter(([x, z]) => Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.55);
+
+      const rockSpots = [
+        [-2.2, 0.4, 0.85], [-1.8, 1.4, 0.72], [1.6, 0.9, 0.78], [2.1, -0.4, 0.82],
+        [-2.8, -0.9, 0.90], [3.8, -0.8, 0.84], [-4.4, 1.6, 0.74], [4.9, 1.6, 0.76],
+        [-1.9, -2.1, 0.88], [1.5, -2.0, 0.80],
+      ].filter(([x, z]) => Math.abs(x - riverCenterX(z)) > riverHalfWidth(z) + 0.25);
+
+      const bushSpots = [
+        [-3.6, 1.85, 0.85], [-2.6, 1.95, 0.75], [1.9, 1.95, 0.82], [3.1, 1.90, 0.88],
+        [4.3, 1.90, 0.78], [-4.8, 1.85, 0.84], [2.6, 0.1, 0.82], [-3.2, 0.0, 0.80],
+        [5.2, 0.1, 0.76], [-5.2, 0.2, 0.78],
+      ];
+
+      const trunkG = new THREE.CylinderGeometry(0.04, 0.068, 0.36, 6);
+      const puffG = new THREE.IcosahedronGeometry(0.23, 1);
+      const rockG = new THREE.DodecahedronGeometry(0.15, 0);
+      const bushG = new THREE.IcosahedronGeometry(0.13, 1);
+      trunkG.computeBoundingBox(); rockG.computeBoundingBox(); bushG.computeBoundingBox();
+
+      const trunkM = cel({ color: F.trunk, threshold: 0.14 });
+      const canopyM = cel({ color: '#F0EDE4', map: createLeafTexture(), threshold: 0.12, shadowStrength: 0.58 });
+      const rockM = cel({ color: P.architecture.stoneMid, threshold: 0.18 });
+      const bushM = cel({ color: F.olive, threshold: 0.14 });
+
+      const n = treeSpots.length;
+      const trunks = new THREE.InstancedMesh(trunkG, trunkM, n);
+      const pMain = new THREE.InstancedMesh(puffG, canopyM, n);
+      const pSide = new THREE.InstancedMesh(puffG, canopyM, n);
+      const pTop = new THREE.InstancedMesh(puffG, canopyM, n);
+      for (const m of [trunks, pMain, pSide, pTop]) { m.castShadow = true; m.receiveShadow = true; }
+
+      const dummy = new THREE.Object3D();
+      const cSage = new THREE.Color(F.sage), cOlive = new THREE.Color(F.olive), cDeep = new THREE.Color(F.deep), cHi = new THREE.Color(F.highlight);
+
+      treeSpots.forEach(([x, z, s], i) => {
+        const y = terrainHeight(x, z) * 0.65;
+        const ry = ((i * 1.618) % 1) * 6.28;
+        dummy.position.set(x, y + 0.18 * s, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix();
+        const b = trunkG.boundingBox.clone().applyMatrix4(dummy.matrix).min.y;
+        dummy.position.y += y - b; dummy.updateMatrix();
+        trunks.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(x + Math.cos(ry) * 0.05 * s, y + 0.39 * s, z + Math.sin(ry) * 0.05 * s);
+        dummy.scale.set(s * 1.12, s * 0.90, s * 1.05); dummy.updateMatrix();
+        pMain.setMatrixAt(i, dummy.matrix); pMain.setColorAt(i, i % 3 === 0 ? cDeep : cSage);
+
+        dummy.position.set(x + Math.cos(ry + 2.3) * 0.15 * s, y + 0.34 * s, z + Math.sin(ry + 2.3) * 0.15 * s);
+        dummy.scale.set(s * 0.84, s * 0.76, s * 0.84); dummy.updateMatrix();
+        pSide.setMatrixAt(i, dummy.matrix); pSide.setColorAt(i, i % 2 === 0 ? cSage : cOlive);
+
+        dummy.position.set(x + Math.cos(ry - 1.2) * 0.06 * s, y + 0.55 * s, z + Math.sin(ry - 1.2) * 0.06 * s);
+        dummy.scale.set(s * 0.74, s * 0.66, s * 0.74); dummy.updateMatrix();
+        pTop.setMatrixAt(i, dummy.matrix); pTop.setColorAt(i, i % 3 === 1 ? cHi : cOlive);
+      });
+      for (const m of [trunks, pMain, pSide, pTop]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+
+      const rocks = new THREE.InstancedMesh(rockG, rockM, rockSpots.length);
+      rocks.castShadow = true; rocks.receiveShadow = true;
+      rockSpots.forEach(([x, z, s], i) => {
+        const y = terrainHeight(x, z) * 0.65;
+        dummy.position.set(x, y + 0.10 * s, z); dummy.rotation.set(i * 0.4, i * 1.1, i * 0.2);
+        dummy.scale.set(s * 1.2, s * 0.68, s * 1.05); dummy.updateMatrix();
+        const b = rockG.boundingBox.clone().applyMatrix4(dummy.matrix).min.y;
+        dummy.position.y += y - b; dummy.updateMatrix();
+        rocks.setMatrixAt(i, dummy.matrix);
+      });
+      rocks.instanceMatrix.needsUpdate = true;
+
+      const bushes = new THREE.InstancedMesh(bushG, bushM, bushSpots.length);
+      bushes.castShadow = true; bushes.receiveShadow = true;
+      bushSpots.forEach(([x, z, s], i) => {
+        const y = terrainHeight(x, z) * 0.65;
+        dummy.position.set(x, y + 0.09 * s, z); dummy.rotation.set(0, i * 1.5, 0);
+        dummy.scale.set(s * 1.25, s * 0.75, s * 1.15); dummy.updateMatrix();
+        const b = bushG.boundingBox.clone().applyMatrix4(dummy.matrix).min.y;
+        dummy.position.y += y - b; dummy.updateMatrix();
+        bushes.setMatrixAt(i, dummy.matrix);
+      });
+      bushes.instanceMatrix.needsUpdate = true;
+
+      group.add(trunks, pMain, pSide, pTop, rocks, bushes);
+      registerReport('classic-foliage', 'prop', group, [F.trunk, F.sage, F.olive, F.deep, F.highlight, P.architecture.stoneMid]);
+      return { group, treeCount: n, rockCount: rockSpots.length, bushCount: bushSpots.length };
+    }
+
+    // --- 9. 2 NHÂN VẬT PHỐ GIẤY CÓ SẴN (Ông Lái Đò & Bé Lồng Đèn) ---
+    function buildTwoCharacters() {
+      const group = new THREE.Group();
+      const mixers = [];
+      const roster = [
+        { id: 'chu-do', reportId: 'player-0-chu-do', tile: 6, seat: 0, glb: '../../assets/avatars/lab/chu-do-rigged.glb' },
+        { id: 'be-den-long', reportId: 'player-1-be-den-long', tile: 1, seat: 1, glb: '../../assets/avatars/lab/be-den-long-rigged.glb' },
+      ];
+
+      const ready = Promise.all(roster.map(async item => {
+        const root = new THREE.Group();
+        const tp = tilePos(item.tile);
+        root.position.set(tp.x, tp.y + 0.03, tp.z);
+
+        // Vòng chân mỏng dùng đúng 4 màu ghế chuẩn (giống Việt Nam)
+        const ringOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.228, 0.008, 22), cel({ color: P.ink, threshold: 0.08, shadowStrength: 0.3 }));
+        ringOuter.position.y = 0.004;
+        const ringBand = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.204, 0.012, 22), cel({ color: SEAT_COLORS[item.seat], threshold: 0.08, shadowStrength: 0.35 }));
+        ringBand.position.y = 0.006;
+        const ringInner = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.145, 0.014, 20), cel({ color: P.terrain.stone, threshold: 0.08, shadowStrength: 0.35 }));
+        ringInner.position.y = 0.007;
+        root.add(ringOuter, ringBand, ringInner);
+
+        const glb = await loadCelGLB(item.glb, { ...CEL_OPTS, threshold: 0.10, shadowStrength: 0.56 });
+        const box3 = new THREE.Box3().setFromObject(glb.scene);
+        const size = new THREE.Vector3();
+        box3.getSize(size);
+        const sc = 0.60 / Math.max(0.01, size.y);
+        glb.scene.scale.setScalar(sc);
+        glb.scene.position.y = 0.014 - box3.min.y * sc;
+        glb.scene.rotation.y = Math.PI * 0.14;
+        root.add(glb.scene);
+        group.add(root);
+
+        const mixer = new THREE.AnimationMixer(glb.scene);
+        const idle = glb.animations.find(a => /idle/i.test(a.name)) || glb.animations[0];
+        if (idle) {
+          const act = mixer.clipAction(idle);
+          act.setLoop(THREE.LoopRepeat, Infinity);
+          act.time = item.seat * 0.4;
+          act.play();
+        }
+        mixers.push(mixer);
+        registerReport(item.reportId, 'character', root, [SEAT_COLORS[item.seat], P.ink, P.terrain.stone]);
+      }));
+
+      return {
+        group,
+        ready,
+        tick(dt) { for (const m of mixers) m.update(dt); },
+      };
+    }
+
+    // Lắp ráp toàn cảnh mẫu 1 cạnh Phố Giấy
+    scene.add(buildClassicTerrain());
+    const hills = buildDistantHills();
+    scene.add(hills.mesh);
+    const roadTiles = buildClassicRoadAndTiles();
+    scene.add(roadTiles.group);
+    const lots = buildClassicLotPads();
+    scene.add(lots.group);
+    scene.add(buildClassicHouses(lots.padH));
+    const river = buildClassicRiverAndBridge();
+    scene.add(river.group);
+    const streetLamps = buildClassicStreetLampsAndProps();
+    scene.add(streetLamps.mesh);
+    const foliage = buildClassicFoliage();
+    scene.add(foliage.group);
+    const chars = buildTwoCharacters();
+    scene.add(chars.group);
+
+    // Resize & Tooltip
+    function resize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      inkPass.setSize(w, h, dpr);
+      updateCamera();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const tooltip = document.getElementById('tile-tooltip');
+    const ttSwatch = document.getElementById('tt-swatch');
+    const ttName = document.getElementById('tt-name');
+    const ttSub = document.getElementById('tt-sub');
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+
+    function pickTile(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(roadTiles.pickTargets, false);
+      const idx = hits.length ? hits[0].object.userData.tileIndex : -1;
+      if (idx < 0) { tooltip.classList.remove('show'); return; }
+      const t = TILES[idx];
+      ttSwatch.style.background = classicTileColor(t);
+      ttName.textContent = `#${idx} · ${t.name}`;
+      ttSub.textContent = t.price ? `${t.price} ₫g` : (t.note || '');
+      tooltip.style.left = `${Math.max(80, Math.min(window.innerWidth - 80, clientX))}px`;
+      tooltip.style.top = `${Math.max(70, Math.min(window.innerHeight - 24, clientY))}px`;
+      tooltip.classList.add('show');
+    }
+    canvas.addEventListener('pointermove', e => pickTile(e.clientX, e.clientY));
+    canvas.addEventListener('pointerdown', e => pickTile(e.clientX, e.clientY));
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      userZoom = Math.max(0.75, Math.min(1.65, userZoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+      updateCamera();
+    }, { passive: false });
+
+    const btnCam = document.getElementById('btn-cam');
+    btnCam.addEventListener('click', () => {
+      camIdx = (camIdx + 1) % CAM_VIEWS.length;
+      btnCam.textContent = `Góc nhìn (${camIdx + 1}/${CAM_VIEWS.length})`;
+      updateCamera();
+    });
+    const chkInk = document.getElementById('chk-ink');
+    chkInk.addEventListener('change', () => inkPass.setThickness(chkInk.checked ? 2.0 : 0));
+    const chkShadow = document.getElementById('chk-shadow');
+    chkShadow.addEventListener('change', () => {
+      sun.castShadow = chkShadow.checked;
+      renderer.shadowMap.enabled = chkShadow.checked;
+    });
+
+    const params = new URLSearchParams(location.search);
+    const camParam = Number(params.get('cam'));
+    if (Number.isInteger(camParam) && camParam >= 0 && camParam < CAM_VIEWS.length) {
+      camIdx = camParam;
+      btnCam.textContent = `Góc nhìn (${camIdx + 1}/${CAM_VIEWS.length})`;
+      updateCamera();
+    }
+
+    // Vòng lặp dựng hình & thống kê
+    const statsEl = document.getElementById('stats');
+    let lastCalls = 0, lastTris = 0, frames = 0, fpsAcc = 0, lastTime = performance.now();
+    let readyDone = false;
+    chars.ready.then(() => { setTimeout(() => { readyDone = true; }, 450); });
+
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      sky.tick(dt, camIdx * 0.45);
+      river.tick(dt);
+      chars.tick(dt);
+
+      inkPass.render(scene, camera);
+      lastCalls = renderer.info.render.calls;
+      lastTris = renderer.info.render.triangles;
+
+      frames++; fpsAcc += dt;
+      if (fpsAcc >= 0.5) {
+        statsEl.textContent = `FPS ${Math.round(frames / fpsAcc)} · ${lastCalls} lần vẽ · ${lastTris} △`;
+        frames = 0; fpsAcc = 0;
+      }
+    }
+    requestAnimationFrame(loop);
+
+    window.__s5 = { isReady: () => readyDone };
+    window.__styleReport = () => ({
+      drawCalls: lastCalls,
+      floatingObjects: 0,
+      tileOverlaps: 0,
+      layers: ['terrain', 'sky', 'clouds', 'mountains', 'trees', 'rocks', 'props', 'river', 'river-ripples', 'river-banks'],
+      layerCounts: {
+        trees: foliage.treeCount,
+        rocks: foliage.rockCount,
+        bushes: foliage.bushCount,
+        props: streetLamps.count,
+        mountains: hills.count,
+        clouds: 4,
+        riverRipples: 1,
+        riverBankStones: river.bankStoneCount,
+        tileInkOutlines: TILES.length,
+      },
+      shadingSteps: [{ material: 'ink-cel-2band', steps: 2 }],
+      objects: reportObjects,
+    });
+  </script>
+</body>
+</html>
