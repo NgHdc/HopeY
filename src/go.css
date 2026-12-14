@@ -276,4 +276,5 @@ body.gfx-3d .pieces-layer { display: none; }
 body.gfx-3d .go-stage { transform: none !important; }
 .game.go .go-players .pl { box-shadow: inset 4px 0 0 var(--seat, transparent), var(--shadow); }
 .gfx-toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 60; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 8px 12px; width: max-content; max-width: min(560px, calc(100vw - 24px)); background: var(--paper); border: 2px solid var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.bubble-3d { position: fixed; transform: translate(-50%, -100%); width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; z-index: 5; pointer-events: none; }
 .gfx-toast span { flex: 1 1 14em; text-align: center; }

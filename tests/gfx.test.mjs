@@ -1,23 +1,35 @@
 // K9 · Chọn đồ họa (docs/NEXT_RELEASE.md Đợt 1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveGfx, gfxToggleLabel, createFpsGuard } from '../src/ui/gfx.js';
+import { resolveGfx, gfxToggleLabel, createFpsGuard, supports3d } from '../src/ui/gfx.js';
 
 test('resolveGfx: không WebGL thì luôn Đơn giản', () => {
   assert.equal(resolveGfx({ param: '3d', stored: '3d', webgl: false }), 'simple');
 });
 
-test('resolveGfx: URL > đã lưu > mặc định 3D; giá trị lạ bị bỏ', () => {
-  assert.equal(resolveGfx({}), '3d');
+test('supports3d: chỉ map Việt Nam, ván thường, tối đa 4 người', () => {
+  const S = n => ({ players: Array.from({ length: n }, () => ({})) });
+  assert.equal(supports3d(S(2), 'vietnam'), true);
+  assert.equal(supports3d(S(4), 'vietnam'), true);
+  assert.equal(supports3d(S(5), 'vietnam'), false);
+  assert.equal(supports3d(S(2), 'classic'), false);
+  assert.equal(supports3d({ ...S(2), xl: {} }, 'vietnam'), false);
+  assert.equal(supports3d({ ...S(2), layout: [] }, 'vietnam'), false);
+  assert.equal(supports3d(null, 'vietnam'), false);
+});
+
+test('resolveGfx: URL > đã lưu > mặc định Đơn giản; giá trị lạ bị bỏ', () => {
+  assert.equal(resolveGfx({}), 'simple');
   assert.equal(resolveGfx({ stored: 'simple' }), 'simple');
   assert.equal(resolveGfx({ param: '3d', stored: 'simple' }), '3d');
   assert.equal(resolveGfx({ param: 'xyz', stored: 'simple' }), 'simple');
-  assert.equal(resolveGfx({ stored: 42 }), '3d');
+  assert.equal(resolveGfx({ stored: 42 }), 'simple');
+  assert.equal(resolveGfx({ stored: '3d' }), '3d');
 });
 
 test('gfxToggleLabel: nút nói chế độ sẽ chuyển sang, ẩn khi không có WebGL', () => {
   assert.equal(gfxToggleLabel('3d'), 'Đồ họa: Đơn giản');
-  assert.equal(gfxToggleLabel('simple'), 'Đồ họa: 3D');
+  assert.equal(gfxToggleLabel('simple'), 'Đồ họa: 3D (thử nghiệm)');
   assert.equal(gfxToggleLabel('3d', false), null);
 });
 

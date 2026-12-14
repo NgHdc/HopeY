@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SEAT_COLORS, seatColorOf, viewFor3d, focusFor3d } from '../src/ui/board3dHost.js';
+import { SEAT_COLORS, seatColorOf, viewFor3d, focusFor3d, rosterFor3d, createBoardHost } from '../src/ui/board3dHost.js';
 import { createGame } from '../src/core/rules.js';
 
 test('màu ghế khớp assets/3d/palette-vietnam.json seatColors', () => {
@@ -34,6 +34,19 @@ test('focusFor3d: điện thoại bám ô, màn rộng chỉ lại gần khi gam
   assert.equal(focusFor3d({ narrow: true, turnTile: 7, viewTile: 12 }), 12);
   assert.equal(focusFor3d({ narrow: false, turnTile: 7 }), null);
   assert.equal(focusFor3d({ narrow: false, turnTile: 7, zoom: 3 }), 3);
+});
+
+test('rosterFor3d: nhân vật theo quân đã chọn, không theo ghế; mọi nhân vật map Việt Nam có GLB', () => {
+  const list = JSON.parse(fs.readFileSync(new URL('../assets/avatars/vietnam/avatars.json', import.meta.url), 'utf8'));
+  const av = list.avatars || list;
+  const S = createGame(['A', 'B'], { map: 'vietnam', pieces: [3, 1] });
+  assert.deepEqual(rosterFor3d(S, av).map(r => r.id), [av[3].id, av[1].id]);
+  assert.equal(rosterFor3d(S, []), null);
+  for (const a of av) assert.ok(fs.existsSync(new URL(`../assets/avatars/lab/${a.id}-rigged.glb`, import.meta.url)), a.id);
+});
+
+test('walk không có sa bàn thì xong ngay, không treo ván', async () => {
+  await createBoardHost().walk(0, [1, 2]);
 });
 
 test('main.js chỉ nạp three.js qua import() lười', () => {

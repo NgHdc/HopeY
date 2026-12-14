@@ -99,6 +99,32 @@ try {
     check(P.errs.length === 0, `${tag}: 0 lỗi console${P.errs.length ? ' — ' + P.errs.slice(0, 3).join(' | ').slice(0, 400) : ''}`);
     await P.close();
   }
+
+  // ván không lên được sa bàn (supports3d) hoặc chưa bật 3D: phải dùng bản Đơn giản, không tải three.js
+  for (const [name, q, store] of [
+    ['mặc định (chưa chọn)', 'local=2&dev'], ['Xóm lạ', 'local=2&dev&xomla&gfx=3d'], ['5 người', 'local=5&dev&gfx=3d'],
+    ['Phố Giấy', 'local=2&dev&gfx=3d', 'classic'],
+  ]) {
+    const P = await openPage(BASE + '?' + (store ? 'dev' : q));
+    if (store) { await P.ev(`localStorage.setItem('phogiay-map', JSON.stringify('${store}')); sessionStorage.clear(); location.href = '${BASE}?${q}'; true`); await sleep(1500); }
+    check(await until(() => P.ev(`__phogiay.app.screen === 'game' && !!document.querySelector('.go-stage')`), 8000), `${name}: vào bàn cờ`);
+    await sleep(1500);
+    if (store) check(await P.ev(`document.querySelector('.game.go').dataset.map === '${store}'`), `${name}: đúng map`);
+    check(await P.ev(`!document.querySelector('#board3d') && !document.body.classList.contains('gfx-3d') && !performance.getEntriesByType('resource').some(e => /three/.test(e.name))`), `${name}: bản Đơn giản, không tải three.js`);
+    check(P.errs.length === 0, `${name}: 0 lỗi console ${P.errs.slice(0, 2).join(' | ').slice(0, 300)}`);
+    await P.close();
+  }
+  // đổi đồ họa giữa lúc quân đang đi: ván không được đứng
+  {
+    const P = await openPage(BASE + '?local=2&dev&gfx=3d', 900, 700);
+    await until(() => P.ev(`!!document.querySelector('.go-stage #board3d') && !__phogiay.app.animating`), 20000);
+    await P.ev(`document.getElementById('dv1').value='5'; document.getElementById('dv2').value='6'; document.querySelector('[data-act=dev-roll]').click(); true`);
+    check(await until(() => P.ev(`__phogiay.app.animating && !!__phogiay.app.pos`), 15000), 'đổi giữa chừng: quân đang đi');
+    await P.ev(`document.querySelector('.go-drawer [data-act=gfx]').click(); true`);
+    check(await until(() => P.ev(`!__phogiay.app.animating && __phogiay.app.S.players[0].pos === 11 && !document.querySelector('#board3d')`), 8000), 'đổi giữa chừng: ván đi tiếp ở bản Đơn giản');
+    check(P.errs.length === 0, `đổi giữa chừng: 0 lỗi console ${P.errs.slice(0, 2).join(' | ').slice(0, 300)}`);
+    await P.close();
+  }
 } catch (e) { console.log('✗ lỗi:', e.message); failed++; }
 ws.close(); br.kill();
 console.log(failed ? `\n${failed} kiểm tra thất bại` : '\nTất cả kiểm tra đều qua');

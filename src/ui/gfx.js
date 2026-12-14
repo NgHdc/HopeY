@@ -3,23 +3,33 @@
 
 export const GFX_KEY = 'phogiay-gfx';
 export const GFX_MODES = ['3d', 'simple'];
+export const DEFAULT_GFX = 'simple'; // 0.11.0: 3D còn thử nghiệm, người chơi tự bật
+export const MAX_3D_SEATS = 4;       // sa bàn có 4 nhân vật, 4 màu ghế
 export const LOW_FPS = 25;      // dưới mức này…
 export const LOW_FPS_SECS = 5;  // …liên tục chừng này giây thì gợi ý chuyển sang Đơn giản
 
 const valid = m => GFX_MODES.includes(m);
 
-/** Chế độ dùng thật: tham số URL > lựa chọn đã lưu > mặc định 3D. Không có WebGL thì luôn Đơn giản. */
+/** Chế độ dùng thật: tham số URL > lựa chọn đã lưu > mặc định. Không có WebGL thì luôn Đơn giản. */
 export function resolveGfx({ param = null, stored = null, webgl = true } = {}) {
   if (!webgl) return 'simple';
   if (valid(param)) return param;
   if (valid(stored)) return stored;
-  return '3d';
+  return DEFAULT_GFX;
+}
+
+/**
+ * Ván này có lên sa bàn được không. 0.11.0: chỉ map Việt Nam, ván thường, tối đa 4 người.
+ * Xóm lạ (ô xáo, sương), Phố Giấy và ván 5–6 người dùng bản Đơn giản.
+ */
+export function supports3d(S, mapId) {
+  return Boolean(S) && mapId === 'vietnam' && !S.xl && !Array.isArray(S.layout) && S.players.length <= MAX_3D_SEATS;
 }
 
 /** Nhãn nút đổi chế độ (nút nói chế độ sẽ chuyển sang). */
 export function gfxToggleLabel(mode, webgl = true) {
   if (!webgl) return null; // không có WebGL: không hiện nút
-  return mode === '3d' ? 'Đồ họa: Đơn giản' : 'Đồ họa: 3D';
+  return mode === '3d' ? 'Đồ họa: Đơn giản' : 'Đồ họa: 3D (thử nghiệm)';
 }
 
 /**

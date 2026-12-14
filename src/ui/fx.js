@@ -13,7 +13,7 @@ const get = k => { try { return localStorage.getItem(k); } catch { return null; 
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* bỏ qua */ } };
 export const diceSrc = n => `../assets/ui/icons/dice-${n}.png`;
 
-export function createFx() {
+export function createFx({ tileRect = () => null } = {}) {
   let soundOn = get(SOUND_KEY) !== 'off';
 
   // ================= ÂM THANH (WebAudio, không cần file) =================
@@ -181,10 +181,12 @@ export function createFx() {
       setTimeout(() => c.remove(), 1000 + i * 30);
     }
   }
+  /** Khung của phần tử; ô bàn cờ thì hỏi sa bàn 3D trước (bàn CSS bị ẩn, vị trí không khớp). */
+  const rectOf = el => (el.dataset.tile != null && tileRect(+el.dataset.tile)) || el.getBoundingClientRect();
   function stamp(sel, id, cls = '') {
     const el = document.querySelector(sel);
     if (!el || !STAMPS[id]) return;
-    const r = el.getBoundingClientRect();
+    const r = rectOf(el);
     const s = stampEl(id, cls);
     s.style.left = `${r.left + r.width / 2}px`; s.style.top = `${r.top + r.height / 2}px`;
     document.body.append(s);
@@ -197,7 +199,7 @@ export function createFx() {
   function tileCenter(i) {
     const t = document.querySelector(`.board [data-tile="${i}"]`);
     if (!t) return null;
-    const r = t.getBoundingClientRect();
+    const r = rectOf(t);
     return { el: t, x: r.left + r.width / 2, y: r.top + r.height * 0.62, w: r.width };
   }
   function spawn(cls, x, y, html = '', ms = 1200) {
