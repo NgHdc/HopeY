@@ -77,7 +77,7 @@
       "file": "assets/3d/models/lots/lot-mortgaged.glb",
       "size": [
         0.82,
-        0.413,
+        0.428,
         0.82
       ],
       "anchor": [
@@ -85,8 +85,8 @@
         0,
         0
       ],
-      "triangles": 264,
-      "fileBytes": 20832,
+      "triangles": 240,
+      "fileBytes": 18384,
       "flagNode": null,
       "colors": [
         "#DFCCA6",
@@ -103,17 +103,17 @@
       "level": 1,
       "file": "assets/3d/models/lots/house-1.glb",
       "size": [
-        0.78,
-        0.589,
-        0.8
+        0.76,
+        0.532,
+        0.78
       ],
       "anchor": [
         0,
         0,
         0
       ],
-      "triangles": 164,
-      "fileBytes": 13884,
+      "triangles": 152,
+      "fileBytes": 13044,
       "flagNode": null,
       "colors": [
         "#AE5242",
@@ -134,7 +134,7 @@
       "file": "assets/3d/models/lots/house-2.glb",
       "size": [
         0.8,
-        0.792,
+        0.822,
         0.82
       ],
       "anchor": [
@@ -166,7 +166,7 @@
       "file": "assets/3d/models/lots/house-3.glb",
       "size": [
         0.82,
-        0.998,
+        0.962,
         0.84
       ],
       "anchor": [
@@ -180,13 +180,11 @@
       "colors": [
         "#AE5242",
         "#BD6A52",
-        "#566B84",
         "#EFE7D8",
         "#DFCCA6",
         "#CBD4C6",
         "#85634D",
         "#4E647A",
-        "#B5B9BC",
         "#C9BEAA",
         "#C48A6C",
         "#E2DAC7"
@@ -199,7 +197,7 @@
       "file": "assets/3d/models/lots/house-4.glb",
       "size": [
         0.84,
-        1.153,
+        1.052,
         0.84
       ],
       "anchor": [
@@ -207,18 +205,18 @@
         0,
         0
       ],
-      "triangles": 316,
-      "fileBytes": 23820,
+      "triangles": 352,
+      "fileBytes": 26344,
       "flagNode": null,
       "colors": [
         "#AE5242",
         "#BD6A52",
-        "#EFE7D8",
+        "#566B84",
         "#DFCCA6",
         "#CBD4C6",
         "#85634D",
         "#4E647A",
-        "#D8A638",
+        "#DDD2B8",
         "#C9BEAA",
         "#E2DAC7"
       ]
@@ -230,7 +228,7 @@
       "file": "assets/3d/models/lots/hotel.glb",
       "size": [
         0.84,
-        1.298,
+        1.301,
         0.87
       ],
       "anchor": [
@@ -238,8 +236,8 @@
         0,
         0
       ],
-      "triangles": 408,
-      "fileBytes": 32052,
+      "triangles": 420,
+      "fileBytes": 32892,
       "flagNode": null,
       "colors": [
         "#AE5242",
