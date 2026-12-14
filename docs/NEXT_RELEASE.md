@@ -5,6 +5,12 @@
 > Kế hoạch 0.10.0 cũ: `git show v0.10.0:docs/NEXT_RELEASE.md`.
 
 ## Tình trạng
+- ✅ **2026-12-14: đã phát hành 0.11.0** (người dùng đồng ý; `main` `50f3104`, tag `v0.11.0`). 3D tắt sẵn. Hình/s trên máy thật **chưa đo**. Rollback: `deploy/current.txt` → `v0.10.0`.
+- **Đợt 0.11.x đang chạy (người dùng 2026-12-14: việc nặng, lâu giao Agy chạy Gemini 4 Neon Medium = model mặc định của CLI Agy).** Hub chỉ chạy **một agent một lúc**:
+  1. **A23a** (Agy, đang chạy): `style-classic.json` + mẫu 1 cạnh Phố Giấy → **người dùng duyệt mẫu** rồi mới A23b (đủ 40 ô).
+  2. **U22** (Codex, chờ Agy xong): cột điện/dây trong phép đo, khung 390 px, `setPickable`. Codex không ghi được git → Claude commit hộ (K14).
+  3. **A24** (Agy): trạng thái lô và nhà. 4. **A25** (Agy): mây sương, phướn, đình làng cho Xóm lạ. 5. Claude **K8**: truyền `layout` + sương, gọi `setPickable`. 6. Ván 5–6 người: 2 màu ghế (Agy) + 2 nhân vật (Codex).
+- Ảnh bìa A28 nằm trên `agy/assets`, chưa merge, chờ người dùng xem.
 - **2026-12-14 · phạm vi 0.11.0 thu hẹp (người dùng đồng ý):** 3D là tùy chọn thử nghiệm, tắt sẵn; chỉ map Việt Nam, ván thường, ≤ 4 người (`supports3d` trong `src/ui/gfx.js`). U18, U18b đã merge. Còn lại trước tag: người dùng chơi thử `/next/` (laptop + điện thoại, mục tiêu ≥ 50 / ≥ 30 hình/s) → PR `dev → main` → tag `v0.11.0`. Đạt thì có thể đổi `DEFAULT_GFX` thành `3d`.
 - **Để 0.11.x:** A23 sa bàn Phố Giấy; K8 Xóm lạ trên sa bàn (truyền `layout`, sương); ván 5–6 người (2 màu ghế + 2 nhân vật nữa); A24 lô/nhà; 390 px (số ô nhỏ, ô bị cắt mép); cột điện đứng trong sông, dây qua ô 11–13 (Haiku 2026-12-14, `tileOverlaps` không bắt được dây); tô sáng ô được chọn trên sa bàn.
 - **Agy gọi được Nano Banana** qua subagent `image-generator` có sẵn (thử 2026-12-14, không cần API key): ảnh 1024², nền trắng phẳng; phải tách nền và nén. Hợp cho ảnh bìa, hình thẻ, biểu tượng; không tạo mô hình 3D.
