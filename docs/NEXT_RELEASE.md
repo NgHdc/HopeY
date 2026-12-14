@@ -5,6 +5,9 @@
 > Kế hoạch 0.10.0 cũ: `git show v0.10.0:docs/NEXT_RELEASE.md`.
 
 ## Tình trạng
+- **2026-12-14 · phạm vi 0.11.0 thu hẹp (người dùng đồng ý):** 3D là tùy chọn thử nghiệm, tắt sẵn; chỉ map Việt Nam, ván thường, ≤ 4 người (`supports3d` trong `src/ui/gfx.js`). U18, U18b đã merge. Còn lại trước tag: người dùng chơi thử `/next/` (laptop + điện thoại, mục tiêu ≥ 50 / ≥ 30 hình/s) → PR `dev → main` → tag `v0.11.0`. Đạt thì có thể đổi `DEFAULT_GFX` thành `3d`.
+- **Để 0.11.x:** A23 sa bàn Phố Giấy; K8 Xóm lạ trên sa bàn (truyền `layout`, sương); ván 5–6 người (2 màu ghế + 2 nhân vật nữa); A24 lô/nhà; 390 px (số ô nhỏ, ô bị cắt mép); cột điện đứng trong sông, dây qua ô 11–13 (Haiku 2026-12-14, `tileOverlaps` không bắt được dây); tô sáng ô được chọn trên sa bàn.
+- **Agy gọi được Nano Banana** qua subagent `image-generator` có sẵn (thử 2026-12-14, không cần API key): ảnh 1024², nền trắng phẳng; phải tách nền và nén. Hợp cho ảnh bìa, hình thẻ, biểu tượng; không tạo mô hình 3D.
 - 2026-12-07: A20 (sa bàn three.js lọc pixel, Agy `86619df`) được khen "đẹp lắm", nhưng **nhân vật không rõ nét**.
 - 2026-12-07: **người dùng chọn art style kiểu Messenger (Abeto)**: tô phẳng 2 tông, nét mực vẽ tay, màu dịu, nhân vật 3D, giao diện vẽ tay. Bỏ lọc pixel và voxel. Kế hoạch viết lại theo style này. Chưa giao việc.
 - 2026-12-07: **S1 xong** (Agy `98c41fb`, 168–210 lần vẽ). Người dùng duyệt hướng nét mực ("hợp lý rồi, tiếp tục hoàn thiện"). Giao **S2** sửa 5 điểm: nhân vật bị nón che, nét đều như máy, mây tròn, màu tươi, sông ô vuông.

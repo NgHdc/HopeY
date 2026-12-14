@@ -73,7 +73,7 @@ const on3d = () => use3d() && host3d.ready;
 /** Sau mỗi render() ở màn chơi: nạp sa bàn (lần đầu), gắn canvas, đẩy trạng thái, đặt camera. */
 function sync3d() {
   document.body.classList.toggle('gfx-3d', use3d());
-  if (!use3d()) { if (host3d.ready) host3d.dispose(); return; }
+  if (!use3d()) { $('.gfx-toast')?.remove(); if (host3d.ready) host3d.dispose(); return; }
   const id = mapOf(app.S).id, list = cast.get(id);
   if (!Array.isArray(list)) return; // avatars.json đang tải: useMap() vẽ lại khi xong
   const key = `${id}:${app.S.players.map(p => p.piece).join()}`;
@@ -92,6 +92,7 @@ function slowToast() {
   t.className = 'gfx-toast'; t.setAttribute('role', 'status');
   t.innerHTML = '<span>Máy chạy chậm. Chuyển sang đồ họa Đơn giản?</span><button class="btn xs" data-act="gfx">Chuyển</button><button class="btn xs ghost" data-act="gfx-toast-close">Thôi</button>';
   document.body.append(t);
+  setTimeout(() => t.remove(), 8000); // không che bàn mãi; nút đổi vẫn nằm trong ngăn kéo
 }
 const roomKey = code => 'phogiay-room-' + code;
 { const m = store.get(MAP_KEY); if (MAPS[m]) app.mapId = m; }
