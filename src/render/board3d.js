@@ -90,7 +90,7 @@ export function createBoard3D(canvas, options = {}) {
   const scenicHouses = scenicEnabled ? buildInkHousesLayer() : null;
   // The official ring already draws special tiles; retain the low-poly houses without duplicating those props.
   if (scenicHouses) for (const i of [0, 2, 4, 5, 7, 10]) scenicHouses.group.children[i].visible = false;
-  const characters = scenicEnabled && options.characters !== false ? buildInkCharacters() : null;
+  const characters = scenicEnabled && options.characters !== false ? buildInkCharacters(options.roster) : null;
   if (scenicEnabled) {
     // Nhà hộp sơ khai chồng lên nhà vẽ mực và tạo khối trắng lạc ở góc bàn.
     lots.group.children[1].visible = false;
@@ -98,7 +98,7 @@ export function createBoard3D(canvas, options = {}) {
   }
   if (scenicHouses) scene.add(scenicHouses.group);
   if (characters) scene.add(characters.group);
-  const tokens = characters?.group.children.slice(0, 4) || [];
+  const tokens = characters?.group.children || [];
   let width = 1, height = 1, frustum = 17, yaw = ANGLES[0], zoom = 1, quality = options.quality === 'low' ? 'low' : 'high';
   let target = { x: 0, y: 0.55, z: 0 }, desired = null, focusIndex = null, disposed = false, raf = 0;
   let lastStats = { fps: 0, calls: 0, triangles: 0 };

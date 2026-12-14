@@ -201,4 +201,8 @@
 - Files: `src/render/board3d.js`, `src/render/three/{framing,mountains,trees,props,terrainInk}.js`, render tests, `tools/art/{capture_u17g.mjs,board3d-demo.html,board3d-compare.html,style_check_core.mjs,style-board3d-demo.json,fixtures/u17g-*.png}`. Checks: 284 whole/282 focus draw calls, 0 console errors, render 37/37, `npm.cmd test` 142/142, temporary port 5181 matched this worktree and was stopped.
 - Next: Claude reviews the three fixtures. Visual review found matched scale and denser scenery; the official lots still show fewer decorative fences than the lab. Agy-owned lab and style JSON remain untouched; propose K13 `auto` via the in-view counts and floating check.
 
+## 2026-12-14 · U18b
+- Done: `board3d` passes the optional roster to the character builder and tracks every roster seat; existing character loading already isolates duplicate IDs and applies avatar rules by `cfg.id`.
+- Files/checks: `src/render/board3d.js`, `tests/render/characters.test.mjs`; render 40/40 and project 147/147 passed. Next: Claude commits these changes for 0.11.0.
+
 
