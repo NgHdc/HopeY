@@ -6,8 +6,79 @@ import { tileScreen, pickTile } from '../../src/render/three/projection.js';
 import { PLAYER_COLORS, seatColor } from '../../src/render/three/seatColors.js';
 import { buildTiles } from '../../src/render/three/tiles.js';
 import { boardFrame, CAMERA_YAWS } from '../../src/render/three/framing.js';
+import { sceneTiles, hiddenPositions, HIDDEN_TILE } from '../../src/render/three/xomla.js';
+import { MAPS } from '../../src/core/maps/index.js';
+import { buildFog } from '../../src/render/three/fog.js';
+import { buildInkHousesLayer } from '../../src/render/three/houses.js';
 
 const projection = { width: 900, height: 650, yaw: Math.PI * 0.14, pitch: Math.PI * 44 / 180, zoom: 1, frustum: 17 };
+
+test('hidden scene data is identical regardless of original tile and negative district', () => {
+  const layoutA = Array.from({ length: 40 }, (_, i) => i);
+  const layoutB = [...layoutA];
+  layoutA[1] = -2;
+  layoutB[1] = -8;
+  assert.equal(sceneTiles({ layout: layoutA, seen: Array(40).fill(false) }, MAPS.vietnam)[1], HIDDEN_TILE);
+  assert.deepEqual(sceneTiles({ layout: layoutA, seen: Array(40).fill(false) }, MAPS.vietnam)[1],
+    sceneTiles({ layout: layoutB, seen: Array(40).fill(false) }, MAPS.vietnam)[1]);
+  assert.deepEqual(hiddenPositions({ layout: layoutA, seen: Array(40).fill(false) }),
+    hiddenPositions({ layout: layoutB, seen: Array(40).fill(false) }));
+  assert.deepEqual(HIDDEN_TILE, { type: 'fog' });
+});
+
+test('layout changes, festival replacement and reveal follow position', () => {
+  const layout = Array.from({ length: 40 }, (_, i) => i);
+  [layout[1], layout[3]] = [layout[3], layout[1]];
+  const seen = Array(40).fill(true);
+  let tiles = sceneTiles({ layout, seen }, MAPS.vietnam);
+  assert.equal(tiles[1], MAPS.vietnam.tiles[3]);
+  assert.equal(tiles[3], MAPS.vietnam.tiles[1]);
+  seen[1] = false;
+  tiles = sceneTiles({ layout, seen }, MAPS.vietnam);
+  assert.equal(tiles[1], HIDDEN_TILE);
+  seen[1] = true;
+  tiles = sceneTiles({ layout, seen, fests: { 3: 'market' } }, MAPS.vietnam);
+  assert.equal(tiles[1].type, 'fest');
+  assert.equal(tiles[1].kind, 'market');
+  assert.equal(sceneTiles({}, MAPS.vietnam), MAPS.vietnam.tiles);
+});
+
+test('fog parts for about 400 ms and respects reduced motion', () => {
+  const fog = buildFog();
+  const fill = fog.group.getObjectByName('xomla-cloud-fill');
+  fog.update([1, 2]);
+  assert.equal(fill.count, 4);
+  fog.update([2]);
+  fog.tick(0.2);
+  assert.equal(fill.count, 6);
+  fog.tick(0.21);
+  assert.equal(fill.count, 2);
+  fog.dispose();
+  const previous = globalThis.matchMedia;
+  try {
+    globalThis.matchMedia = () => ({ matches: true });
+    const still = buildFog();
+    const stillFill = still.group.getObjectByName('xomla-cloud-fill');
+    still.update([1]);
+    still.update([]);
+    assert.equal(stillFill.count, 0);
+    still.dispose();
+  } finally { globalThis.matchMedia = previous; }
+});
+
+test('special lot props follow the seen shuffled tile and clear under fog', () => {
+  const houses = buildInkHousesLayer();
+  const tiles = MAPS.vietnam.tiles.slice();
+  const position = 1;
+  const special = houses.group.getObjectByName(`ink-shuffled-special-${position}`);
+  tiles[position] = { type: 'station' };
+  houses.setMapTiles(tiles, true);
+  assert.equal(special.children.length, 1);
+  tiles[position] = HIDDEN_TILE;
+  houses.setMapTiles(tiles, true);
+  assert.equal(special.children.length, 0);
+  houses.dispose();
+});
 
 test('portrait focus fits five complete tiles inside the HUD-free area at every yaw', () => {
   for (const index of [5, 15, 25, 35]) for (const yaw of CAMERA_YAWS) {

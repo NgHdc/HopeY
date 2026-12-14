@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/three.module.js';
-import { MAPS, mapOf } from '../core/maps/index.js';
+import { MAPS } from '../core/maps/index.js';
 import { TILE_COUNT, TILE_POSITIONS, LOT_POSITIONS } from './three/layout.js';
 import { tileScreen as projectTile, pickTile } from './three/projection.js';
 import { PALETTE_INK, createInkPipeline } from './three/ink.js';
@@ -21,6 +21,8 @@ import { buildInkHousesLayer } from './three/houses.js';
 import { terrainHeight } from './three/scenicLayout.js';
 import { boardFrame, CAMERA_PITCH, CAMERA_YAWS } from './three/framing.js';
 import { countTileOverlaps, countPowerLineConflicts } from './three/footprints.js';
+import { sceneTiles, hiddenPositions } from './three/xomla.js';
+import { buildFog } from './three/fog.js';
 
 export function detectWebGL() {
   try {
@@ -104,6 +106,7 @@ export function createBoard3D(canvas, options = {}) {
   let lastStats = { fps: 0, calls: 0, triangles: 0 };
   let frameCount = 0, fpsStart = 0;
   const tokenTimers = new Set();
+  let fog = null;
   const viewProjection = () => ({ width, height, yaw, pitch: PITCH, zoom, target, frustum });
 
   function updateCamera() {
@@ -145,15 +148,29 @@ export function createBoard3D(canvas, options = {}) {
   }
   function update(view) {
     if (!view) return;
-    const viewMap = Array.isArray(view.layout) ? mapOf({ ...view, map: view.map || map.id }) : map;
-    tiles.setMapTiles(viewMap.tiles);
-    lots.setMapTiles(viewMap.tiles);
-    lots.update(view);
-    scenicHouses?.applyHouses(view.houses);
-    scenicHouses?.applyOwners(view.owner, view.players || []);
-    manifestLayer?.updateOwners(view);
+    const shuffled = Array.isArray(view.layout);
+    const activeTiles = sceneTiles(view, map);
+    const hidden = hiddenPositions(view);
+    const hiddenSet = new Set(hidden);
+    const safeView = shuffled ? { ...view,
+      owner: Array.from({ length: TILE_COUNT }, (_, i) => hiddenSet.has(i) ? null : view.owner?.[i]),
+      houses: Array.from({ length: TILE_COUNT }, (_, i) => hiddenSet.has(i) ? 0 : view.houses?.[i]),
+    } : view;
+    tiles.setMapTiles(activeTiles);
+    lots.setMapTiles(activeTiles);
+    lots.update(safeView);
+    scenicHouses?.setMapTiles(activeTiles, shuffled);
+    scenicHouses?.applyHouses(safeView.houses);
+    scenicHouses?.applyOwners(safeView.owner, view.players || []);
+    // These central models and corner props encode the original board positions.
+    if (manifestLayer) manifestLayer.group.visible = !shuffled;
+    if (dragon) dragon.group.visible = !shuffled;
+    landmarks.group.visible = !shuffled;
+    if (!shuffled) manifestLayer?.updateOwners(view);
+    if (shuffled && !fog) { fog = buildFog(); scene.add(fog.group); }
+    fog?.update(hidden);
     for (let i = 0; i < TILE_COUNT; i++) {
-      const seat = view.owner?.[i];
+      const seat = safeView.owner?.[i];
       tiles.setOwner(i, seat == null ? null : seatColor(view.players, seat));
     }
     characters?.applyPlayers(view.players || []);
@@ -216,6 +233,7 @@ export function createBoard3D(canvas, options = {}) {
     sky?.tick(dt, yaw);
     scenicRiver?.tick(dt);
     scenicHouses?.tick(dt);
+    fog?.tick(dt);
     characters?.tick(dt);
     renderer.info.reset(); ink.render(scene, camera, sky ? [sky.mesh] : []);
     frameCount++;
@@ -383,7 +401,7 @@ export function createBoard3D(canvas, options = {}) {
     if (globalThis.window?.__styleReport === getStyleReport) delete globalThis.window.__styleReport;
     if (raf) globalThis.cancelAnimationFrame?.(raf);
     for (const timer of tokenTimers) globalThis.clearTimeout(timer);
-    sky?.dispose(); trees?.dispose(); props?.dispose(); scenicRiver?.dispose(); dragon?.dispose(); scenicHouses?.dispose(); characters?.dispose();
+    sky?.dispose(); trees?.dispose(); props?.dispose(); scenicRiver?.dispose(); dragon?.dispose(); scenicHouses?.dispose(); characters?.dispose(); fog?.dispose();
     scene.traverse(o => {
       if (o.userData?.sharedAsset) return;
       o.geometry?.dispose();

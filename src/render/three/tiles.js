@@ -40,7 +40,7 @@ export function buildTiles(mapTiles = []) {
   atlasCanvas.width = 1024; atlasCanvas.height = 640;
   const atlasCtx = atlasCanvas.getContext('2d');
   paintTile = function(i) {
-    const tile = { ...activeTiles[i], index: i };
+    const tile = activeTiles[i]?.type === 'fog' ? activeTiles[i] : { ...activeTiles[i], index: i };
     const decal = makeInkTileTexture(tile, ownerColors[i], narrowLabels);
     atlasCtx.drawImage(decal.image, (i % 8) * 128, Math.floor(i / 8) * 128);
     decal.dispose();

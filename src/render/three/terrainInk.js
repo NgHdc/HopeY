@@ -204,7 +204,20 @@ export function makeInkTileTexture(tile, ownerColor = null, narrow = false) {
   ctx.lineJoin = 'round';
   ctx.strokeRect(3, 3, size - 6, size - 6);
 
-  if (tile.type === 'prop') {
+  if (tile.type === 'fog') {
+    // Keep the same blank decal for every hidden identity and position.
+  } else if (tile.type === 'fest') {
+    ctx.fillStyle = PALETTE_INK.accent2;
+    ctx.fillRect(11, 29, 106, 43);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(11, 29, 106, 43);
+    ctx.fillStyle = ink;
+    ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('HỘI LÀNG', 64, 50, 98);
+  } else if (tile.type === 'prop') {
     // Dải màu quận ở mép giáp lô đất
     ctx.fillStyle = band;
     ctx.fillRect(7, size - 34, size - 14, 27);

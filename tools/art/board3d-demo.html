@@ -30,6 +30,14 @@
       const view = { owner: Array(40).fill(null), houses: Array(40).fill(0), players: [
         { pos: 0, color: '#C93A2B' }, { pos: 3, color: '#D9A434' }, { pos: 6, color: '#B84274' }] };
       for (const [i, level] of [[1, 1], [3, 3], [6, 4]]) { view.owner[i] = 0; view.houses[i] = level; }
+      const params = new URLSearchParams(location.search);
+      if (params.has('xomla')) {
+        view.layout = Array.from({ length: 40 }, (_, i) => i);
+        [view.layout[1], view.layout[3]] = [view.layout[3], view.layout[1]];
+        view.seen = view.layout.map((_, i) => [0, 2, 4, 10, 20, 30].includes(i));
+        view.layout = view.layout.map((origin, i) => view.seen[i] ? origin : -1);
+        view.fests = { 3: 'market' };
+      }
       board.update(view);
       const focusParam = new URLSearchParams(location.search).get('focus');
       if (focusParam !== null) board.focus(Number(focusParam));

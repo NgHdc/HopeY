@@ -211,4 +211,10 @@
 - Files: `src/render/{board3d.js,three/{boardVietnamManifest,footprints,framing,props,terrainInk,tiles}.js}`, `tools/art/{style_check_core,capture_u22}.mjs`, two `u22-*.png` screenshots, render tests.
 - Checks: render 43/43, project 151/151, Vietnam style pass, 282 desktop/182 phone draw calls; port 5184 stopped. Visual review: labels 14/16 remain somewhat crowded on 390; the corner marker is still visually heavier than the ring. Next: queue runner commits; Claude reviews screenshots.
 
+## 2026-12-14 · U23
+- Done: shuffled tiles, decals, labels, lots and revealed special props follow `layout`; hidden identities share one fog scene tile, festivals get a flat banner, and clouds part in 400 ms or instantly with reduced motion. The normal board keeps its prior path.
+- Conservative choice: hide position-bound central landmarks and manifest corners throughout Xóm lạ, since remapping them could disclose unseen identities; Claude can restore them when position-independent art is available.
+- Checks: render 47/47, project 151/151, Vietnam style pass (normal 284, Xóm lạ 196 calls), screenshots `tools/art/u23-{1440,390}.png` (204/132 calls); port 5187 stopped after capture.
+- Vision criticisms: repeated straight fog bands, dark/yellow sawtooth along the inner edge, exposed beige lot feet and a floating-cloud look; 390 focus shows one edge and HUD crowds the top. Next: A25 cloud art and Claude HUD review. Proposed BOARD row: `U23 | 3D Xóm lạ | codex | review | claude | render 47/47, npm 151/151, style pass`; BOARD is outside this task's explicit edit-only paths.
+
 
