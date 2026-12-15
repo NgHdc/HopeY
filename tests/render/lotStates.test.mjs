@@ -4,6 +4,7 @@ import { lotState, validLotManifest } from '../../src/render/three/lotStates.js'
 import { buildLotManifestLayer } from '../../src/render/three/lotsManifest.js';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { stat } from 'node:fs/promises';
 
 test('A24 state follows ownership, mortgage and levels 1 through 5', () => {
   const view = { owner: { 1: 5 }, mort: {}, houses: {} };
@@ -23,6 +24,17 @@ test('A24 manifest requires every visual state', () => {
   const manifest = { map: 'vietnam', states: ids.map(id => ({ id, file: `${id}.glb` })) };
   assert.equal(validLotManifest(manifest), true);
   assert.equal(validLotManifest({ ...manifest, states: manifest.states.slice(1) }), false);
+});
+
+test('Vietnam board default enables the real A24 manifest and its files exist', async () => {
+  const boardSource = await readFile(new URL('../../src/render/board3d.js', import.meta.url), 'utf8');
+  assert.match(boardSource, /options\.lotManifest !== false/);
+  assert.match(boardSource, /buildLotManifestLayer\(options\.lotManifest \?\? true/);
+  const manifest = JSON.parse(await readFile(new URL('../../assets/3d/lots-vietnam.json', import.meta.url), 'utf8'));
+  assert.equal(validLotManifest(manifest), true);
+  for (const path of [manifest.paletteTexture, ...manifest.states.map(state => state.file)]) {
+    assert.ok((await stat(new URL(`../../${path}`, import.meta.url))).size > 0, `${path} missing`);
+  }
 });
 
 test('missing A24 files leave the legacy lots available', async t => {

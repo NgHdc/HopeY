@@ -101,18 +101,6 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
   const ringTransform = new THREE.Object3D();
   let cameraYaw = CAMERA_YAWS[0];
   const badges = new THREE.Group();
-  let crowdBadge = null;
-  if (globalThis.document) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 128; canvas.height = 64;
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    crowdBadge = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }));
-    crowdBadge.visible = false;
-    crowdBadge.renderOrder = 5;
-    crowdBadge.scale.set(0.62, 0.31, 1);
-    badges.add(crowdBadge);
-  }
 
   const slots = roster.map((cfg, seat) => {
     const root = new THREE.Group();
@@ -152,29 +140,16 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
   function tileAnchor(tileIdx, seatIdx = 0) {
     const p = tilePosition(tileIdx);
     const peers = slots.filter(s => !s.hop && s.root.visible && s.curTile === tileIdx);
-    let ox = 0;
-    let oz = 0;
-    if (peers.length >= 5) {
-      const order = peers.findIndex(s => s.seat === seatIdx);
-      const cols = peers.length === 5 && order < 2 ? 2 : 3;
-      const col = peers.length === 5 && order < 2 ? order : peers.length === 5 ? order - 2 : order % 3;
-      const row = peers.length === 5 ? (order < 2 ? 0 : 1) : Math.floor(order / 3);
-      const horizontal = (col - (cols - 1) / 2) * 0.40;
-      const depth = (row - 0.5) * 0.62;
-      ox = Math.cos(cameraYaw) * horizontal - Math.sin(cameraYaw) * depth;
-      oz = -Math.sin(cameraYaw) * horizontal - Math.cos(cameraYaw) * depth;
-      // The crowded formation sits just inside the corner to clear its landmark.
-      if (tileIdx % 10 === 0) {
-        ox += p.x > 0 ? -0.44 : 0.44;
-        oz += p.z > 0 ? -0.44 : 0.44;
-      }
-    } else if (peers.length > 1) {
-      const order = peers.findIndex(s => s.seat === seatIdx);
-      const angle = (order / peers.length) * Math.PI * 2 + Math.PI * 0.25;
-      const r = peers.length === 2 ? 0.24 : 0.31;
-      ox = Math.cos(angle) * r;
-      oz = Math.sin(angle) * r;
-    }
+    const formations = {
+      1: [[0, 0]],
+      2: [[-0.20, 0], [0.20, 0]],
+      3: [[0, -0.20], [-0.20, 0.19], [0.20, 0.19]],
+      4: [[-0.20, -0.20], [0.20, -0.20], [-0.20, 0.20], [0.20, 0.20]],
+      5: [[-0.13, -0.20], [0.13, -0.20], [-0.26, 0.20], [0, 0.20], [0.26, 0.20]],
+      6: [[-0.26, -0.20], [0, -0.20], [0.26, -0.20],
+        [-0.26, 0.20], [0, 0.20], [0.26, 0.20]],
+    };
+    const [ox, oz] = formations[peers.length]?.[peers.findIndex(s => s.seat === seatIdx)] || [0, 0];
     return { x: p.x + ox, y: p.y + 0.04, z: p.z + oz };
   }
 
@@ -196,31 +171,11 @@ export function buildInkCharacters(roster = DEFAULT_ROSTER) {
     for (const s of slots) {
       if (s.hop) continue;
       const peers = slots.filter(peer => !peer.hop && peer.root.visible && peer.curTile === s.curTile);
-      const scale = peers.length >= 6 ? 0.68 : peers.length === 5 ? 0.72 : peers.length === 4 ? 0.84 : 1;
+      const scale = peers.length === 6 ? 0.70 : peers.length === 5 ? 0.75 : 1;
       s.root.scale.setScalar(scale);
       const a = tileAnchor(s.curTile, s.seat);
       s.root.position.set(a.x, a.y, a.z);
       s.modelHolder.rotation.y = FRONT_YAW;
-    }
-    if (crowdBadge) {
-      const crowded = slots.filter(s => s.root.visible && !s.hop &&
-        slots.filter(peer => peer.root.visible && !peer.hop && peer.curTile === s.curTile).length >= 5);
-      crowdBadge.visible = crowded.length >= 5;
-      if (crowded.length >= 5) {
-        crowdBadge.position.set(
-          crowded.reduce((sum, s) => sum + s.root.position.x, 0) / crowded.length,
-          crowded[0].root.position.y + 0.92,
-          crowded.reduce((sum, s) => sum + s.root.position.z, 0) / crowded.length,
-        );
-        const ctx = crowdBadge.material.map.image.getContext('2d');
-        ctx.clearRect(0, 0, 128, 64);
-        ctx.fillStyle = '#EFEAE0'; ctx.strokeStyle = '#1B263B'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.roundRect(5, 8, 118, 48, 14); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#1B263B'; ctx.font = 'bold 32px sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`${crowded.length} quân`, 64, 33);
-        crowdBadge.material.map.needsUpdate = true;
-      }
     }
     updateRings();
   }
@@ -440,7 +395,6 @@ function softenCharacterColors(glb, maxSat = 0.82) {
     for (const slot of slots) {
       if (slot.mixer) slot.mixer.stopAllAction();
     }
-    crowdBadge?.material.map.dispose(); crowdBadge?.material.dispose();
     outerGeometry.dispose(); bandGeometry.dispose(); innerGeometry.dispose();
     outerMaterial.dispose(); bandMaterial.dispose(); innerMaterial.dispose();
   }

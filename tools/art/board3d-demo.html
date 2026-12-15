@@ -29,7 +29,6 @@
         map: new URLSearchParams(location.search).get('map') || 'vietnam',
         view: new URLSearchParams(location.search).get('view') || 'board',
         roster: sixSeats ? avatarIds.map(id => ({ id, glb: new URL(`../../assets/avatars/lab/${id}-rigged.glb`, import.meta.url).href })) : undefined,
-        lotManifest: params.has('a24'),
         onStats: s => { label.textContent = `${s.fps} FPS · ${s.calls} lần vẽ`; },
       });
       const view = { owner: Array(40).fill(null), houses: Array(40).fill(0), players: [

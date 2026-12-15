@@ -44,7 +44,7 @@ try {
     const shot = await send('Page.captureScreenshot', { format: 'png' }, session);
     const path = resolve(`tools/art/u24-${suffix}.png`);
     writeFileSync(path, Buffer.from(shot.result.data, 'base64'));
-    const stats = await send('Runtime.evaluate', { expression: `({ calls: window.__board3D.getStats().calls, conflicts: window.__styleReport().powerLineConflicts })`, returnByValue: true }, session);
+    const stats = await send('Runtime.evaluate', { expression: `({ calls: window.__board3D.getStats().calls, a24Loaded: window.__styleReport().a24Loaded, conflicts: window.__styleReport().powerLineConflicts })`, returnByValue: true }, session);
     console.log(JSON.stringify({ path, ...stats.result?.result?.value }));
   }
 } finally {

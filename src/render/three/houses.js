@@ -357,6 +357,7 @@ export function buildInkHousesLayer(padH = 0.06) {
   function setA24Active(active) {
     for (const rec of records) {
       if (!rec.tile.buildable) continue;
+      rec.lotRoot.visible = !active;
       rec.housesGroup.visible = !active;
       rec.flagGroup.visible = !active && Boolean(rec.ownerColor);
     }

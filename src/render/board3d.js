@@ -39,11 +39,12 @@ const ANGLES = CAMERA_YAWS;
 export function createBoard3D(canvas, options = {}) {
   if (!canvas) throw new TypeError('createBoard3D cần canvas');
   const map = MAPS[options.map] || MAPS.vietnam;
+  const crowdedRoster = Array.isArray(options.roster) && options.roster.length > 4;
   const renderer = options.rendererFactory
     ? options.rendererFactory(canvas)
     : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = options.shadows !== false;
+  renderer.shadowMap.enabled = options.shadows !== false && !crowdedRoster;
   renderer.shadowMap.type = THREE.BasicShadowMap;
   renderer.info.autoReset = false;
   renderer.setClearColor(PALETTE_INK.sky.mid);
@@ -91,8 +92,8 @@ export function createBoard3D(canvas, options = {}) {
     dragon.group.rotation.y = bridge.rotY || 0;
   }).catch(() => { /* board.ready reports manifest failures. */ });
   const scenicHouses = scenicEnabled ? buildInkHousesLayer() : null;
-  const a24Lots = scenicEnabled && map.id === 'vietnam' && options.lotManifest
-    ? buildLotManifestLayer(options.lotManifest, map.tiles) : null;
+  const a24Lots = scenicEnabled && map.id === 'vietnam' && options.lotManifest !== false
+    ? buildLotManifestLayer(options.lotManifest ?? true, map.tiles) : null;
   let a24Ready = false;
   // The official ring already draws special tiles; retain the low-poly houses without duplicating those props.
   if (scenicHouses) for (const i of [0, 2, 4, 5, 7, 10]) scenicHouses.group.children[i].visible = false;
@@ -133,6 +134,8 @@ export function createBoard3D(canvas, options = {}) {
     const h = Math.max(1, Math.round(rect.height || canvas.clientHeight || 600));
     if (!force && w === width && h === height) return;
     width = w; height = h;
+    renderer.shadowMap.enabled = options.shadows !== false && !crowdedRoster && w / h >= 0.75 && quality === 'high';
+    sun.castShadow = renderer.shadowMap.enabled;
     tiles.setNarrowLabels(w / h < 0.75);
     const dpr = quality === 'low' ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); ink.resize(w, h);
@@ -218,7 +221,8 @@ export function createBoard3D(canvas, options = {}) {
   function setPickable(indices) { tiles.setPickable(indices); }
   function setQuality(value) {
     quality = value === 'low' ? 'low' : 'high';
-    renderer.shadowMap.enabled = quality === 'high'; sun.castShadow = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = quality === 'high' && options.shadows !== false && !crowdedRoster && width / height >= 0.75;
+    sun.castShadow = renderer.shadowMap.enabled;
     ink.setQuality(quality, width, height);
     renderer.setPixelRatio(quality === 'low' ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
@@ -429,6 +433,7 @@ export function createBoard3D(canvas, options = {}) {
       [...LOT_POSITIONS.map(p => [p.x, p.z, 0.43]), ...(manifestLayer?.getFootprints?.() || [])],
       manifestLayer?.getWaterways?.() || []);
     return { drawCalls: lastStats.calls || renderer.info.render.calls, boardTiles: TILE_COUNT,
+      a24Loaded: a24Ready,
       overviewOutside, terrainOutside, layers, layerCounts,
       layerCountsInView, floatingObjects, floatingDetails, tileOverlaps, powerLineConflicts, shadingSteps, objects };
   }
