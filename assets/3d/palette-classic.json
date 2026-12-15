@@ -8,7 +8,7 @@
   "surface": "#FAF5E8",
   "surface2": "#EFE5CE",
   "accent": "#B8533E",
-  "accent2": "#F0C44C",
+  "accent2": "#F2BD34",
   "seatColors": [
     "#C93A2B",
     "#22509E",
@@ -63,8 +63,8 @@
     "shadow": "#6E7F94",
     "deepShadow": "#4B5B72",
     "accents": {
-      "lampYellow": "#F0C44C",
-      "lampHalo": "#EED68A",
+      "lampYellow": "#F2BD34",
+      "lampHalo": "#F5D260",
       "tileTerracotta": "#B56854",
       "playerRed": "#C93A2B",
       "playerBlue": "#22509E"
@@ -129,8 +129,8 @@
       "wallSage": "#D2D6C8",
       "wood": "#8D6E57",
       "window": "#5A6E82",
-      "lampYellow": "#F0C44C",
-      "lampHalo": "#EED68A",
+      "lampYellow": "#F2BD34",
+      "lampHalo": "#F5D260",
       "gold": "#E2B54E",
       "goldLight": "#EED68A",
       "bridgeDeck": "#B6ACA0",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>A23a2 · Mẫu 1 cạnh Phố Giấy (nét mực giấy ngà)</title>
+  <title>A23a3 · Mẫu 1 cạnh Phố Giấy (nét mực giấy ngà)</title>
   <link rel="icon" href="../../assets/ui/favicon-32.png">
   <style>
     :root {
@@ -172,7 +172,7 @@
 
   <footer class="hud-bottom">
     <div class="panel">
-      <span class="title-badge">A23a2 · Phố Giấy (1 cạnh · 11 ô)</span>
+      <span class="title-badge">A23a3 · Phố Giấy (1 cạnh · 11 ô)</span>
       <button id="btn-cam" class="btn" type="button">Góc nhìn (1/3)</button>
       <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
       <label class="toggle"><input id="chk-shadow" type="checkbox" checked> Bóng chiều</label>
@@ -1069,6 +1069,9 @@
         '1':  [[-0.46, true, 0.168], [-0.11, false, 0.162], [0.22, false, 0.172], [0.47, true, 0.165]],
       };
       const bridgeGlowG = new THREE.Group();
+      const bridgeHaloG = new THREE.Group();
+      const bridgeCamLook = new THREE.Vector3(3.8, 8.6, 10.8).normalize();
+      const bridgeHaloQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), bridgeCamLook);
       for (const side of [-1, 1]) {
         const rz = side * (depth * 0.5 - 0.03);
         bg.add(box(span * 0.51, 0.048, 0.048, A.wood, -span * 0.24, 0.22, rz, 0, 0, 0.025));
@@ -1076,9 +1079,13 @@
         for (const [bx, isEnd, py] of layouts[String(side)]) {
           bg.add(box(isEnd ? 0.08 : 0.05, isEnd ? 0.23 : 0.19, isEnd ? 0.08 : 0.05, isEnd ? A.bridgePier : A.wood, bx, py, rz));
           if (isEnd) {
-            const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
-            lamp.position.set(bx, py + 0.15, rz);
+            const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+            lamp.position.set(bx, py + 0.165, rz);
             bridgeGlowG.add(lamp);
+            const bHalo = new THREE.Mesh(new THREE.CircleGeometry(0.24, 8), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
+            bHalo.quaternion.copy(bridgeHaloQuat);
+            bHalo.position.set(bx - bridgeCamLook.x * 0.08, py + 0.165 - bridgeCamLook.y * 0.08, rz - bridgeCamLook.z * 0.08);
+            bridgeHaloG.add(bHalo);
           }
         }
       }
@@ -1088,7 +1095,14 @@
       bridgeGlowMesh.position.set(BRIDGE_X, 0, ROAD_Z);
       bridgeGlowMesh.castShadow = false;
       bridgeGlowMesh.receiveShadow = false;
-      group.add(bridgeMesh, bridgeGlowMesh);
+      const bridgeHaloMesh = mergeGroupToCelMesh(bridgeHaloG, {
+        ...CEL_OPTS, threshold: -1.0, shadowStrength: 0.0, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide,
+      });
+      bridgeHaloMesh.position.set(BRIDGE_X, 0, ROAD_Z);
+      bridgeHaloMesh.castShadow = false;
+      bridgeHaloMesh.receiveShadow = false;
+      bridgeHaloMesh.renderOrder = 3;
+      group.add(bridgeMesh, bridgeGlowMesh, bridgeHaloMesh);
 
       // 1 chiếc thuyền đò gỗ nhỏ trôi gần Bến Đò
       const boatG = new THREE.Group();
@@ -1106,6 +1120,7 @@
       return {
         group,
         bankStoneCount: bankSpecs.length,
+        skipInkMeshes: [bridgeHaloMesh],
         tick(dt) {
           waterMat.uniforms.uTime.value += dt;
           const t = waterMat.uniforms.uTime.value;
@@ -1125,48 +1140,60 @@
       const poolOuterRoot = new THREE.Group();
       const poolInnerRoot = new THREE.Group();
       const A = P.architecture;
+      const LAMP_HEAD_R = 0.16;
+      const LAMP_HALO_OUT_R = 0.44;
+      const LAMP_HALO_IN_R = 0.27;
+      const LAMP_POOL_OUT_R = 0.66;
+      const LAMP_POOL_IN_R = 0.36;
       const lampZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.16;
+      const camDir = new THREE.Vector3(3.8, 8.6, 10.8).normalize();
+      const haloQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), camDir);
       // Khoảng cách cột đèn lệch nhịp tự nhiên (1.43, 2.27, 1.37, 1.86, 2.84; CV ≈ 0.29 ≥ 0.20)
       const lampSpecs = [
-        { x:  5.35, h: 0.78 },
-        { x:  3.92, h: 0.74 },
-        { x:  1.65, h: 0.80 },
-        { x:  0.28, h: 0.75 },
-        { x: -1.58, h: 0.79 },
-        { x: -4.42, h: 0.74 },
+        { x:  5.35, h: 0.84 },
+        { x:  3.92, h: 0.80 },
+        { x:  1.65, h: 0.86 },
+        { x:  0.28, h: 0.81 },
+        { x: -1.58, h: 0.85 },
+        { x: -4.42, h: 0.80 },
       ];
 
       for (const sp of lampSpecs) {
         const x = sp.x;
         const h = sp.h;
         const y0 = classicTerrainHeight(x, lampZ);
-        // Cột đèn sắt mảnh màu xanh đen trầm
-        postRoot.add(box(0.085, 0.065, 0.085, P.deepShadow, x, y0 + 0.032, lampZ));
-        postRoot.add(box(0.042, h, 0.042, P.deepShadow, x, y0 + h * 0.5 + 0.04, lampZ));
-        postRoot.add(box(0.034, 0.034, 0.24, P.deepShadow, x, y0 + h + 0.02, lampZ + 0.10));
-        postRoot.add(box(0.14, 0.038, 0.14, P.ink, x, y0 + h + 0.01, lampZ + 0.20));
-        // Lồng đèn kính vàng ấm (có viền mực gọn thuộc cụm đèn)
-        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
-        bulb.position.set(x, y0 + h - 0.065, lampZ + 0.20);
+        const headY = y0 + h - 0.08;
+        const headZ = lampZ + 0.22;
+        // Cột đèn sắt mảnh màu xanh đen trầm, chóp tách khỏi lồng đèn để nét mực không nuốt bóng vàng
+        postRoot.add(box(0.095, 0.070, 0.095, P.deepShadow, x, y0 + 0.035, lampZ));
+        postRoot.add(box(0.052, h + 0.05, 0.052, P.deepShadow, x, y0 + (h + 0.05) * 0.5 + 0.04, lampZ));
+        postRoot.add(box(0.042, 0.042, 0.28, P.deepShadow, x, y0 + h + 0.075, lampZ + 0.11));
+        postRoot.add(box(0.22, 0.045, 0.22, P.ink, x, y0 + h + 0.065, headZ));
+        // Lồng đèn kính vàng ấm lớn, đứng thẳng đọc rõ cả ở 1440 và 390
+        const bulb = new THREE.Mesh(
+          new THREE.CylinderGeometry(LAMP_HEAD_R * 0.88, LAMP_HEAD_R * 0.72, 0.24, 6),
+          new THREE.MeshBasicMaterial({ color: A.lampYellow }),
+        );
+        bulb.position.set(x, headY, headZ);
         bulbRoot.add(bulb);
 
-        // Quầng sáng phẳng 2 bậc không viền mực (loại khỏi depth/normal pass để không thành viền đen)
-        const hOut = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
-        hOut.scale.set(1.0, 1.0, 0.35);
-        hOut.position.set(x, y0 + h - 0.065, lampZ + 0.19);
+        // Quầng sáng phẳng 2 bậc hướng về camera, không gradient, loại khỏi pass nét mực
+        const hOut = new THREE.Mesh(new THREE.CircleGeometry(LAMP_HALO_OUT_R, 8), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
+        hOut.quaternion.copy(haloQuat);
+        hOut.position.set(x - camDir.x * 0.14, headY - camDir.y * 0.14, headZ - camDir.z * 0.14);
         haloOuterRoot.add(hOut);
 
-        const hIn = new THREE.Mesh(new THREE.OctahedronGeometry(0.145, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
-        hIn.scale.set(1.0, 1.0, 0.45);
-        hIn.position.set(x, y0 + h - 0.065, lampZ + 0.195);
+        const hIn = new THREE.Mesh(new THREE.CircleGeometry(LAMP_HALO_IN_R, 8), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+        hIn.quaternion.copy(haloQuat);
+        hIn.position.set(x - camDir.x * 0.10, headY - camDir.y * 0.10, headZ - camDir.z * 0.10);
         haloInnerRoot.add(hIn);
 
-        // Vệt sáng chiều phẳng 2 bậc mờ nhẹ rọi lên đường đá ngà (trong suốt nhẹ, không viền mực)
-        const poolOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.004, 12), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
-        poolOuter.position.set(x, Math.max(y0 + 0.014, 0.060), lampZ + 0.28);
+        // Vệt sáng chiều phẳng 2 bậc rọi rõ lên mặt đường đá ngà (không gradient, không viền mực)
+        const poolOuter = new THREE.Mesh(new THREE.CylinderGeometry(LAMP_POOL_OUT_R, LAMP_POOL_OUT_R, 0.004, 12), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
+        poolOuter.position.set(x, Math.max(y0 + 0.016, 0.062), lampZ + 0.36);
         poolOuterRoot.add(poolOuter);
-        const poolInner = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.004, 10), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
-        poolInner.position.set(x, Math.max(y0 + 0.017, 0.063), lampZ + 0.28);
+        const poolInner = new THREE.Mesh(new THREE.CylinderGeometry(LAMP_POOL_IN_R, LAMP_POOL_IN_R, 0.004, 10), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+        poolInner.position.set(x, Math.max(y0 + 0.019, 0.065), lampZ + 0.36);
         poolInnerRoot.add(poolInner);
       }
 
@@ -1195,16 +1222,17 @@
           transparent: true,
           opacity,
           depthWrite: false,
+          side: THREE.DoubleSide,
         });
         m.castShadow = false;
         m.receiveShadow = false;
-        m.renderOrder = 2;
+        m.renderOrder = 3;
         return m;
       };
-      const haloOuterMesh = makeGlowLayer(haloOuterRoot, 0.28);
-      const haloInnerMesh = makeGlowLayer(haloInnerRoot, 0.44);
-      const poolOuterMesh = makeGlowLayer(poolOuterRoot, 0.18);
-      const poolInnerMesh = makeGlowLayer(poolInnerRoot, 0.28);
+      const haloOuterMesh = makeGlowLayer(haloOuterRoot, 0.48);
+      const haloInnerMesh = makeGlowLayer(haloInnerRoot, 0.74);
+      const poolOuterMesh = makeGlowLayer(poolOuterRoot, 0.38);
+      const poolInnerMesh = makeGlowLayer(poolInnerRoot, 0.56);
       const skipInkMeshes = [haloOuterMesh, haloInnerMesh, poolOuterMesh, poolInnerMesh];
 
       group.add(postsMesh, bulbMesh, haloOuterMesh, haloInnerMesh, poolOuterMesh, poolInnerMesh);
@@ -1493,7 +1521,7 @@
       chars.tick(dt);
 
       renderer.info.reset();
-      inkPass.render(scene, camera, [sky.mesh, ...streetLamps.skipInkMeshes]);
+      inkPass.render(scene, camera, [sky.mesh, ...streetLamps.skipInkMeshes, ...river.skipInkMeshes]);
       lastCalls = renderer.info.render.calls;
       lastTris = renderer.info.render.triangles;
 
