@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoard3D, detectWebGL } from '../../src/render/board3d.js';
-import { TILE_POSITIONS, LOT_POSITIONS, tilePosition } from '../../src/render/three/layout.js';
+import { TILE_POSITIONS, LOT_POSITIONS, TILE_SIZE, tilePosition } from '../../src/render/three/layout.js';
 import { tileScreen, pickTile } from '../../src/render/three/projection.js';
 import { PLAYER_COLORS, seatColor } from '../../src/render/three/seatColors.js';
 import { buildTiles } from '../../src/render/three/tiles.js';
@@ -49,12 +49,13 @@ test('fog parts for about 400 ms and respects reduced motion', () => {
   const fog = buildFog();
   const fill = fog.group.getObjectByName('xomla-cloud-fill');
   fog.update([1, 2]);
-  assert.equal(fill.count, 4);
+  assert.equal(fill.count, 2);
   fog.update([2]);
   fog.tick(0.2);
-  assert.equal(fill.count, 6);
-  fog.tick(0.21);
   assert.equal(fill.count, 2);
+  assert.ok(fill.instanceMatrix.array[0] < 1, 'revealed cloud contracts');
+  fog.tick(0.21);
+  assert.equal(fill.count, 1);
   fog.dispose();
   const previous = globalThis.matchMedia;
   try {
@@ -66,6 +67,45 @@ test('fog parts for about 400 ms and respects reduced motion', () => {
     assert.equal(stillFill.count, 0);
     still.dispose();
   } finally { globalThis.matchMedia = previous; }
+});
+
+test('each hidden tile has one bounded cloud and total fog area stays within hidden tiles', () => {
+  const fog = buildFog();
+  const fill = fog.group.getObjectByName('xomla-cloud-fill');
+  const outline = fog.group.getObjectByName('xomla-cloud-ink');
+  const positions = fill.geometry.getAttribute('position');
+  const index = fill.geometry.getIndex();
+  const corners = Array.from({ length: positions.count }, (_, i) =>
+    [positions.getX(i), positions.getY(i), positions.getZ(i)]);
+  for (const count of [10, 20, 36]) {
+    const hidden = Array.from({ length: count }, (_, i) => i);
+    fog.update(hidden);
+    assert.equal(fill.count, count, `one fill cloud per hidden tile (${count})`);
+    assert.equal(outline.count, count, `one ink cloud per hidden tile (${count})`);
+    let totalArea = 0;
+    for (let n = 0; n < count; n++) {
+      const matrix = fill.instanceMatrix.array.slice(n * 16, n * 16 + 16);
+      const point = ([x, y, z]) => [matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12],
+        matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14]];
+      const vertices = corners.map(point);
+      const xs = vertices.map(p => p[0]), zs = vertices.map(p => p[1]);
+      const tile = TILE_POSITIONS[hidden[n]];
+      const half = TILE_SIZE / 2;
+      const margin = TILE_SIZE * 0.05;
+      assert.ok(Math.min(...xs) >= tile.x - half - margin && Math.max(...xs) <= tile.x + half + margin &&
+        Math.min(...zs) >= tile.z - half - margin && Math.max(...zs) <= tile.z + half + margin,
+      `cloud ${n} stays within its tile +5%`);
+      assert.ok(Math.min(...xs) <= tile.x - half * 0.95 && Math.max(...xs) >= tile.x + half * 0.95 &&
+        Math.min(...zs) <= tile.z - half * 0.95 && Math.max(...zs) >= tile.z + half * 0.95,
+      `cloud ${n} covers its tile`);
+      for (let j = 0; j < index.count; j += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => vertices[index.getX(j + k)]);
+        totalArea += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+      }
+    }
+    assert.ok(totalArea <= count * TILE_SIZE ** 2 + 1e-6, `fog area <= ${count} hidden tile areas`);
+  }
+  fog.dispose();
 });
 
 test('special lot props follow the seen shuffled tile and clear under fog', () => {

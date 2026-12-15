@@ -1,27 +1,35 @@
 import * as THREE from '../../../vendor/three/three.module.js';
-import { TILE_COUNT, TILE_POSITIONS, LOT_POSITIONS } from './layout.js';
+import { TILE_COUNT, TILE_POSITIONS, TILE_SIZE } from './layout.js';
 import { PALETTE_INK } from './ink.js';
 
-// Identical silhouettes at every position. Two halves slide away on reveal.
+// A single low, inked cloud sits over each hidden tile and contracts on reveal.
 export function buildFog() {
   const group = new THREE.Group();
   group.name = 'xomla-fog';
   const cloud = new THREE.Shape();
-  cloud.moveTo(-0.54, -0.42);
-  cloud.quadraticCurveTo(-0.72, -0.20, -0.49, -0.06);
-  cloud.quadraticCurveTo(-0.62, 0.17, -0.27, 0.24);
-  cloud.quadraticCurveTo(-0.07, 0.58, 0.22, 0.32);
-  cloud.quadraticCurveTo(0.61, 0.37, 0.53, 0.09);
-  cloud.quadraticCurveTo(0.72, -0.16, 0.49, -0.34);
-  cloud.lineTo(-0.54, -0.42);
+  const half = TILE_SIZE / 2;
+  cloud.moveTo(-half, -half * 0.55);
+  cloud.quadraticCurveTo(-half, -half * 0.86, -half * 0.66, -half);
+  cloud.quadraticCurveTo(-half * 0.35, -half * 0.87, -half * 0.17, -half);
+  cloud.quadraticCurveTo(half * 0.13, -half, half * 0.24, -half * 0.82);
+  cloud.quadraticCurveTo(half * 0.71, -half, half * 0.82, -half * 0.62);
+  cloud.quadraticCurveTo(half, -half * 0.49, half, -half * 0.22);
+  cloud.quadraticCurveTo(half * 0.82, half * 0.05, half, half * 0.22);
+  cloud.quadraticCurveTo(half, half * 0.63, half * 0.67, half * 0.69);
+  cloud.quadraticCurveTo(half * 0.57, half, half * 0.22, half);
+  cloud.quadraticCurveTo(-half * 0.05, half * 0.85, -half * 0.24, half);
+  cloud.quadraticCurveTo(-half * 0.68, half, -half * 0.76, half * 0.68);
+  cloud.quadraticCurveTo(-half, half * 0.54, -half, half * 0.28);
+  cloud.quadraticCurveTo(-half * 0.8, -half * 0.05, -half, -half * 0.24);
+  cloud.lineTo(-half, -half * 0.55);
   const geometry = new THREE.ShapeGeometry(cloud);
   geometry.rotateX(-Math.PI / 2);
   const inkGeometry = geometry.clone();
-  inkGeometry.scale(1.07, 1, 1.07);
+  inkGeometry.scale(1.04, 1, 1.04);
   const fill = new THREE.InstancedMesh(geometry,
-    new THREE.MeshBasicMaterial({ color: PALETTE_INK.terrain.stone, side: THREE.DoubleSide }), TILE_COUNT * 6);
+    new THREE.MeshBasicMaterial({ color: PALETTE_INK.terrain.stone, side: THREE.DoubleSide }), TILE_COUNT);
   const outline = new THREE.InstancedMesh(inkGeometry,
-    new THREE.MeshBasicMaterial({ color: PALETTE_INK.ink, side: THREE.DoubleSide }), TILE_COUNT * 6);
+    new THREE.MeshBasicMaterial({ color: PALETTE_INK.ink, side: THREE.DoubleSide }), TILE_COUNT);
   fill.name = 'xomla-cloud-fill'; outline.name = 'xomla-cloud-ink';
   group.add(outline, fill);
   const hidden = Array(TILE_COUNT).fill(false);
@@ -35,24 +43,16 @@ export function buildFog() {
       const elapsed = revealAt[i] == null ? 0 : now - revealAt[i];
       const progress = revealAt[i] == null ? 0 : Math.min(1, elapsed / 0.4);
       if (!hidden[i] && (revealAt[i] == null || progress >= 1)) continue;
-      const tile = TILE_POSITIONS[i], lot = LOT_POSITIONS[i];
-      const center = { x: (tile.x + lot.x) / 2, z: (tile.z + lot.z) / 2 };
-      const angle = Math.atan2(lot.x - tile.x, lot.z - tile.z);
-      for (const y of [Math.max(tile.y, lot.y) + 0.38, lot.y + 1.55]) {
-        for (const side of progress === 0 ? [0] : [-1, 1]) {
-        const shift = side * (0.25 + progress * 0.75);
-        dummy.position.set(center.x + shift * Math.cos(angle), y, center.z - shift * Math.sin(angle));
-        dummy.rotation.set(0, angle, 0);
-        dummy.scale.set(Math.max(0.001, (1 - progress) * (side ? 0.75 : 1.18)), 1,
-          (1 - progress) * (2.2 + (i % 3) * 0.08));
-        dummy.updateMatrix();
-        outline.setMatrixAt(n, dummy.matrix);
-        dummy.position.y += 0.005;
-        dummy.updateMatrix();
-        fill.setMatrixAt(n, dummy.matrix);
-        n++;
-        }
-      }
+      const tile = TILE_POSITIONS[i];
+      dummy.position.set(tile.x, tile.y + 0.24, tile.z);
+      dummy.rotation.set(0, (i % 4) * Math.PI / 2, 0);
+      dummy.scale.setScalar(Math.max(0.001, 1 - progress));
+      dummy.updateMatrix();
+      outline.setMatrixAt(n, dummy.matrix);
+      dummy.position.y += 0.005;
+      dummy.updateMatrix();
+      fill.setMatrixAt(n, dummy.matrix);
+      n++;
     }
     fill.count = outline.count = n;
     fill.instanceMatrix.needsUpdate = outline.instanceMatrix.needsUpdate = true;

@@ -40,7 +40,8 @@
       if (params.has('xomla')) {
         view.layout = Array.from({ length: 40 }, (_, i) => i);
         [view.layout[1], view.layout[3]] = [view.layout[3], view.layout[1]];
-        view.seen = view.layout.map((_, i) => [0, 2, 4, 10, 20, 30].includes(i));
+        view.seen = view.layout.map((_, i) => params.get('opened') === 'half'
+          ? i % 2 === 1 : [0, 2, 4, 10, 20, 30].includes(i));
         view.layout = view.layout.map((origin, i) => view.seen[i] ? origin : -1);
         view.fests = { 3: 'market' };
       }

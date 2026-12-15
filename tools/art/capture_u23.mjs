@@ -31,7 +31,7 @@ try {
   await send('Page.enable', {}, session); await send('Runtime.enable', {}, session);
   for (const [width, height, suffix] of [[1440, 900, '1440'], [390, 844, '390']]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 }, session);
-    await send('Page.navigate', { url: `http://127.0.0.1:5187/tools/art/board3d-demo.html?map=vietnam&xomla=1${width < 500 ? '&focus=15' : ''}` }, session);
+    await send('Page.navigate', { url: `http://127.0.0.1:5187/tools/art/board3d-demo.html?map=vietnam&xomla=1&opened=half${width < 500 ? '&focus=15' : ''}` }, session);
     let ready = false;
     for (let i = 0; i < 150 && !ready; i++) {
       const result = await send('Runtime.evaluate', { expression: `window.__s5?.isReady?.() === true && window.__styleReport?.().drawCalls > 0`, returnByValue: true }, session);

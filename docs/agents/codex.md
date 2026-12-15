@@ -229,3 +229,9 @@
 - Conservative choice: portrait focus now preserves the entire board; this makes tile text and pieces small at 390 px, so a separate reading mode needs design review.
 - Files: `src/render/{board3d.js,three/framing.js,three/terrainInk.js}`, `tests/render/{board3d,style_check}.test.mjs`, `tools/art/{style_check*.mjs,capture_u22.mjs,u22-1440.png,u22-390.png}`.
 - Checks: render 56/56, project 151/151, Vietnam style pass at 390 and 1440 (0 projected points/meshes outside, 272 calls); captures 280 calls, 120/37 KB. Vision: all 40 tiles visible and blue strip gone; phone board/text remain small, large sky/bottom gaps, HUD covers sky, repeated empty lots, angular left mountains, straight river segment. No blockers; port 5184 stopped.
+
+## 2026-12-15 · U23b
+- Done: added a geometry check that failed on the old two-layer fog (20 fills for 10 hidden tiles), then made one low inked cloud per hidden tile; plan bounds stay within each tile +5%, cover it, and total fill area stays within hidden tile area for 10/20/36 hidden tiles.
+- Conservative choice: keep the reveal as a 400 ms contraction of the same cloud; do not change camera/HUD outside render ownership. The demo now opens 20 alternating tiles for `u23-{1440,390}.png`.
+- Files: `src/render/three/fog.js`, `tests/render/board3d.test.mjs`, `tools/art/{board3d-demo.html,capture_u23.mjs,u23-1440.png,u23-390.png}`. Checks: render 57/57, project 151/151, Vietnam style pass at 1440/390, captures 212 draw calls; PNGs 361/104 KB.
+- Vision criticisms: cloud edges now fit tiles but still resemble white scalloped slabs rather than soft clouds; at 390 the board fills only the upper half, tile numbers are hard to read, and a large blank area remains below. Next: A25 cloud art and Claude camera/HUD review; queue runner commits this task.
