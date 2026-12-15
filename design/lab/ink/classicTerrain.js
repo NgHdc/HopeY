@@ -137,6 +137,34 @@ export function buildClassicTerrain(palette, layout) {
   skirtMesh.name = 'classic-terrain-skirt';
   group.add(skirtMesh);
 
+  // Viền mực xanh đen chạy quanh mép trên 4 cạnh sa bàn (8 tam giác, 1 draw call)
+  const rimW = 0.075;
+  const rimY = 0.016;
+  const rp = [], rn = [], ri = [];
+  const pushRim = (cx, cz, sx, sz) => {
+    const n = rp.length / 3;
+    const hx = sx * 0.5, hz = sz * 0.5;
+    rp.push(cx - hx, rimY, cz - hz, cx + hx, rimY, cz - hz, cx + hx, rimY, cz + hz, cx - hx, rimY, cz + hz);
+    rn.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+    ri.push(n, n + 2, n + 1, n, n + 3, n + 2);
+  };
+  pushRim(0, BOARD_MIN_Z + rimW * 0.5, width, rimW);
+  const gapL = layout.BRIDGE_X - 0.58;
+  const gapR = layout.BRIDGE_X + 0.58;
+  pushRim((BOARD_MIN_X + gapL) * 0.5, BOARD_MAX_Z - rimW * 0.5, gapL - BOARD_MIN_X, rimW);
+  pushRim((gapR + BOARD_MAX_X) * 0.5, BOARD_MAX_Z - rimW * 0.5, BOARD_MAX_X - gapR, rimW);
+  pushRim(BOARD_MIN_X + rimW * 0.5, 0, rimW, depth);
+  pushRim(BOARD_MAX_X - rimW * 0.5, 0, rimW, depth);
+  const rimGeom = new THREE.BufferGeometry();
+  rimGeom.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+  rimGeom.setAttribute('normal', new THREE.Float32BufferAttribute(rn, 3));
+  rimGeom.setIndex(ri);
+  const rimMesh = new THREE.Mesh(rimGeom, cel({ color: P.ink, threshold: -1.0, shadowStrength: 0.0 }));
+  rimMesh.name = 'classic-board-ink-rim';
+  rimMesh.castShadow = false;
+  rimMesh.receiveShadow = false;
+  group.add(rimMesh);
+
   return {
     group,
     reportColors: [

@@ -5,7 +5,7 @@ import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
-import { oklch } from '../../../tools/art/style_check_core.mjs';
+import { oklch, oklabDeltaE } from '../../../tools/art/style_check_core.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const style = JSON.parse(readFileSync(join(ROOT, 'assets/3d/style-classic.json'), 'utf8'));
@@ -64,6 +64,28 @@ const hillMatMatches = [...html.matchAll(/hillMat[AB]\s*=\s*cel\(\{[^}]*shadowSt
 const maxHillShadow = hillMatMatches.length ? Math.max(...hillMatMatches) : 1;
 check('hillMaxShadowStrength', hillMatMatches.length > 0 && maxHillShadow <= style.hillMaxShadowStrength,
   `maxHillShadow=${maxHillShadow} (<=${style.hillMaxShadowStrength})`);
+
+// 2b. Tương phản lô cỏ xanh so với giấy ngà (A23c)
+if (Number.isFinite(style.lotPaperMinDeltaL) || Number.isFinite(style.lotPaperMinDeltaE)) {
+  const paperHex = palette.inkStyle.terrain.sand;
+  const lotHex = palette.inkStyle.terrain.lotGrass;
+  const dL = oklch(paperHex).lightness - oklch(lotHex).lightness;
+  const dE = oklabDeltaE(paperHex, lotHex);
+  const minDL = style.lotPaperMinDeltaL ?? 0.16;
+  const minDE = style.lotPaperMinDeltaE ?? 0.18;
+  check('lotPaperContrast', dL >= minDL && dE >= minDE,
+    `paper=${paperHex} vs lotGrass=${lotHex}: dL=${dL.toFixed(3)} (>=${minDL}), dE=${dE.toFixed(3)} (>=${minDE})`);
+}
+
+// 2c. Độ dày nét mực chính trên board-classic.html (A23c)
+if (Number.isFinite(style.inkThicknessMin)) {
+  const fullHtml = readFileSync(join(ROOT, 'design/lab/board-classic.html'), 'utf8');
+  const mInk = fullHtml.match(/inkPass\.setThickness\(isNarrow\s*\?\s*([0-9.]+)\s*:\s*([0-9.]+)\)/);
+  const tNarrow = mInk ? Number(mInk[1]) : 0;
+  const tWide = mInk ? Number(mInk[2]) : 0;
+  check('inkThicknessMin', tNarrow >= style.inkThicknessMin && tWide >= style.inkThicknessMin,
+    `wide=${tWide}, narrow=${tNarrow} (>=${style.inkThicknessMin})`);
+}
 
 // 3. Mép đáy sông: không khoét khấc chữ nhật ở z = BOARD_MAX_Z (không dùng capMesh vuông & bờ trước phẳng liên tục)
 const hasRiverFrontCap = /const\s+capMesh\s*=/.test(html);

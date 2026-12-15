@@ -263,8 +263,8 @@
     scene.add(sun);
     scene.add(new THREE.AmbientLight(P.light, 0.24));
 
-    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.5, 75);
-    const inkPass = createInkPipeline(renderer, { strokeWidth: 2.0, jitter: 0.9, shadowColor: P.shadow });
+    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 6.0, 42.0);
+    const inkPass = createInkPipeline(renderer, { strokeWidth: 2.7, jitter: 0.75, shadowColor: P.shadow });
 
     const terrain = buildClassicTerrain(palette, layout);
     scene.add(terrain.group);
@@ -349,8 +349,8 @@
       const dpr = isNarrow ? Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2) : Math.min(window.devicePixelRatio || 1, 1.5);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
-      inkPass.setThickness(isNarrow ? 2.1 : 1.9);
-      inkPass.setWobble(isNarrow ? 0.20 : 0.85);
+      inkPass.setThickness(isNarrow ? 2.8 : 2.7);
+      inkPass.setWobble(isNarrow ? 0.25 : 0.75);
       const inkScale = isNarrow && (window.devicePixelRatio || 1) < 1.5 ? 1.5 : 1.0;
       inkPass.resize(Math.round(w * inkScale), Math.round(h * inkScale));
       updateCamera();

@@ -18,14 +18,14 @@ export function buildClassicLotPads(palette, layout, tiles, ownedSet = new Set([
   const padH = 0.055;
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
 
-  const padMat = cel({ color: '#EAE5D8', threshold: 0.10 });
-  const rimMat = cel({ color: P.terrain.lotBorder, threshold: 0.14 });
+  const padMat = cel({ color: '#F2ECE0', threshold: 0.12 });
+  const rimMat = cel({ color: P.ink, threshold: -1.0, shadowStrength: 0.0 });
   const woodMat = cel({ color: P.architecture.wood, threshold: 0.14 });
-  const stripMat = cel({ color: '#EAE3D4', threshold: 0.10 });
+  const stripMat = cel({ color: '#F0EAD9', threshold: 0.10 });
 
   const cGrass = new THREE.Color(P.terrain.lotGrass);
-  const cGrassWarm = new THREE.Color(P.terrain.grassLight);
-  const cCourtyard = new THREE.Color(P.terrain.sand);
+  const cGrassAlt = new THREE.Color(P.terrain.grassDark);
+  const cCourtyard = new THREE.Color(P.terrain.bank);
   const cOwned = new THREE.Color(P.terrain.lotOwned);
 
   const padInst = new THREE.InstancedMesh(unitBox, padMat, TILE_COUNT);
@@ -60,15 +60,15 @@ export function buildClassicLotPads(palette, layout, tiles, ownedSet = new Set([
     dummy.scale.set(w, padH, d);
     dummy.updateMatrix();
     padInst.setMatrixAt(i, dummy.matrix);
-    // Đổi sắc nhẹ giữa lô có chủ, lô cỏ ấm, và sân giấy ngà cho ô đặc biệt để không bị dải xanh lặp đều
+    // Tách rõ giá trị lô cỏ xanh, lô có chủ và sân đặc biệt khỏi nền giấy ngà
     const padCol = ownedSet.has(i)
       ? cOwned
-      : (tile.type !== 'prop' ? cCourtyard : (i % 2 === 0 ? cGrassWarm : cGrass));
+      : (tile.type !== 'prop' ? cCourtyard : (i % 2 === 0 ? cGrass : cGrassAlt));
     padInst.setColorAt(i, padCol);
 
-    dummy.position.set(p.x, 0.014, p.z);
+    dummy.position.set(p.x, 0.018, p.z);
     dummy.rotation.set(0, yaw, 0);
-    dummy.scale.set(w + 0.05, 0.028, d + 0.05);
+    dummy.scale.set(w + 0.075, 0.032, d + 0.075);
     dummy.updateMatrix();
     rimInst.setMatrixAt(i, dummy.matrix);
 

@@ -26,15 +26,15 @@ function paintClassicTileFace(ctx, tile, index, size, palette, layout) {
   ctx.fillStyle = band;
   ctx.fillRect(9, 9, size - 18, 22);
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
   ctx.moveTo(9, 31);
   ctx.lineTo(size - 9, 31);
   ctx.stroke();
 
-  // Viền mực xanh đen ngoài
+  // Viền mực xanh đen ngoài đậm rõ
   ctx.strokeStyle = ink;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5.5;
   ctx.strokeRect(4, 4, size - 8, size - 8);
 
   // Số thứ tự ô 0..39
@@ -160,12 +160,12 @@ export function buildClassicRoadAndTiles(palette, layout, tiles, options = {}) {
   baseInst.instanceMatrix.needsUpdate = true;
   group.add(baseInst);
 
-  // Nét mực xanh đen viền quanh 40 phiến ô (gộp 1 BufferGeometry phẳng: 320 tam giác, 1 draw call)
+  // Nét mực xanh đen viền quanh 40 phiến ô + viền mép đường 4 cạnh (gộp 1 BufferGeometry phẳng, 1 draw call)
   const outPos = [];
   const outNorm = [];
   const outIdx = [];
   const inset = TILE_SIZE * 0.5 - 0.022;
-  const strokeW = 0.040;
+  const strokeW = 0.052;
   const pushFlatQuad = (cx, y, cz, sx, sz) => {
     const n = outPos.length / 3;
     const hx = sx * 0.5, hz = sz * 0.5;
@@ -181,10 +181,30 @@ export function buildClassicRoadAndTiles(palette, layout, tiles, options = {}) {
   for (let i = 0; i < TILE_COUNT; i++) {
     const p = TILE_POSITIONS[i];
     const y = p.y + 0.008;
-    pushFlatQuad(p.x, y, p.z - inset, TILE_SIZE - 0.015, strokeW);
-    pushFlatQuad(p.x, y, p.z + inset, TILE_SIZE - 0.015, strokeW);
-    pushFlatQuad(p.x - inset, y, p.z, strokeW, TILE_SIZE - 0.015);
-    pushFlatQuad(p.x + inset, y, p.z, strokeW, TILE_SIZE - 0.015);
+    pushFlatQuad(p.x, y, p.z - inset, TILE_SIZE - 0.01, strokeW);
+    pushFlatQuad(p.x, y, p.z + inset, TILE_SIZE - 0.01, strokeW);
+    pushFlatQuad(p.x - inset, y, p.z, strokeW, TILE_SIZE - 0.01);
+    pushFlatQuad(p.x + inset, y, p.z, strokeW, TILE_SIZE - 0.01);
+  }
+  // Nét mực xanh đen mảnh dọc mép ngoài và mép trong vành đường 4 cạnh
+  const roadInkW = 0.055;
+  const roadInkY = 0.072;
+  const outerEdge = ROAD_HALF + ROAD_WIDTH * 0.5 + 0.05;
+  const innerEdge = ROAD_HALF - ROAD_WIDTH * 0.5 - 0.05;
+  // Cạnh Nam chừa khe cầu
+  for (const [x0, x1] of [[southMin, bridgeLeft], [bridgeRight, southMax]]) {
+    const len = x1 - x0;
+    const cx = (x0 + x1) * 0.5;
+    pushFlatQuad(cx, roadInkY, outerEdge, len, roadInkW);
+    pushFlatQuad(cx, roadInkY, innerEdge, len, roadInkW);
+  }
+  // Cạnh Bắc
+  pushFlatQuad(0, roadInkY, -outerEdge, outerSpan + 0.10, roadInkW);
+  pushFlatQuad(0, roadInkY, -innerEdge, innerEdge * 2 + 0.06, roadInkW);
+  // Cạnh Tây & Đông
+  for (const sx of [-1, 1]) {
+    pushFlatQuad(sx * outerEdge, roadInkY, 0, roadInkW, outerSpan + 0.10);
+    pushFlatQuad(sx * innerEdge, roadInkY, 0, roadInkW, innerEdge * 2 + 0.06);
   }
   const outlineGeom = new THREE.BufferGeometry();
   outlineGeom.setAttribute('position', new THREE.Float32BufferAttribute(outPos, 3));
