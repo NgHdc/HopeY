@@ -115,12 +115,6 @@ export function buildClassicSky(palette) {
         float inkRule = 1.0 - step(0.0015, frameDist);
         col = mix(col, uInk, inkRule * 0.24);
 
-        // Bóng giấy ấm rất nhẹ (mảng phẳng bầu dục) dưới sa bàn để sa bàn nằm trên trang giấy thay vì trôi lơ lửng
-        vec2 pCenter = (uv - vec2(0.50, 0.49)) / vec2(0.42, 0.34);
-        float padDist = length(pCenter) + (vnoise(uv * 16.0) - 0.5) * 0.05;
-        float pageWash = step(padDist, 1.0) * (1.0 - step(0.73, uv.y + horizonWobble));
-        col = mix(col, uEdgeMid, pageWash * 0.22);
-
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }

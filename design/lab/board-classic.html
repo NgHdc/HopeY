@@ -406,7 +406,7 @@
       river.tick(dt);
       chars.tick(dt);
       renderer.info.reset();
-      inkPass.render(scene, camera, [sky.mesh, ...streetProps.skipInkMeshes, ...river.skipInkMeshes]);
+      inkPass.render(scene, camera, [sky.mesh, ...(terrain.skipInkMeshes || []), ...streetProps.skipInkMeshes, ...river.skipInkMeshes]);
       lastCalls = renderer.info.render.calls;
       lastTris = renderer.info.render.triangles;
       frames++; fpsAcc += dt;

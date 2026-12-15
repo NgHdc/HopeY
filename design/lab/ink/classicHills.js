@@ -31,8 +31,9 @@ function makeRollingHillGeom(skewX = 0, baseHex = '#DDD3B8', crestHex = '#E8DDC6
       const u = Math.cos(ang) * r;
       const v = Math.sin(ang) * r;
       const { h, y } = hillHeightAt(u, v, skewX);
-      // Dải đỉnh sáng phẳng rõ rệt (tô phẳng 2 bậc sáng–thân để đồi không thành mảng bẹt)
-      const col = h >= 0.54 ? cCrest : cBase;
+      // Dải đỉnh sáng lệch nhẹ về phía nắng chiều (-u, +v) để trông như sườn đồi ký hoạ tự nhiên, không tròn kiểu bánh bao
+      const sunCrest = h + (-u * 0.14 + v * 0.10) * (1.0 - r * 0.5);
+      const col = sunCrest >= 0.62 ? cCrest : cBase;
       positions.push(u + skewX * h * 0.42, y, v);
       colors.push(col.r, col.g, col.b);
     }
@@ -119,18 +120,17 @@ export function buildClassicHills(palette, layout) {
   const hillMatA = cel({ vertexColors: true, threshold: 0.18, shadowStrength: 0.26 });
   const hillMatB = cel({ vertexColors: true, threshold: 0.20, shadowStrength: 0.28 });
 
-  // 2 cụm đồi thuôn dài xoay chéo tự nhiên (Đồi Nắng Đông-Bắc + gò cỏ Tây-Nam), có thân đồi ấm rõ và dải đỉnh sáng phẳng
-  const crestLight = palette.surface2 || '#EFE5CE';
+  // 2 cụm đồi thuôn dài xoay chéo tự nhiên: thân đồi ấm dịu + dải đỉnh sáng ấm nhẹ (không trắng bệch) + 1 viền mực mảnh gọn (bỏ vòng kép)
+  const crestWarm = '#E5DAC0';
   const specs = [
-    { x:  2.35, z: -2.55, rx: 1.72, ry: 1.08, rz: 0.86, rotY: -0.38, skew:  0.22, base: P.terrain.mountain, crest: crestLight },
-    { x:  3.05, z: -1.55, rx: 1.22, ry: 0.72, rz: 0.70, rotY:  0.42, skew: -0.18, base: P.terrain.hill,     crest: crestLight },
-    { x: -3.15, z:  1.75, rx: 1.38, ry: 0.80, rz: 0.72, rotY:  0.52, skew: -0.20, base: P.terrain.mountain, crest: crestLight },
-    { x: -2.35, z:  2.60, rx: 1.02, ry: 0.56, rz: 0.58, rotY: -0.28, skew:  0.16, base: P.terrain.hill,     crest: crestLight },
+    { x:  2.35, z: -2.55, rx: 1.72, ry: 1.08, rz: 0.86, rotY: -0.38, skew:  0.22, base: P.terrain.mountain, crest: crestWarm },
+    { x:  3.05, z: -1.55, rx: 1.22, ry: 0.72, rz: 0.70, rotY:  0.42, skew: -0.18, base: P.terrain.hill,     crest: crestWarm },
+    { x: -3.15, z:  1.75, rx: 1.38, ry: 0.80, rz: 0.72, rotY:  0.52, skew: -0.20, base: P.terrain.mountain, crest: crestWarm },
+    { x: -2.35, z:  2.60, rx: 1.02, ry: 0.56, rz: 0.58, rotY: -0.28, skew:  0.16, base: P.terrain.hill,     crest: crestWarm },
   ];
 
   const hillBodyRoot = new THREE.Group();
   const hullRoot = new THREE.Group();
-  const contourRoot = new THREE.Group();
   for (const s of specs) {
     const y0 = layout.terrainHeight(s.x, s.z) - 0.04;
     const baseGeom = makeRollingHillGeom(s.skew, s.base, s.crest);
@@ -140,16 +140,16 @@ export function buildClassicHills(palette, layout) {
     mesh.scale.set(s.rx, s.ry, s.rz);
     hillBodyRoot.add(mesh);
 
-    // Vỏ ngược (inverted hull) màu mực xanh đen tạo viền ngoài rõ cho từng ngọn đồi ở mọi góc nhìn
+    // Vỏ ngược (inverted hull) mực xanh đen mảnh gọn cho từng ngọn đồi (chỉ 1 nét viền duy nhất, không viền kép)
     const hullGeom = baseGeom.clone();
     const hPos = hullGeom.attributes.position;
     const hNorm = hullGeom.attributes.normal;
     for (let i = 0; i < hPos.count; i++) {
       hPos.setXYZ(
         i,
-        hPos.getX(i) + hNorm.getX(i) * 0.032,
-        hPos.getY(i) + hNorm.getY(i) * 0.040,
-        hPos.getZ(i) + hNorm.getZ(i) * 0.032,
+        hPos.getX(i) + hNorm.getX(i) * 0.017,
+        hPos.getY(i) + hNorm.getY(i) * 0.021,
+        hPos.getZ(i) + hNorm.getZ(i) * 0.017,
       );
     }
     const hullMesh = new THREE.Mesh(hullGeom, new THREE.MeshBasicMaterial({ color: P.ink }));
@@ -157,16 +157,11 @@ export function buildClassicHills(palette, layout) {
     hullMesh.rotation.y = s.rotY || 0;
     hullMesh.scale.set(s.rx, s.ry, s.rz);
     hullRoot.add(hullMesh);
-
-    const arc = makeSketchContourArc({ ...s, x: 0, z: 0 }, 0, P.ink);
-    arc.position.set(s.x, y0, s.z);
-    arc.rotation.y = s.rotY || 0;
-    contourRoot.add(arc);
   }
   const hillBodyMesh = mergeGroupToCelMesh(hillBodyRoot, {
     ...celOpts,
-    threshold: 0.16,
-    shadowStrength: 0.36,
+    threshold: 0.18,
+    shadowStrength: 0.30,
   });
   hillBodyMesh.name = 'classic-hill-bodies';
   hillBodyMesh.castShadow = true;
@@ -184,21 +179,10 @@ export function buildClassicHills(palette, layout) {
   hillHullMesh.receiveShadow = false;
   group.add(hillHullMesh);
 
-  const contourMesh = mergeGroupToCelMesh(contourRoot, {
-    ...celOpts,
-    threshold: -1.0,
-    shadowStrength: 0.0,
-    side: THREE.DoubleSide,
-  });
-  contourMesh.name = 'classic-hill-contours';
-  contourMesh.castShadow = false;
-  contourMesh.receiveShadow = false;
-  group.add(contourMesh);
-
   return {
     group,
     specs,
     count: specs.length,
-    reportColors: [P.terrain.hill, P.terrain.mountain, crestLight, P.ink],
+    reportColors: [P.terrain.hill, P.terrain.mountain, crestWarm, P.ink],
   };
 }

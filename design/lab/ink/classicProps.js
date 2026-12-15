@@ -70,8 +70,8 @@ export function buildClassicStreetProps(palette, layout) {
     } else {
       postRoot.add(makeBox(0.034, 0.034, armLen, P.deepShadow, sp.x, y0 + sp.h + 0.055, sp.z + sp.dz * 0.5));
     }
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.042, 6), new THREE.MeshBasicMaterial({ color: P.deepShadow }));
-    cap.position.set(headX, y0 + sp.h + 0.055, headZ);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.028, 6), new THREE.MeshBasicMaterial({ color: P.deepShadow }));
+    cap.position.set(headX, y0 + sp.h + 0.072, headZ);
     postRoot.add(cap);
 
     const bulb = new THREE.Mesh(
@@ -126,9 +126,10 @@ export function buildClassicStreetProps(palette, layout) {
   const postsMesh = mergeGroupToCelMesh(postRoot, celOpts);
   postsMesh.name = 'classic-lamp-posts';
   postsMesh.castShadow = false;
-  const bulbMesh = mergeGroupToCelMesh(bulbRoot, { ...celOpts, threshold: -1.0, shadowStrength: 0.0 });
+  const bulbMesh = mergeGroupToCelMesh(bulbRoot, { ...celOpts, threshold: -1.0, shadowStrength: 0.0, depthWrite: false });
   bulbMesh.castShadow = false;
   bulbMesh.receiveShadow = false;
+  bulbMesh.renderOrder = 4;
 
   const makeGlowLayer = (root, opacity) => {
     const m = mergeGroupToCelMesh(root, {
@@ -149,7 +150,7 @@ export function buildClassicStreetProps(palette, layout) {
   const haloInnerMesh = makeGlowLayer(haloInnerRoot, 0.68);
   const poolOuterMesh = makeGlowLayer(poolOuterRoot, 0.35);
   const poolInnerMesh = makeGlowLayer(poolInnerRoot, 0.50);
-  const skipInkMeshes = [haloOuterMesh, haloInnerMesh, poolOuterMesh, poolInnerMesh];
+  const skipInkMeshes = [bulbMesh, haloOuterMesh, haloInnerMesh, poolOuterMesh, poolInnerMesh];
 
   group.add(postsMesh, bulbMesh, haloOuterMesh, haloInnerMesh, poolOuterMesh, poolInnerMesh);
   return {

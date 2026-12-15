@@ -165,8 +165,23 @@ export function buildClassicTerrain(palette, layout) {
   rimMesh.receiveShadow = false;
   group.add(rimMesh);
 
+  // Bóng đổ phẳng sát cạnh đáy neo đế sa bàn xuống mặt trang sổ ký hoạ (2 tam giác, không tràn mép trên, nằm gọn trong khung đế)
+  const shadowGeom = new THREE.PlaneGeometry(width, depth);
+  shadowGeom.rotateX(-Math.PI / 2);
+  const shadowMesh = new THREE.Mesh(
+    shadowGeom,
+    cel({ color: '#C9BBA0', threshold: -1.0, shadowStrength: 0.0, depthWrite: false }),
+  );
+  shadowMesh.name = 'classic-board-page-shadow';
+  shadowMesh.position.set(0, skirtBottom - 0.16, 0);
+  shadowMesh.renderOrder = -10;
+  shadowMesh.castShadow = false;
+  shadowMesh.receiveShadow = false;
+  group.add(shadowMesh);
+
   return {
     group,
+    skipInkMeshes: [shadowMesh],
     reportColors: [
       P.terrain.sand, P.terrain.grassLight, P.terrain.hill,
       P.terrain.bank, P.terrain.mudBank, P.terrain.soilTop, P.terrain.soilBot,

@@ -255,10 +255,11 @@ export function buildClassicRiverAndBridge(palette, layout) {
   const bridgeMesh = mergeGroupToCelMesh(bg, celOpts);
   bridgeMesh.name = 'classic-road-bridge';
   bridgeMesh.position.set(BRIDGE_X, 0, BRIDGE_Z);
-  const bridgeGlowMesh = mergeGroupToCelMesh(bridgeGlowG, { ...celOpts, threshold: -1.0, shadowStrength: 0.0 });
+  const bridgeGlowMesh = mergeGroupToCelMesh(bridgeGlowG, { ...celOpts, threshold: -1.0, shadowStrength: 0.0, depthWrite: false });
   bridgeGlowMesh.position.set(BRIDGE_X, 0, BRIDGE_Z);
   bridgeGlowMesh.castShadow = false;
   bridgeGlowMesh.receiveShadow = false;
+  bridgeGlowMesh.renderOrder = 4;
   const bridgeHaloMesh = mergeGroupToCelMesh(bridgeHaloG, {
     ...celOpts, threshold: -1.0, shadowStrength: 0.0, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide,
   });
@@ -287,7 +288,7 @@ export function buildClassicRiverAndBridge(palette, layout) {
     group,
     bridgeMesh,
     bankStoneCount: bankSpecs.length,
-    skipInkMeshes: [bridgeHaloMesh],
+    skipInkMeshes: [bridgeGlowMesh, bridgeHaloMesh],
     reportColors: [A.bridgePier, A.bridgeDeck, A.wood, A.lampYellow, A.lampHalo, P.terrain.water, P.terrain.waterDeep, P.foliage.olive],
     tick(dt) {
       waterMat.uniforms.uTime.value += dt;
