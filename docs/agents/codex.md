@@ -224,3 +224,8 @@
 - Checks: render 53/53, project 151/151, Vietnam style pass, screenshots 288/286 draw calls. Vision criticism: six are countable at 1440; at 390 the count label is small and seems to float behind the group, individual figures remain hard to count, and figures touch tiles 1/39; cream edge only slightly helps dark purple. A24 visual integration awaits assets; Claude can enable the manifest after merge.
 
 
+## 2026-12-15 · U22b
+- Done: added failing 40-tile centre/corner viewport check (initially tile 0 at x≈924 on 390 px), then made portrait focus use whole-board framing and inset the river ends/caps.
+- Conservative choice: portrait focus now preserves the entire board; this makes tile text and pieces small at 390 px, so a separate reading mode needs design review.
+- Files: `src/render/{board3d.js,three/framing.js,three/terrainInk.js}`, `tests/render/{board3d,style_check}.test.mjs`, `tools/art/{style_check*.mjs,capture_u22.mjs,u22-1440.png,u22-390.png}`.
+- Checks: render 56/56, project 151/151, Vietnam style pass at 390 and 1440 (0 projected points/meshes outside, 272 calls); captures 280 calls, 120/37 KB. Vision: all 40 tiles visible and blue strip gone; phone board/text remain small, large sky/bottom gaps, HUD covers sky, repeated empty lots, angular left mountains, straight river segment. No blockers; port 5184 stopped.

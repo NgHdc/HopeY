@@ -89,6 +89,8 @@ export function evaluateStyle(style, palette, pages) {
   if (style.maxFloatingObjects !== undefined) specs.push(['floatingObjects', style.maxFloatingObjects]);
   specs.push(['tileOverlaps', 0]);
   specs.push(['powerLineConflicts', 0]);
+  specs.push(['overviewOutside', 0]);
+  specs.push(['terrainOutside', 0]);
   if (style.minLayerCounts !== undefined) {
     if (!style.minLayerCounts || Array.isArray(style.minLayerCounts) || typeof style.minLayerCounts !== 'object' ||
         !Object.keys(style.minLayerCounts).length || Object.entries(style.minLayerCounts).some(([key, value]) =>
@@ -122,6 +124,10 @@ export function evaluateStyle(style, palette, pages) {
       measure('contract', 1, label);
     } else {
       measure('drawCalls', report.drawCalls, label);
+      if (report.boardTiles === 40) {
+        measure('overviewOutside', report.overviewOutside, label);
+        measure('terrainOutside', report.terrainOutside, label);
+      }
       if (data.has('floatingObjects')) measure('floatingObjects', report.floatingObjects, label);
       if (report.tileOverlaps !== undefined) measure('tileOverlaps', report.tileOverlaps, label);
       else if (report.layers?.includes('terrain')) measure('tileOverlaps', NaN, label);

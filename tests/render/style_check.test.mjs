@@ -10,6 +10,15 @@ const page = (colors, overrides = {}) => ({ url: 'lab', report: { drawCalls: 262
 const result = (pages, palette = { stone: '#EFEAE0' }, rules = style) => evaluateStyle(rules, palette, pages);
 const check = (r, name) => r.checks.find(c => c.name === name);
 
+test('style checker rejects clipped tile projections and terrain outside board bounds', () => {
+  const good = page([], { boardTiles: 40, overviewOutside: 0, terrainOutside: 0 });
+  assert.equal(check(result([good]), 'overviewOutside').pass, true);
+  assert.equal(check(result([good]), 'terrainOutside').pass, true);
+  assert.equal(check(result([page([], { boardTiles: 40, overviewOutside: 1, terrainOutside: 1 })]), 'overviewOutside').pass, false);
+  assert.equal(check(result([page([], { boardTiles: 40, overviewOutside: 1, terrainOutside: 1 })]), 'terrainOutside').pass, false);
+  assert.equal(check(result([page([], { boardTiles: 40 })]), 'overviewOutside').pass, false);
+});
+
 test('OKLCH đo trắng và màu kem ít đậm, đỏ rực đậm', () => {
   assert.ok(oklch('#FFFFFF').chroma < 0.00001);
   assert.ok(Math.abs(oklch('#FFFFFF').lightness - 1) < 0.00001);

@@ -8,27 +8,8 @@ export const CAMERA_YAWS = [0.14, 0.64, 1.14, 1.64].map(n => n * Math.PI);
 export function boardFrame(index, width, height, yaw = CAMERA_YAWS[0], pitch = CAMERA_PITCH) {
   const aspect = Math.max(0.1, width / height);
   const focused = Number.isInteger(index) && index >= 0 && index < 40;
-  if (focused && aspect < 0.75) {
-    const first = Math.floor(index / 10) * 10;
-    const from = Math.max(first, Math.min(index - 2, first + 6));
-    const centers = Array.from({ length: 5 }, (_, n) => TILE_POSITIONS[from + n]);
-    const center = { x: centers.reduce((sum, p) => sum + p.x, 0) / 5,
-      z: centers.reduce((sum, p) => sum + p.z, 0) / 5 };
-    const right = p => Math.cos(yaw) * (p.x - center.x) - Math.sin(yaw) * (p.z - center.z);
-    const up = p => -Math.sin(yaw) * Math.sin(pitch) * (p.x - center.x)
-      - Math.cos(yaw) * Math.sin(pitch) * (p.z - center.z);
-    const points = centers.flatMap(p => [-0.5, 0.5].flatMap(dx => [-0.5, 0.5].map(dz =>
-      ({ x: p.x + dx, z: p.z + dz }))));
-    const extentR = Math.max(...points.map(p => Math.abs(right(p))));
-    const extentU = Math.max(...points.map(p => Math.abs(up(p))));
-    const safeWidth = Math.max(1, width - 48), safeHeight = Math.max(1, height - 90 - 200);
-    const frustum = Math.max(2 * extentR * height / safeWidth,
-      2 * extentU * height / safeHeight, 5.6) * 1.08;
-    const safeCenterY = (90 + height - 200) / 2;
-    const target = { x: center.x, z: center.z,
-      y: 0.12 - (height / 2 - safeCenterY) * frustum / height / Math.cos(pitch) };
-    return { target, frustum, focused };
-  }
+  // A portrait canvas is the board overview; focusing one tile must not crop the other sides.
+  if (focused && aspect < 0.75) return boardFrame(null, width, height, yaw, pitch);
   let points;
   if (focused) {
     const side = Math.floor(index / 10);

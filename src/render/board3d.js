@@ -19,7 +19,7 @@ import { buildInkDragonBridge } from './three/dragonBridge.js';
 import { buildInkCharacters } from './three/characters.js';
 import { seatColor } from './three/seatColors.js';
 import { buildInkHousesLayer } from './three/houses.js';
-import { terrainHeight } from './three/scenicLayout.js';
+import { terrainHeight, BOARD_MIN_X, BOARD_MAX_X, BOARD_MIN_Z, BOARD_MAX_Z } from './three/scenicLayout.js';
 import { boardFrame, CAMERA_PITCH, CAMERA_YAWS } from './three/framing.js';
 import { countTileOverlaps, countPowerLineConflicts } from './three/footprints.js';
 import { sceneTiles, hiddenPositions } from './three/xomla.js';
@@ -260,6 +260,25 @@ export function createBoard3D(canvas, options = {}) {
   }
   if (!options.headless && globalThis.requestAnimationFrame) raf = globalThis.requestAnimationFrame(frame);
   function getStyleReport() {
+    const frame = boardFrame(focusIndex, width, height, yaw);
+    const scale = height / frame.frustum;
+    let overviewOutside = 0;
+    for (const tile of TILE_POSITIONS) for (const dx of [-0.5, 0, 0.5]) for (const dz of [-0.5, 0, 0.5]) {
+      const x = tile.x + dx - frame.target.x, y = tile.y - frame.target.y, z = tile.z + dz - frame.target.z;
+      const sx = width / 2 + (Math.cos(yaw) * x - Math.sin(yaw) * z) * scale;
+      const sy = height / 2 - (-Math.sin(yaw) * Math.sin(PITCH) * x + Math.cos(PITCH) * y
+        - Math.cos(yaw) * Math.sin(PITCH) * z) * scale;
+      if (sx < 12 || sx > width - 12 || sy < 12 || sy > height - 12) overviewOutside++;
+    }
+    let terrainOutside = 0;
+    for (const root of [terrain, scenicRiver?.group]) root?.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry.computeBoundingBox();
+      const box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      if (box.min.x < BOARD_MIN_X - 0.001 || box.max.x > BOARD_MAX_X + 0.001
+        || box.min.z < BOARD_MIN_Z - 0.001 || box.max.z > BOARD_MAX_Z + 0.001)
+        terrainOutside++;
+    });
     camera.updateMatrixWorld();
     const viewFrustum = new THREE.Frustum().setFromProjectionMatrix(
       new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -409,7 +428,8 @@ export function createBoard3D(canvas, options = {}) {
       [...(props?.group.userData.powerLines?.wires || []), ...(manifestLayer?.getPowerLines?.().wires || [])],
       [...LOT_POSITIONS.map(p => [p.x, p.z, 0.43]), ...(manifestLayer?.getFootprints?.() || [])],
       manifestLayer?.getWaterways?.() || []);
-    return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, layerCounts,
+    return { drawCalls: lastStats.calls || renderer.info.render.calls, boardTiles: TILE_COUNT,
+      overviewOutside, terrainOutside, layers, layerCounts,
       layerCountsInView, floatingObjects, floatingDetails, tileOverlaps, powerLineConflicts, shadingSteps, objects };
   }
   function dispose() {

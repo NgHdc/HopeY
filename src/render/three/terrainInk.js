@@ -506,13 +506,15 @@ export function buildInkRiverAndRoadBridge() {
 
   const segZ = 56;
   const segX = 10;
+  const waterMinZ = BOARD_MIN_Z + 0.16;
+  const waterMaxZ = BOARD_MAX_Z - 0.16;
   const positions = [];
   const uvs = [];
   const indices = [];
 
   for (let iz = 0; iz <= segZ; iz++) {
     const tz = iz / segZ;
-    const z = BOARD_MIN_Z + (BOARD_MAX_Z - BOARD_MIN_Z) * tz;
+    const z = waterMinZ + (waterMaxZ - waterMinZ) * tz;
     const cx = riverCenterX(z);
     const hw = riverHalfWidth(z) + 0.22;
     for (let ix = 0; ix <= segX; ix++) {
@@ -678,12 +680,12 @@ export function buildInkRiverAndRoadBridge() {
 
   // Mặt cắt nước 2 biên bắc/nam
   const capMat = createCelMaterial({ color: PALETTE_INK.terrain.waterDeep });
-  for (const [zEdge, dir] of [[BOARD_MAX_Z, 1], [BOARD_MIN_Z, -1]]) {
+  for (const [zEdge, dir] of [[waterMaxZ, 1], [waterMinZ, -1]]) {
     const cx = riverCenterX(zEdge);
     const hw = riverHalfWidth(zEdge) + 0.02;
     const capH = 0.42;
     const cap = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, capH), capMat);
-    cap.position.set(cx, WATER_Y - capH * 0.5, zEdge + dir * 0.004);
+    cap.position.set(cx, WATER_Y - capH * 0.5, zEdge);
     if (dir < 0) cap.rotation.y = Math.PI;
     group.add(cap);
   }

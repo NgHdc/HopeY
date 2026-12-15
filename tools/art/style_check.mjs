@@ -36,13 +36,18 @@ function argsOf(argv) {
     else if (argv[i] === '--url') args.urls.push(new URL(argv[i + 1], process.env.BASE_URL || 'http://127.0.0.1:5173/').href);
     else if (argv[i] === '--required-layers') args.requiredLayers = argv[i + 1].split(',').filter(Boolean);
     else if (argv[i] === '--max-shading-steps') args.maxShadingSteps = Number(argv[i + 1]);
+    else if (argv[i] === '--viewport') {
+      const match = /^(\d+)x(\d+)$/.exec(argv[i + 1]);
+      if (!match || Number(match[1]) < 1 || Number(match[2]) < 1) throw new Error('Viewport cần dạng WIDTHxHEIGHT');
+      args.viewport = { width: Number(match[1]), height: Number(match[2]) };
+    }
     else throw new Error(`Tùy chọn không hợp lệ: ${argv[i]}`);
   }
   if (!args.style || !args.urls.length) throw new Error('Cần --style và ít nhất một --url');
   return args;
 }
 
-async function browserReports(urls) {
+async function browserReports(urls, viewport) {
   if (!browser) throw new Error('Không tìm thấy Edge/Chrome; đặt BROWSER');
   const profile = mkdtempSync(join(tmpdir(), 'style-check-'));
   const port = 9300 + Math.floor(Math.random() * 500);
@@ -98,6 +103,8 @@ async function browserReports(urls) {
       await send('Runtime.enable', {}, session);
       await send('Log.enable', {}, session);
       await send('Page.enable', {}, session);
+      if (viewport) await send('Emulation.setDeviceMetricsOverride',
+        { ...viewport, deviceScaleFactor: 1, mobile: viewport.width < 500 }, session);
       await send('Page.navigate', { url }, session);
       let report;
       for (let i = 0; i < 150; i++) {
@@ -131,7 +138,7 @@ try {
     process.stderr.write('Cảnh báo: maxSaturation đã cũ; bỏ qua kiểm tra độ đậm màu. Hãy dùng maxChroma.\n');
   const palettePath = resolvePalettePath(stylePath, style.paletteFile);
   const palette = JSON.parse(readFileSync(palettePath, 'utf8'));
-  const pages = await browserReports(args.urls);
+  const pages = await browserReports(args.urls, args.viewport);
   const result = evaluateStyle(style, palette, pages);
   output(result, result.pass ? 0 : 1);
 } catch (error) {

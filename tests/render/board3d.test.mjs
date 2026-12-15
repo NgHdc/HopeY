@@ -10,6 +10,8 @@ import { sceneTiles, hiddenPositions, HIDDEN_TILE } from '../../src/render/three
 import { MAPS } from '../../src/core/maps/index.js';
 import { buildFog } from '../../src/render/three/fog.js';
 import { buildInkHousesLayer } from '../../src/render/three/houses.js';
+import { buildInkRiverAndRoadBridge, buildInkTerrain } from '../../src/render/three/terrainInk.js';
+import { BOARD_MIN_X, BOARD_MAX_X, BOARD_MIN_Z, BOARD_MAX_Z } from '../../src/render/three/scenicLayout.js';
 
 const projection = { width: 900, height: 650, yaw: Math.PI * 0.14, pitch: Math.PI * 44 / 180, zoom: 1, frustum: 17 };
 
@@ -92,6 +94,47 @@ test('portrait focus fits five complete tiles inside the HUD-free area at every 
   }
 });
 
+test('overview keeps all 40 tile centres and corners inside both viewports', () => {
+  for (const [width, height, focus] of [[390, 844, 15], [1440, 900, null]]) {
+    for (const yaw of CAMERA_YAWS) {
+      const frame = boardFrame(focus, width, height, yaw);
+      const scale = height / frame.frustum;
+      for (let i = 0; i < TILE_POSITIONS.length; i++) {
+        const tile = TILE_POSITIONS[i];
+        for (const dx of [-0.5, 0, 0.5]) for (const dz of [-0.5, 0, 0.5]) {
+          const x = tile.x + dx - frame.target.x;
+          const y = tile.y - frame.target.y;
+          const z = tile.z + dz - frame.target.z;
+          const sx = width / 2 + (Math.cos(yaw) * x - Math.sin(yaw) * z) * scale;
+          const sy = height / 2 - (-Math.sin(yaw) * Math.sin(Math.PI * 44 / 180) * x
+            + Math.cos(Math.PI * 44 / 180) * y - Math.cos(yaw) * Math.sin(Math.PI * 44 / 180) * z) * scale;
+          assert.ok(sx >= 12 && sx <= width - 12 && sy >= 12 && sy <= height - 12,
+            `${width}x${height}, yaw ${yaw}, tile ${i}, corner ${dx}/${dz}: ${sx}, ${sy}`);
+        }
+      }
+    }
+  }
+});
+
+test('terrain and water stay within board bounds; water ends before the rim', () => {
+  const terrain = buildInkTerrain();
+  const river = buildInkRiverAndRoadBridge();
+  for (const root of [terrain, river.group]) {
+    root.updateMatrixWorld(true);
+    root.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+      assert.ok(box.min.x >= BOARD_MIN_X - 0.001 && box.max.x <= BOARD_MAX_X + 0.001
+        && box.min.z >= BOARD_MIN_Z - 0.001 && box.max.z <= BOARD_MAX_Z + 0.001,
+      `${root.name}/${mesh.name} exceeds board bounds`);
+      if (mesh.name === 'ink-river-surface')
+        assert.ok(box.min.z >= BOARD_MIN_Z + 0.12 && box.max.z <= BOARD_MAX_Z - 0.12);
+    });
+  }
+  river.dispose();
+});
+
 test('setPickable adds ink ring and shape marker, then clears them', () => {
   const tiles = buildTiles();
   const names = ['pick-ring-ink', 'pick-ring-paper', 'pick-marker-ink', 'pick-marker-paper'];
@@ -110,7 +153,7 @@ test('focus đóng khung một cạnh và thu về toàn bàn không cần WebGL
   const edge = boardFrame(5, 720, 900);
   const mobile = boardFrame(5, 390, 844);
   assert.ok(edge.frustum < whole.frustum);
-  assert.ok(mobile.frustum < whole.frustum);
+  assert.deepEqual(mobile, boardFrame(null, 390, 844));
   for (let i = 3; i <= 7; i++) {
     const p = tileScreen(i, { width: 720, height: 900, ...edge });
     assert.ok(p.x >= 0 && p.x <= 720 && p.y >= 0 && p.y <= 900, `ô ${i}`);
