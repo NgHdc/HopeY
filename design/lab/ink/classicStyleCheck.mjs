@@ -184,11 +184,14 @@ if (pageUrl) {
         check('board1440WholeAndWidth', false, 'thiếu __classicMetrics ở 1440');
       }
       if (m390 && !m390.fallback) {
+        const marginTop = m390.marginTopPx ?? minMargin;
+        const marginBot = m390.marginBottomPx ?? minMargin;
         check('board390MarginAndWidth',
           m390.marginLeftPx >= minMargin && m390.marginRightPx >= minMargin
+            && marginTop >= minMargin && marginBot >= minMargin
             && m390.overviewOutside === 0 && m390.terrainOutside === 0
             && m390.boardWidthShare >= minShare,
-          `marginL=${m390.marginLeftPx.toFixed(1)}px, marginR=${m390.marginRightPx.toFixed(1)}px (>=${minMargin}px), share=${(m390.boardWidthShare * 100).toFixed(1)}% (>=${(minShare * 100).toFixed(0)}%), out=${m390.overviewOutside}/${m390.terrainOutside}`);
+          `marginL=${m390.marginLeftPx.toFixed(1)}px, marginR=${m390.marginRightPx.toFixed(1)}px, marginT=${marginTop.toFixed(1)}px, marginB=${marginBot.toFixed(1)}px (>=${minMargin}px), share=${(m390.boardWidthShare * 100).toFixed(1)}% (>=${(minShare * 100).toFixed(0)}%), out=${m390.overviewOutside}/${m390.terrainOutside}`);
         if (Number.isFinite(style.maxTriangles)) {
           check('maxTriangles390',
             Number.isFinite(m390.triangles) && m390.triangles > 0 && m390.triangles <= style.maxTriangles,

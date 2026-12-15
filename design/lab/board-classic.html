@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>A23b · Sa bàn 40 ô Phố Giấy (nét mực giấy ngà)</title>
+  <title>A23c · Sa bàn 40 ô Phố Giấy (nét mực giấy ngà)</title>
   <link rel="icon" href="../../assets/ui/favicon-32.png">
   <style>
     :root {
@@ -171,7 +171,7 @@
 
   <footer class="hud-bottom">
     <div class="panel">
-      <span class="title-badge">A23b · Phố Giấy (40 ô)</span>
+      <span class="title-badge">A23c · Phố Giấy (40 ô)</span>
       <button id="btn-cam" class="btn" type="button">Xoay góc (1/4)</button>
       <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
       <label class="toggle"><input id="chk-shadow" type="checkbox" checked> Bóng chiều</label>
@@ -186,7 +186,7 @@
       createInkPipeline,
       setInkShadowColor,
     } from '../../src/render/three/ink.js';
-    import { buildInkSky } from '../../src/render/three/sky.js';
+    import { buildClassicSky } from './ink/classicSky.js';
     import { CAMERA_PITCH, CAMERA_YAWS, boardFrame } from '../../src/render/three/framing.js';
     import { pickTile as projectPickTile } from '../../src/render/three/projection.js';
     import { createClassicLayout } from './ink/classicLayout.js';
@@ -239,12 +239,7 @@
 
     const scene = new THREE.Scene();
 
-    const sky = buildInkSky();
-    sky.mesh.material.uniforms.uTop.value.set(P.sky.top);
-    sky.mesh.material.uniforms.uMid.value.set(P.sky.mid);
-    sky.mesh.material.uniforms.uHorizon.value.set(P.sky.horizon);
-    sky.mesh.material.uniforms.uCloud.value.set(P.sky.cloud);
-    sky.mesh.material.uniforms.uCloudShadow.value.set(P.sky.cloudShadow);
+    const sky = buildClassicSky(palette);
     scene.add(sky.mesh);
 
     const sun = new THREE.DirectionalLight(P.light, 1.12);
@@ -444,6 +439,8 @@
         w, h, minX, maxX, minY, maxY,
         marginLeftPx: minX,
         marginRightPx: w - maxX,
+        marginTopPx: minY,
+        marginBottomPx: h - maxY,
         boardWidthShare: (maxX - minX) / Math.max(1, w),
       };
     }
