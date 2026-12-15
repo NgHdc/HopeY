@@ -14,6 +14,7 @@ const html = readFileSync(join(ROOT, 'design/lab/board-classic-sample.html'), 'u
 
 const urlArgIdx = process.argv.indexOf('--url');
 const pageUrl = urlArgIdx >= 0 ? process.argv[urlArgIdx + 1] : null;
+const isFullBoard = Boolean(pageUrl && pageUrl.includes('board-classic.html'));
 
 const checks = [];
 function check(name, pass, detail) {
@@ -107,32 +108,60 @@ if (pageUrl) {
     const pending = new Map();
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
     const send = (method, params = {}, sessionId) => new Promise(res => { const cid = ++id; pending.set(cid, res); ws.send(JSON.stringify({ id: cid, method, params, sessionId })); });
-    const t = await send('Target.createTarget', { url: 'about:blank' });
-    const s = (await send('Target.attachToTarget', { targetId: t.result.targetId, flatten: true })).result.sessionId;
-    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, s);
-    await send('Page.navigate', { url: pageUrl }, s);
-    let metrics = null;
-    for (let i = 0; i < 120; i++) {
-      const ev = await send('Runtime.evaluate', {
-        expression: `(() => {
-          if (!window.__s5?.isReady?.()) return null;
-          if (typeof window.__classicMetrics === 'function') return window.__classicMetrics();
-          return { fallback: true };
-        })()`,
-        returnByValue: true,
-      }, s);
-      if (ev.result?.result?.value) { metrics = ev.result.result.value; break; }
-      await sleep(200);
+    async function measureViewport(width, height, mobile) {
+      const t = await send('Target.createTarget', { url: 'about:blank' });
+      const s = (await send('Target.attachToTarget', { targetId: t.result.targetId, flatten: true })).result.sessionId;
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, s);
+      await send('Page.navigate', { url: pageUrl }, s);
+      let metrics = null;
+      for (let i = 0; i < 120; i++) {
+        const ev = await send('Runtime.evaluate', {
+          expression: `(() => {
+            if (!window.__s5?.isReady?.()) return null;
+            if (typeof window.__classicMetrics === 'function') return window.__classicMetrics();
+            return { fallback: true };
+          })()`,
+          returnByValue: true,
+        }, s);
+        if (ev.result?.result?.value) { metrics = ev.result.result.value; break; }
+        await sleep(200);
+      }
+      await send('Target.closeTarget', { targetId: t.result.targetId });
+      return metrics;
     }
-    if (metrics && !metrics.fallback) {
-      const m = style.viewportMarginPx;
-      check('viewport390EndsMargin',
-        metrics.streetLeftPx >= m && metrics.streetRightPx <= 390 - m && metrics.tile10LeftPx >= m && metrics.tile0RightPx <= 390 - m,
-        `tile10L=${metrics.tile10LeftPx.toFixed(1)}px, tile0R=${metrics.tile0RightPx.toFixed(1)}px, streetL=${metrics.streetLeftPx.toFixed(1)}px, streetR=${metrics.streetRightPx.toFixed(1)}px (margin>=${m}px)`);
+
+    if (isFullBoard) {
+      const minShare = style.minBoardWidthShare ?? 0.55;
+      const minMargin = Math.min(8, style.viewportMarginPx ?? 8);
+      const m1440 = await measureViewport(1440, 900, false);
+      const m390 = await measureViewport(390, 844, true);
+      if (m1440 && !m1440.fallback) {
+        check('board1440WholeAndWidth',
+          m1440.overviewOutside === 0 && m1440.terrainOutside === 0 && m1440.boardWidthShare >= minShare,
+          `share=${(m1440.boardWidthShare * 100).toFixed(1)}% (>=${(minShare * 100).toFixed(0)}%), overviewOut=${m1440.overviewOutside}, terrainOut=${m1440.terrainOutside}`);
+      } else {
+        check('board1440WholeAndWidth', false, 'thiếu __classicMetrics ở 1440');
+      }
+      if (m390 && !m390.fallback) {
+        check('board390MarginAndWidth',
+          m390.marginLeftPx >= minMargin && m390.marginRightPx >= minMargin
+            && m390.overviewOutside === 0 && m390.terrainOutside === 0
+            && m390.boardWidthShare >= minShare,
+          `marginL=${m390.marginLeftPx.toFixed(1)}px, marginR=${m390.marginRightPx.toFixed(1)}px (>=${minMargin}px), share=${(m390.boardWidthShare * 100).toFixed(1)}% (>=${(minShare * 100).toFixed(0)}%), out=${m390.overviewOutside}/${m390.terrainOutside}`);
+      } else {
+        check('board390MarginAndWidth', false, 'thiếu __classicMetrics ở 390');
+      }
     } else {
-      check('viewport390EndsMargin', false, 'thiếu window.__classicMetrics() trên bản a23a2');
+      const metrics = await measureViewport(390, 844, true);
+      if (metrics && !metrics.fallback) {
+        const m = style.viewportMarginPx;
+        check('viewport390EndsMargin',
+          metrics.streetLeftPx >= m && metrics.streetRightPx <= 390 - m && metrics.tile10LeftPx >= m && metrics.tile0RightPx <= 390 - m,
+          `tile10L=${metrics.tile10LeftPx.toFixed(1)}px, tile0R=${metrics.tile0RightPx.toFixed(1)}px, streetL=${metrics.streetLeftPx.toFixed(1)}px, streetR=${metrics.streetRightPx.toFixed(1)}px (margin>=${m}px)`);
+      } else {
+        check('viewport390EndsMargin', false, 'thiếu window.__classicMetrics() trên bản a23a2');
+      }
     }
-    await send('Target.closeTarget', { targetId: t.result.targetId });
   } finally {
     ws?.close();
     child.kill();
