@@ -92,13 +92,15 @@ export function buildClassicStreetProps(palette, layout) {
     hIn.position.set(headX - camDir.x * 0.10, headY - camDir.y * 0.10, headZ - camDir.z * 0.10);
     haloInnerRoot.add(hIn);
 
-    // Vệt sáng chiều phẳng 2 bậc trên mặt đường đá ngà
+    // Vệt sáng chiều phẳng 2 bậc trên mặt đường đá ngà (CircleGeometry phẳng thay vì Cylinder để giảm 75% tam giác)
     const poolX = sp.x + sp.dx * 1.45;
     const poolZ = sp.z + sp.dz * 1.45;
-    const poolOuter = new THREE.Mesh(new THREE.CylinderGeometry(LAMP_POOL_OUT_R, LAMP_POOL_OUT_R, 0.004, 12), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
+    const poolOuter = new THREE.Mesh(new THREE.CircleGeometry(LAMP_POOL_OUT_R, 10), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
+    poolOuter.rotation.x = -Math.PI / 2;
     poolOuter.position.set(poolX, Math.max(y0 + 0.016, 0.062), poolZ);
     poolOuterRoot.add(poolOuter);
-    const poolInner = new THREE.Mesh(new THREE.CylinderGeometry(LAMP_POOL_IN_R, LAMP_POOL_IN_R, 0.004, 10), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+    const poolInner = new THREE.Mesh(new THREE.CircleGeometry(LAMP_POOL_IN_R, 8), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+    poolInner.rotation.x = -Math.PI / 2;
     poolInner.position.set(poolX, Math.max(y0 + 0.019, 0.065), poolZ);
     poolInnerRoot.add(poolInner);
   }
@@ -123,6 +125,7 @@ export function buildClassicStreetProps(palette, layout) {
 
   const postsMesh = mergeGroupToCelMesh(postRoot, celOpts);
   postsMesh.name = 'classic-lamp-posts';
+  postsMesh.castShadow = false;
   const bulbMesh = mergeGroupToCelMesh(bulbRoot, { ...celOpts, threshold: -1.0, shadowStrength: 0.0 });
   bulbMesh.castShadow = false;
   bulbMesh.receiveShadow = false;

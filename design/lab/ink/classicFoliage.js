@@ -84,10 +84,10 @@ export function buildClassicFoliage(palette, layout, options = {}) {
     : null);
   const leafTex = createLeafTexture(createCanvas);
 
-  const trunkG = new THREE.CylinderGeometry(0.038, 0.064, 0.34, 6);
-  const puffG = new THREE.IcosahedronGeometry(0.22, 1);
-  const rockG = new THREE.DodecahedronGeometry(0.14, 0);
-  const bushG = new THREE.IcosahedronGeometry(0.125, 1);
+  const trunkG = new THREE.CylinderGeometry(0.038, 0.064, 0.34, 5);
+  const puffG = new THREE.IcosahedronGeometry(0.22, 0);
+  const rockG = new THREE.IcosahedronGeometry(0.14, 0);
+  const bushG = new THREE.IcosahedronGeometry(0.125, 0);
   trunkG.computeBoundingBox();
   rockG.computeBoundingBox();
   bushG.computeBoundingBox();
@@ -99,13 +99,12 @@ export function buildClassicFoliage(palette, layout, options = {}) {
 
   const n = treeSpots.length;
   const trunks = new THREE.InstancedMesh(trunkG, trunkM, n);
-  const pMain = new THREE.InstancedMesh(puffG, canopyM, n);
-  const pSide = new THREE.InstancedMesh(puffG, canopyM, n);
-  const pTop = new THREE.InstancedMesh(puffG, canopyM, n);
-  for (const m of [trunks, pMain, pSide, pTop]) {
-    m.castShadow = true;
-    m.receiveShadow = true;
-  }
+  trunks.castShadow = true;
+  trunks.receiveShadow = true;
+  // Gộp cả 3 chùm tán mỗi cây vào đúng 1 InstancedMesh (n * 3) để giảm 6 draw call
+  const canopies = new THREE.InstancedMesh(puffG, canopyM, n * 3);
+  canopies.castShadow = true;
+  canopies.receiveShadow = true;
 
   const dummy = new THREE.Object3D();
   const cSage = new THREE.Color(F.sage);
@@ -125,31 +124,31 @@ export function buildClassicFoliage(palette, layout, options = {}) {
     dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
 
+    const baseIdx = i * 3;
     dummy.position.set(x + Math.cos(ry) * 0.05 * s, y + 0.37 * s, z + Math.sin(ry) * 0.05 * s);
     dummy.scale.set(s * 1.10, s * 0.88, s * 1.04);
     dummy.updateMatrix();
-    pMain.setMatrixAt(i, dummy.matrix);
-    pMain.setColorAt(i, i % 3 === 0 ? cDeep : cSage);
+    canopies.setMatrixAt(baseIdx, dummy.matrix);
+    canopies.setColorAt(baseIdx, i % 3 === 0 ? cDeep : cSage);
 
     dummy.position.set(x + Math.cos(ry + 2.3) * 0.14 * s, y + 0.33 * s, z + Math.sin(ry + 2.3) * 0.14 * s);
     dummy.scale.set(s * 0.82, s * 0.74, s * 0.82);
     dummy.updateMatrix();
-    pSide.setMatrixAt(i, dummy.matrix);
-    pSide.setColorAt(i, i % 2 === 0 ? cSage : cOlive);
+    canopies.setMatrixAt(baseIdx + 1, dummy.matrix);
+    canopies.setColorAt(baseIdx + 1, i % 2 === 0 ? cSage : cOlive);
 
     dummy.position.set(x + Math.cos(ry - 1.2) * 0.06 * s, y + 0.52 * s, z + Math.sin(ry - 1.2) * 0.06 * s);
     dummy.scale.set(s * 0.72, s * 0.64, s * 0.72);
     dummy.updateMatrix();
-    pTop.setMatrixAt(i, dummy.matrix);
-    pTop.setColorAt(i, i % 3 === 1 ? cHi : cOlive);
+    canopies.setMatrixAt(baseIdx + 2, dummy.matrix);
+    canopies.setColorAt(baseIdx + 2, i % 3 === 1 ? cHi : cOlive);
   });
-  for (const m of [trunks, pMain, pSide, pTop]) {
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  }
+  trunks.instanceMatrix.needsUpdate = true;
+  canopies.instanceMatrix.needsUpdate = true;
+  if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
 
   const rocks = new THREE.InstancedMesh(rockG, rockM, rockSpots.length);
-  rocks.castShadow = true;
+  rocks.castShadow = false;
   rocks.receiveShadow = true;
   rockSpots.forEach(([x, z, s], i) => {
     const y = layout.terrainHeight(x, z);
@@ -165,7 +164,7 @@ export function buildClassicFoliage(palette, layout, options = {}) {
   rocks.instanceMatrix.needsUpdate = true;
 
   const bushes = new THREE.InstancedMesh(bushG, bushM, bushSpots.length);
-  bushes.castShadow = true;
+  bushes.castShadow = false;
   bushes.receiveShadow = true;
   bushSpots.forEach(([x, z, s], i) => {
     const y = layout.terrainHeight(x, z);
@@ -180,7 +179,7 @@ export function buildClassicFoliage(palette, layout, options = {}) {
   });
   bushes.instanceMatrix.needsUpdate = true;
 
-  group.add(trunks, pMain, pSide, pTop, rocks, bushes);
+  group.add(trunks, canopies, rocks, bushes);
   return {
     group,
     treeCount: n,

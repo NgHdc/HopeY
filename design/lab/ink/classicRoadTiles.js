@@ -147,7 +147,7 @@ export function buildClassicRoadAndTiles(palette, layout, tiles, options = {}) {
   const baseInst = new THREE.InstancedMesh(new THREE.BoxGeometry(TILE_SIZE, 0.06, TILE_SIZE), rimMat, TILE_COUNT);
   baseInst.name = 'classic-tile-bases';
   baseInst.receiveShadow = true;
-  baseInst.castShadow = true;
+  baseInst.castShadow = false;
   const dummy = new THREE.Object3D();
   for (let i = 0; i < TILE_COUNT; i++) {
     const p = TILE_POSITIONS[i];
@@ -160,32 +160,43 @@ export function buildClassicRoadAndTiles(palette, layout, tiles, options = {}) {
   baseInst.instanceMatrix.needsUpdate = true;
   group.add(baseInst);
 
-  // Nét mực xanh đen viền quanh 40 phiến ô (1 InstancedMesh — 1 draw call)
-  const outlineInst = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1, 1, 1),
+  // Nét mực xanh đen viền quanh 40 phiến ô (gộp 1 BufferGeometry phẳng: 320 tam giác, 1 draw call)
+  const outPos = [];
+  const outNorm = [];
+  const outIdx = [];
+  const inset = TILE_SIZE * 0.5 - 0.022;
+  const strokeW = 0.040;
+  const pushFlatQuad = (cx, y, cz, sx, sz) => {
+    const n = outPos.length / 3;
+    const hx = sx * 0.5, hz = sz * 0.5;
+    outPos.push(
+      cx - hx, y, cz - hz,
+      cx + hx, y, cz - hz,
+      cx + hx, y, cz + hz,
+      cx - hx, y, cz + hz,
+    );
+    outNorm.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+    outIdx.push(n, n + 2, n + 1, n, n + 3, n + 2);
+  };
+  for (let i = 0; i < TILE_COUNT; i++) {
+    const p = TILE_POSITIONS[i];
+    const y = p.y + 0.008;
+    pushFlatQuad(p.x, y, p.z - inset, TILE_SIZE - 0.015, strokeW);
+    pushFlatQuad(p.x, y, p.z + inset, TILE_SIZE - 0.015, strokeW);
+    pushFlatQuad(p.x - inset, y, p.z, strokeW, TILE_SIZE - 0.015);
+    pushFlatQuad(p.x + inset, y, p.z, strokeW, TILE_SIZE - 0.015);
+  }
+  const outlineGeom = new THREE.BufferGeometry();
+  outlineGeom.setAttribute('position', new THREE.Float32BufferAttribute(outPos, 3));
+  outlineGeom.setAttribute('normal', new THREE.Float32BufferAttribute(outNorm, 3));
+  outlineGeom.setIndex(outIdx);
+  const outlineInst = new THREE.Mesh(
+    outlineGeom,
     cel({ color: P.ink, threshold: -1.0, shadowStrength: 0.0 }),
-    TILE_COUNT * 4,
   );
   outlineInst.name = 'tile-ink-outline';
   outlineInst.castShadow = false;
   outlineInst.receiveShadow = false;
-  const inset = TILE_SIZE * 0.5 - 0.02;
-  for (let i = 0; i < TILE_COUNT; i++) {
-    const p = TILE_POSITIONS[i];
-    for (let s = 0; s < 4; s++) {
-      const alongX = s < 2;
-      dummy.position.set(
-        p.x + (alongX ? 0 : (s === 2 ? -inset : inset)),
-        p.y + 0.008,
-        p.z + (alongX ? (s === 0 ? -inset : inset) : 0),
-      );
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(alongX ? TILE_SIZE - 0.02 : 0.036, 0.008, alongX ? 0.036 : TILE_SIZE - 0.02);
-      dummy.updateMatrix();
-      outlineInst.setMatrixAt(i * 4 + s, dummy.matrix);
-    }
-  }
-  outlineInst.instanceMatrix.needsUpdate = true;
   group.add(outlineInst);
 
   // Gộp 40 mặt vẽ mực ô vào 1 texture atlas 1024x640 (8 cột x 5 hàng) → đúng 1 draw call

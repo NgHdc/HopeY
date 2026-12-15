@@ -1,6 +1,6 @@
 // Builder thuần cho nhân vật Phố Giấy tái dùng loadCelGLB từ src/render/three/glbLoader.js (không DOM, không globals).
 import * as THREE from '../../../vendor/three/three.module.js';
-import { createCelMaterial } from '../../../src/render/three/ink.js';
+import { mergeGroupToCelMesh } from '../../../src/render/three/ink.js';
 import { loadCelGLB } from '../../../src/render/three/glbLoader.js';
 
 export function buildClassicCharacters(palette, layout, options = {}) {
@@ -11,7 +11,6 @@ export function buildClassicCharacters(palette, layout, options = {}) {
     shadowTint: new THREE.Color(P.shadow),
     deepTint: new THREE.Color(P.deepShadow),
   };
-  const cel = (opts = {}) => createCelMaterial({ ...celOpts, ...opts });
 
   const basePath = options.basePath ?? '../../';
   const roster = options.roster || [
@@ -29,16 +28,21 @@ export function buildClassicCharacters(palette, layout, options = {}) {
     const tp = layout.TILE_POSITIONS[item.tile];
     root.position.set(tp.x, tp.y + 0.012, tp.z);
 
-    // Vòng chân mảnh đóng khung 2 nét mực xanh đen, giữ nguyên 4 màu ghế chuẩn
-    const ringOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.202, 0.208, 0.008, 24), cel({ color: P.ink, threshold: -1.0, shadowStrength: 0.0 }));
+    // Vòng chân mảnh đóng khung 2 nét mực xanh đen (gộp 4 đĩa thành 1 lưới để giảm draw call)
+    const ringGroup = new THREE.Group();
+    const ringOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.202, 0.208, 0.008, 16), new THREE.MeshBasicMaterial({ color: P.ink }));
     ringOuter.position.y = 0.004;
-    const ringBand = new THREE.Mesh(new THREE.CylinderGeometry(0.184, 0.186, 0.011, 24), cel({ color: seatColors[item.seat % seatColors.length], threshold: 0.08, shadowStrength: 0.42 }));
+    const ringBand = new THREE.Mesh(new THREE.CylinderGeometry(0.184, 0.186, 0.011, 16), new THREE.MeshBasicMaterial({ color: seatColors[item.seat % seatColors.length] }));
     ringBand.position.y = 0.0055;
-    const ringInnerInk = new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.160, 0.013, 24), cel({ color: P.ink, threshold: -1.0, shadowStrength: 0.0 }));
+    const ringInnerInk = new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.160, 0.013, 16), new THREE.MeshBasicMaterial({ color: P.ink }));
     ringInnerInk.position.y = 0.0065;
-    const ringInner = new THREE.Mesh(new THREE.CylinderGeometry(0.144, 0.146, 0.015, 22), cel({ color: P.terrain.stone, threshold: 0.08, shadowStrength: 0.35 }));
+    const ringInner = new THREE.Mesh(new THREE.CylinderGeometry(0.144, 0.146, 0.015, 16), new THREE.MeshBasicMaterial({ color: P.terrain.stone }));
     ringInner.position.y = 0.0075;
-    root.add(ringOuter, ringBand, ringInnerInk, ringInner);
+    ringGroup.add(ringOuter, ringBand, ringInnerInk, ringInner);
+    const ringMesh = mergeGroupToCelMesh(ringGroup, { ...celOpts, threshold: -1.0, shadowStrength: 0.0 });
+    ringMesh.castShadow = false;
+    ringMesh.receiveShadow = false;
+    root.add(ringMesh);
 
     const glb = await loadCelGLB(item.glb, { ...celOpts, threshold: 0.10, shadowStrength: 0.56 });
     const box3 = new THREE.Box3().setFromObject(glb.scene);

@@ -17,8 +17,8 @@ export function buildClassicTerrain(palette, layout) {
   const { BOARD_MIN_X, BOARD_MAX_X, BOARD_MIN_Z, BOARD_MAX_Z, ROAD_HALF, WATER_Y } = layout;
   const width = BOARD_MAX_X - BOARD_MIN_X;
   const depth = BOARD_MAX_Z - BOARD_MIN_Z;
-  const segX = 80;
-  const segZ = 80;
+  const segX = 36;
+  const segZ = 36;
 
   const geom = new THREE.PlaneGeometry(width, depth, segX, segZ);
   geom.rotateX(-Math.PI / 2);

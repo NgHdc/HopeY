@@ -12,8 +12,8 @@ function hillHeightAt(u, v, skewX) {
 }
 
 function makeRollingHillGeom(skewX = 0, baseHex = '#DDD3B8', crestHex = '#E8DDC6') {
-  const segA = 28;
-  const segR = 12;
+  const segA = 16;
+  const segR = 6;
   const positions = [];
   const colors = [];
   const indices = [];
@@ -127,22 +127,30 @@ export function buildClassicHills(palette, layout) {
     { x: -2.35, z:  2.60, rx: 1.02, ry: 0.56, rz: 0.58, rotY: -0.28, skew:  0.16, base: P.terrain.hill,       crest: P.terrain.sand, m: hillMatB },
   ];
 
+  const hillBodyRoot = new THREE.Group();
   const contourRoot = new THREE.Group();
   for (const s of specs) {
     const y0 = layout.terrainHeight(s.x, s.z) - 0.04;
-    const mesh = new THREE.Mesh(makeRollingHillGeom(s.skew, s.base, s.crest), s.m);
+    const mesh = new THREE.Mesh(makeRollingHillGeom(s.skew, s.base, s.crest), new THREE.MeshBasicMaterial({ color: '#FFFFFF' }));
     mesh.position.set(s.x, y0, s.z);
     mesh.rotation.y = s.rotY || 0;
     mesh.scale.set(s.rx, s.ry, s.rz);
-    mesh.receiveShadow = true;
-    mesh.castShadow = true;
-    group.add(mesh);
+    hillBodyRoot.add(mesh);
 
     const arc = makeSketchContourArc({ ...s, x: 0, z: 0 }, 0, P.deepShadow);
     arc.position.set(s.x, y0, s.z);
     arc.rotation.y = s.rotY || 0;
     contourRoot.add(arc);
   }
+  const hillBodyMesh = mergeGroupToCelMesh(hillBodyRoot, {
+    ...celOpts,
+    threshold: 0.19,
+    shadowStrength: 0.27,
+  });
+  hillBodyMesh.name = 'classic-hill-bodies';
+  hillBodyMesh.castShadow = true;
+  hillBodyMesh.receiveShadow = true;
+  group.add(hillBodyMesh);
 
   const contourMesh = mergeGroupToCelMesh(contourRoot, {
     ...celOpts,

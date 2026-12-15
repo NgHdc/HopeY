@@ -30,16 +30,18 @@ export function buildClassicLotPads(palette, layout, tiles, ownedSet = new Set([
 
   const padInst = new THREE.InstancedMesh(unitBox, padMat, TILE_COUNT);
   padInst.receiveShadow = true;
-  padInst.castShadow = true;
+  padInst.castShadow = false;
   const rimInst = new THREE.InstancedMesh(unitBox, rimMat, TILE_COUNT);
+  rimInst.castShadow = false;
   const stripInst = new THREE.InstancedMesh(unitBox, stripMat, TILE_COUNT);
+  stripInst.castShadow = false;
 
   const buildableIndices = [];
   for (let i = 0; i < TILE_COUNT; i++) {
     if (tiles[i]?.type === 'prop') buildableIndices.push(i);
   }
   const fenceInst = new THREE.InstancedMesh(unitBox, woodMat, buildableIndices.length * 7);
-  fenceInst.castShadow = true;
+  fenceInst.castShadow = false;
 
   const dummy = new THREE.Object3D();
   const local = new THREE.Object3D();

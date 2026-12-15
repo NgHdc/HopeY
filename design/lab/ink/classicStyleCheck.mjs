@@ -118,8 +118,17 @@ if (pageUrl) {
         const ev = await send('Runtime.evaluate', {
           expression: `(() => {
             if (!window.__s5?.isReady?.()) return null;
-            if (typeof window.__classicMetrics === 'function') return window.__classicMetrics();
-            return { fallback: true };
+            const m = typeof window.__classicMetrics === 'function' ? window.__classicMetrics() : { fallback: true };
+            const r = typeof window.__styleReport === 'function' ? window.__styleReport() : null;
+            const statsText = document.getElementById('stats')?.textContent || '';
+            const triMatch = statsText.match(/([0-9]+)\\s*△/);
+            const fpsMatch = statsText.match(/FPS\\s*([0-9]+)/i);
+            return {
+              ...m,
+              drawCalls: r?.drawCalls ?? m.drawCalls ?? null,
+              triangles: m.triangles ?? r?.triangles ?? (triMatch ? Number(triMatch[1]) : null),
+              fps: m.fps ?? (fpsMatch ? Number(fpsMatch[1]) : null),
+            };
           })()`,
           returnByValue: true,
         }, s);
@@ -139,6 +148,16 @@ if (pageUrl) {
         check('board1440WholeAndWidth',
           m1440.overviewOutside === 0 && m1440.terrainOutside === 0 && m1440.boardWidthShare >= minShare,
           `share=${(m1440.boardWidthShare * 100).toFixed(1)}% (>=${(minShare * 100).toFixed(0)}%), overviewOut=${m1440.overviewOutside}, terrainOut=${m1440.terrainOutside}`);
+        if (Number.isFinite(style.maxTriangles)) {
+          check('maxTriangles1440',
+            Number.isFinite(m1440.triangles) && m1440.triangles > 0 && m1440.triangles <= style.maxTriangles,
+            `tris=${m1440.triangles} (<=${style.maxTriangles})`);
+        }
+        if (Number.isFinite(style.maxDrawCalls)) {
+          check('maxDrawCalls1440',
+            Number.isFinite(m1440.drawCalls) && m1440.drawCalls > 0 && m1440.drawCalls <= style.maxDrawCalls,
+            `drawCalls=${m1440.drawCalls} (<=${style.maxDrawCalls})`);
+        }
       } else {
         check('board1440WholeAndWidth', false, 'thiếu __classicMetrics ở 1440');
       }
@@ -148,6 +167,16 @@ if (pageUrl) {
             && m390.overviewOutside === 0 && m390.terrainOutside === 0
             && m390.boardWidthShare >= minShare,
           `marginL=${m390.marginLeftPx.toFixed(1)}px, marginR=${m390.marginRightPx.toFixed(1)}px (>=${minMargin}px), share=${(m390.boardWidthShare * 100).toFixed(1)}% (>=${(minShare * 100).toFixed(0)}%), out=${m390.overviewOutside}/${m390.terrainOutside}`);
+        if (Number.isFinite(style.maxTriangles)) {
+          check('maxTriangles390',
+            Number.isFinite(m390.triangles) && m390.triangles > 0 && m390.triangles <= style.maxTriangles,
+            `tris=${m390.triangles} (<=${style.maxTriangles})`);
+        }
+        if (Number.isFinite(style.maxDrawCalls)) {
+          check('maxDrawCalls390',
+            Number.isFinite(m390.drawCalls) && m390.drawCalls > 0 && m390.drawCalls <= style.maxDrawCalls,
+            `drawCalls=${m390.drawCalls} (<=${style.maxDrawCalls})`);
+        }
       } else {
         check('board390MarginAndWidth', false, 'thiếu __classicMetrics ở 390');
       }

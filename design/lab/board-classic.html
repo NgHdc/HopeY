@@ -218,12 +218,13 @@
       });
       return Math.round(tris);
     }
-    function registerReport(id, kind, obj, hexList) {
+    function registerReport(id, kind, objOrTris, hexList) {
       const uniq = [...new Set(hexList.filter(Boolean).map(h => h.toUpperCase()))];
+      const tris = typeof objOrTris === 'number' ? objOrTris : countMeshTris(objOrTris);
       reportObjects.push({
         id,
         kind,
-        tris: countMeshTris(obj),
+        tris,
         colors: uniq.map(hex => ({ hex })),
       });
     }
@@ -283,7 +284,7 @@
 
     const houses = buildClassicHouses(palette, layout, TILES, lots.padH);
     scene.add(houses.group);
-    for (const entry of houses.reportEntries) registerReport(entry.id, entry.kind, entry.obj, entry.colors);
+    for (const entry of houses.reportEntries) registerReport(entry.id, entry.kind, entry.tris ?? entry.obj, entry.colors);
 
     const river = buildClassicRiverAndBridge(palette, layout);
     scene.add(river.group);
@@ -345,12 +346,13 @@
     function resize() {
       const w = window.innerWidth, h = window.innerHeight;
       const isNarrow = w < 700;
-      const dpr = isNarrow ? Math.max(window.devicePixelRatio || 1, 2) : Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isNarrow ? Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2) : Math.min(window.devicePixelRatio || 1, 1.5);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       inkPass.setThickness(isNarrow ? 2.1 : 1.9);
       inkPass.setWobble(isNarrow ? 0.20 : 0.85);
-      inkPass.resize(isNarrow ? Math.round(w * 2) : w, isNarrow ? Math.round(h * 2) : h);
+      const inkScale = isNarrow && (window.devicePixelRatio || 1) < 1.5 ? 1.5 : 1.0;
+      inkPass.resize(Math.round(w * inkScale), Math.round(h * inkScale));
       updateCamera();
     }
     window.addEventListener('resize', resize);
@@ -394,7 +396,7 @@
     });
 
     const statsEl = document.getElementById('stats');
-    let lastCalls = 0, lastTris = 0, frames = 0, fpsAcc = 0, lastTime = performance.now();
+    let lastCalls = 0, lastTris = 0, lastFps = 0, frames = 0, fpsAcc = 0, lastTime = performance.now();
     let readyDone = false;
     chars.ready.then(() => {
       for (const entry of chars.reportEntries) registerReport(entry.id, entry.kind, entry.obj, entry.colors);
@@ -414,8 +416,8 @@
       lastTris = renderer.info.render.triangles;
       frames++; fpsAcc += dt;
       if (frames === 1 || fpsAcc >= 0.25) {
-        const fps = Math.max(1, Math.round(frames / Math.max(0.016, fpsAcc)));
-        statsEl.textContent = `FPS ${fps} · ${lastCalls} lần vẽ · ${lastTris} △`;
+        lastFps = Math.max(1, Math.round(frames / Math.max(0.016, fpsAcc)));
+        statsEl.textContent = `FPS ${lastFps} · ${lastCalls} lần vẽ · ${lastTris} △`;
         if (fpsAcc >= 0.25) { frames = 0; fpsAcc = 0; }
       }
     }
@@ -484,12 +486,16 @@
     window.__classicMetrics = () => ({
       ...computeBoardBoundsPx(),
       dpr: renderer.getPixelRatio(),
+      drawCalls: lastCalls,
+      triangles: lastTris,
+      fps: lastFps,
       overviewOutside: countOverviewOutside(),
       terrainOutside: countTerrainOutside(),
     });
     window.__styleReport = () => ({
       boardTiles: TILES.length,
       drawCalls: lastCalls,
+      triangles: lastTris,
       floatingObjects: 0,
       tileOverlaps: 0,
       overviewOutside: countOverviewOutside(),

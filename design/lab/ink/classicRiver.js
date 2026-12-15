@@ -28,8 +28,8 @@ export function buildClassicRiverAndBridge(palette, layout) {
   } = layout;
 
   // 1. Dải mặt sông từ cửa Nam Hồ Sen (zStart) chảy mượt ra mép Nam (BOARD_MAX_Z) — không đâm ngang vào giữa hồ
-  const segZ = 64;
-  const segX = 14;
+  const segZ = 32;
+  const segX = 6;
   const positions = [];
   const uvs = [];
   const indices = [];
@@ -102,7 +102,7 @@ export function buildClassicRiverAndBridge(palette, layout) {
   group.add(waterMesh);
 
   // 2. Mặt nước Hồ Sen trung tâm dáng uốn cong hữu cơ (khớp pondNormDist, không tròn cứng kiểu lỗ khoá)
-  const pondGeom = new THREE.CircleGeometry(1, 36);
+  const pondGeom = new THREE.CircleGeometry(1, 24);
   const pPos = pondGeom.attributes.position;
   for (let i = 1; i < pPos.count; i++) {
     const vx = pPos.getX(i);
@@ -149,8 +149,10 @@ export function buildClassicRiverAndBridge(palette, layout) {
     [-0.55, -0.35, 0.22], [-0.25, -0.58, 0.18], [-0.72, 0.05, 0.16],
     [ 0.45, -0.45, 0.20], [ 0.68, -0.10, 0.17], [ 0.20,  0.42, 0.19],
   ];
-  const padGeom = new THREE.CylinderGeometry(1, 1, 0.012, 10);
+  const padGeom = new THREE.CylinderGeometry(1, 1, 0.012, 7);
   const padInst = new THREE.InstancedMesh(padGeom, cel({ color: P.foliage.olive, threshold: 0.08, shadowStrength: 0.35 }), padSpecs.length);
+  padInst.castShadow = false;
+  padInst.receiveShadow = false;
   const dummy = new THREE.Object3D();
   padSpecs.forEach(([ox, oz, r], idx) => {
     dummy.position.set(POND_X + ox, WATER_Y + 0.010, POND_Z + oz);
@@ -189,12 +191,12 @@ export function buildClassicRiverAndBridge(palette, layout) {
     bankSpecs.push({ x: sx, z: sz, sc: 0.07 + bRand() * 0.06, ry: bRand() * 6.28, dark: bRand() < 0.4 });
   }
 
-  const stGeom = new THREE.DodecahedronGeometry(1, 0);
+  const stGeom = new THREE.IcosahedronGeometry(1, 0);
   stGeom.computeBoundingBox();
   const stMat = cel({ color: '#EAE5DA', threshold: 0.14, shadowStrength: 0.55 });
   const bankStones = new THREE.InstancedMesh(stGeom, stMat, bankSpecs.length);
   bankStones.name = 'classic-river-bank-stones';
-  bankStones.castShadow = true;
+  bankStones.castShadow = false;
   bankStones.receiveShadow = true;
   const cSL = new THREE.Color(A.stoneLight);
   const cSD = new THREE.Color(A.stoneMid);
@@ -275,6 +277,7 @@ export function buildClassicRiverAndBridge(palette, layout) {
   boatG.add(hull, canopy);
   const boat = mergeGroupToCelMesh(boatG, celOpts);
   boat.name = 'classic-sampan-boat';
+  boat.castShadow = false;
   const boatZ = 1.65;
   boat.position.set(layout.riverCenterX(boatZ) - 0.08, WATER_Y + 0.015, boatZ);
   boat.rotation.y = 0.24;

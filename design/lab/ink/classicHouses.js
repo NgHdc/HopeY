@@ -117,6 +117,16 @@ function buildLighthouseLot(A) {
   return { g, glow };
 }
 
+function countGroupTris(obj) {
+  let tris = 0;
+  obj.traverse(n => {
+    if (!n.isMesh || !n.geometry) return;
+    const g = n.geometry;
+    tris += g.index ? g.index.count / 3 : (g.attributes.position?.count || 0) / 3;
+  });
+  return Math.round(tris);
+}
+
 export function buildClassicHouses(palette, layout, tiles, padH) {
   const P = palette.inkStyle;
   const A = P.architecture;
@@ -129,19 +139,17 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
 
   const group = new THREE.Group();
   group.name = 'classic-houses';
+  const staticRoot = new THREE.Group();
   const glowRoot = new THREE.Group();
-  const flagsRoot = new THREE.Group();
-  const cornersRoot = new THREE.Group();
-  const stationsRoot = new THREE.Group();
   const reportEntries = [];
 
   function placeOnLot(tileIdx, built, seatIdx = -1, reportId = null, kind = 'house', colors = []) {
     const p = layout.LOT_POSITIONS[tileIdx];
     const yaw = layout.lotYaw(p.side);
-    const mesh = mergeGroupToCelMesh(built.g, celOpts);
-    mesh.position.set(p.x, padH, p.z);
-    mesh.rotation.y = yaw;
-    group.add(mesh);
+    const tris = countGroupTris(built.g);
+    built.g.position.set(p.x, padH, p.z);
+    built.g.rotation.y = yaw;
+    staticRoot.add(built.g);
 
     if (built.glow && built.glow.children.length) {
       built.glow.position.set(p.x, padH, p.z);
@@ -157,11 +165,11 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
       const fz = -layout.LOT_SIZE.d * 0.40;
       fg.add(makeBox(0.026, 0.34, 0.026, A.wood, fx, 0.17, fz));
       fg.add(makeBox(0.15, 0.095, 0.02, seatColors[seatIdx % seatColors.length], fx + 0.085, 0.27, fz));
-      flagsRoot.add(fg);
+      staticRoot.add(fg);
     }
 
     if (reportId) {
-      reportEntries.push({ id: reportId, kind, obj: mesh, colors });
+      reportEntries.push({ id: reportId, kind, tris, colors });
     }
   }
 
@@ -191,7 +199,8 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     ]);
   }
 
-  // 4 nhà ga (Ô 5 Ga Bắc, Ô 15 Ga Đông, Ô 25 Ga Nam, Ô 35 Ga Tây) — gộp thành 1 draw call
+  // 4 nhà ga (Ô 5 Ga Bắc, Ô 15 Ga Đông, Ô 25 Ga Nam, Ô 35 Ga Tây) — gộp chung vào lưới kiến trúc tĩnh
+  let stationTris = 0;
   for (const stIdx of [5, 15, 25, 35]) {
     const p = layout.LOT_POSITIONS[stIdx];
     const yaw = layout.lotYaw(p.side);
@@ -203,7 +212,8 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     g.add(makeBox(0.42, 0.25, 0.30, A.wallCream, ox, 0.125, 0.14));
     const r = makeGableRoof(0.48, 0.13, 0.36, A.roofWarm);
     r.position.set(ox, 0.25, 0.14); g.add(r);
-    stationsRoot.add(g);
+    stationTris += countGroupTris(g);
+    staticRoot.add(g);
 
     const wGlow = new THREE.Group();
     wGlow.position.set(p.x, padH, p.z);
@@ -211,12 +221,10 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     wGlow.add(makeBox(0.10, 0.09, 0.032, A.lampYellow, ox, 0.14, -0.012));
     glowRoot.add(wGlow);
   }
-  const stationsMesh = mergeGroupToCelMesh(stationsRoot, celOpts);
-  stationsMesh.name = 'classic-stations';
-  group.add(stationsMesh);
-  reportEntries.push({ id: 'classic-stations', kind: 'prop', obj: stationsMesh, colors: [A.window, A.wallCream, A.roofWarm, A.lampYellow] });
+  reportEntries.push({ id: 'classic-stations', kind: 'prop', tris: stationTris, colors: [A.window, A.wallCream, A.roofWarm, A.lampYellow] });
 
-  // 4 công trình góc (0 Nhà, 10 Trạm Nghỉ, 20 Công Viên, 30 Lạc Đường) — gộp thành 1 draw call
+  // 4 công trình góc (0 Nhà, 10 Trạm Nghỉ, 20 Công Viên, 30 Lạc Đường) — gộp chung vào lưới kiến trúc tĩnh
+  let cornerTris = 0;
   // Ô 0 · Nhà: cổng gỗ mái ngói đỏ ấm
   {
     const p = layout.LOT_POSITIONS[0];
@@ -226,7 +234,8 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     g.add(makeBox(0.68, 0.08, 0.12, A.wood, 0, 0.40, -0.14));
     const r = makeGableRoof(0.82, 0.14, 0.24, A.roofRed);
     r.position.set(0, 0.44, -0.14); g.add(r);
-    cornersRoot.add(g);
+    cornerTris += countGroupTris(g);
+    staticRoot.add(g);
   }
   // Ô 10 · Trạm Nghỉ: nhà chòi mái ngói nhỏ có ghế nghỉ
   {
@@ -241,7 +250,8 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     const r = makeGableRoof(0.72, 0.16, 0.62, A.roofWarm);
     r.position.set(0, 0.38, 0); g.add(r);
     g.add(makeBox(0.36, 0.05, 0.12, A.wood, 0, 0.13, 0.02));
-    cornersRoot.add(g);
+    cornerTris += countGroupTris(g);
+    staticRoot.add(g);
   }
   // Ô 20 · Công Viên: lầu bát giác nhỏ giữa vườn đá
   {
@@ -256,7 +266,8 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     }
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.40, 0.20, 6), new THREE.MeshBasicMaterial({ color: A.roofRed }));
     cap.position.y = 0.49; g.add(cap);
-    cornersRoot.add(g);
+    cornerTris += countGroupTris(g);
+    staticRoot.add(g);
   }
   // Ô 30 · Lạc Đường: trụ biển chỉ đường ngã tư + đèn bão vàng
   {
@@ -267,12 +278,10 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     g.add(makeBox(0.06, 0.56, 0.06, A.wood, 0, 0.32, 0));
     g.add(makeBox(0.38, 0.08, 0.035, A.wallCream, 0.10, 0.50, 0, 0, 0.25, 0));
     g.add(makeBox(0.36, 0.08, 0.035, A.wallOchre, -0.09, 0.40, 0, 0, -0.45, 0));
-    cornersRoot.add(g);
+    cornerTris += countGroupTris(g);
+    staticRoot.add(g);
   }
-  const cornersMesh = mergeGroupToCelMesh(cornersRoot, celOpts);
-  cornersMesh.name = 'classic-corners';
-  group.add(cornersMesh);
-  reportEntries.push({ id: 'classic-corners', kind: 'prop', obj: cornersMesh, colors: [A.wood, A.roofRed, A.roofWarm, A.stoneLight, A.stoneMid, A.stoneOchre, A.wallCream, A.wallOchre] });
+  reportEntries.push({ id: 'classic-corners', kind: 'prop', tris: cornerTris, colors: [A.wood, A.roofRed, A.roofWarm, A.stoneLight, A.stoneMid, A.stoneOchre, A.wallCream, A.wallOchre] });
 
   // Đình ven Hồ Sen (địa danh trung tâm ấm áp trong lòng bàn cờ, cao ~1.25 ô <= 2.5)
   {
@@ -280,6 +289,8 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     const lz = -0.35;
     const ly = layout.terrainHeight(lx, lz);
     const g = new THREE.Group();
+    g.position.set(lx, ly, lz);
+    g.rotation.y = -0.22;
     g.add(makeBox(1.25, 0.10, 1.05, A.stoneOchreLight, 0, 0.05, 0));
     g.add(makeBox(0.92, 0.44, 0.72, A.wallCream, 0, 0.32, 0));
     g.add(makeBox(0.24, 0.30, 0.04, A.roofRed, 0, 0.25, 0.365));
@@ -295,11 +306,8 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     rTop.position.set(0, 0.87, 0); g.add(rTop);
     g.add(makeBox(0.06, 0.05, 0.66, A.gold, 0, 1.10, 0));
 
-    const pavilion = mergeGroupToCelMesh(g, celOpts);
-    pavilion.name = 'classic-central-pavilion';
-    pavilion.position.set(lx, ly, lz);
-    pavilion.rotation.y = -0.22;
-    group.add(pavilion);
+    const pavilionTris = countGroupTris(g);
+    staticRoot.add(g);
 
     const pGlow = new THREE.Group();
     pGlow.position.set(lx, ly, lz);
@@ -311,14 +319,14 @@ export function buildClassicHouses(palette, layout, tiles, padH) {
     reportEntries.push({
       id: 'classic-central-pavilion',
       kind: 'landmark',
-      obj: pavilion,
+      tris: pavilionTris,
       colors: [A.stoneOchreLight, A.wallCream, A.wallOchre, A.roofRed, A.roofWarm, A.wood, A.gold, A.lampYellow],
     });
   }
 
-  const flagsMesh = mergeGroupToCelMesh(flagsRoot, celOpts);
-  flagsMesh.name = 'classic-lot-flags';
-  group.add(flagsMesh);
+  const staticArchMesh = mergeGroupToCelMesh(staticRoot, celOpts);
+  staticArchMesh.name = 'classic-architecture-merged';
+  group.add(staticArchMesh);
 
   const glowMesh = mergeGroupToCelMesh(glowRoot, { ...celOpts, threshold: -1.0, shadowStrength: 0.0 });
   glowMesh.name = 'classic-warm-windows';
