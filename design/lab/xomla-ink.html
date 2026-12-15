@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>A25 · Cảnh vật Xóm lạ (Nét mực · Dải đất)</title>
+  <link rel="icon" href="../../assets/ui/favicon-32.png">
+  <style>
+    :root {
+      --paper: #FFFDF7;
+      --paper-2: #F4EAD2;
+      --ink: #1B263B;
+      --ink-2: #4B5B73;
+      --accent: #C93A2B;
+      --accent-2: #EAB22C;
+      --sky: #B3DADC;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--sky); color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed; inset: 0; width: 100vw; height: 100dvh;
+    }
+    canvas.view-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    }
+    canvas.hidden { display: none; }
+    #labels {
+      position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 4;
+    }
+    .tag {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: rgba(255, 253, 247, 0.94);
+      border: 1.5px solid var(--ink);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font: 700 11px/1.25 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      white-space: nowrap;
+      box-shadow: 1.5px 2px 0 rgba(27, 38, 59, 0.45);
+      text-align: center;
+    }
+    .tag .sub {
+      display: block;
+      color: var(--ink-2);
+      font: 600 9.5px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    .hud-bottom {
+      position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 10;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      background: var(--paper); border: 2px solid var(--ink); border-radius: 10px 9px 11px 8px;
+      box-shadow: 2.5px 3px 0 var(--ink); padding: 5px 8px;
+    }
+    .title-badge { font-weight: 800; font-size: 13px; color: var(--accent); margin-right: 4px; }
+    button.btn, a.back-link {
+      font: 700 12px/1.15 inherit; color: var(--ink); background: var(--paper-2);
+      border: 2px solid var(--ink); border-radius: 8px 6px 9px 7px;
+      box-shadow: 1.5px 2px 0 var(--ink); padding: 5px 9px; cursor: pointer;
+      white-space: nowrap; text-decoration: none;
+    }
+    button.btn.active { background: var(--accent-2); }
+    .stats-pill {
+      margin-left: auto; pointer-events: auto; background: var(--ink); color: var(--paper);
+      border: 2px solid var(--ink); border-radius: 8px; padding: 5px 9px;
+      font: 700 11.5px/1.25 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: nowrap;
+    }
+    @media (max-width: 700px) {
+      .hud-bottom { bottom: 6px; left: 6px; right: 6px; gap: 5px; }
+      .panel { padding: 4px 6px; gap: 4px; }
+      .title-badge, button.btn, a.back-link { font-size: 11px; padding: 4px 7px; }
+      .stats-pill { font-size: 10px; margin-left: 0; }
+      .tag { font-size: 9.5px; padding: 2px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="board-canvas" class="view-canvas"></canvas>
+    <canvas id="lineup-canvas" class="view-canvas hidden"></canvas>
+    <div id="labels"></div>
+  </div>
+
+  <header class="hud-bottom">
+    <div class="panel">
+      <span class="title-badge">A25 · Xóm lạ 3D</span>
+      <a class="back-link" href="./board-vietnam.html">← Sa bàn</a>
+      <button id="btn-lineup" class="btn" type="button">Xem riêng 9 mẫu</button>
+      <button id="btn-board" class="btn active" type="button">Cỡ bàn thật (40 ô)</button>
+      <button id="btn-focus" class="btn" type="button">Cận cạnh sương</button>
+      <button id="btn-rot" class="btn" type="button">Xoay góc</button>
+      <span style="font:700 11px inherit;margin-left:4px">Hũ quỹ:</span>
+      <button class="btn fund-btn" data-fund="0" type="button">0</button>
+      <button class="btn fund-btn" data-fund="1" type="button">1</button>
+      <button class="btn fund-btn" data-fund="2" type="button">2</button>
+      <button class="btn fund-btn active" data-fund="3" type="button">3</button>
+    </div>
+    <div id="stats" class="stats-pill">Đang tải 9 mô hình Xóm lạ A25…</div>
+  </header>
+
+  <script type="module">
+    import * as THREE from '../../vendor/three/three.module.js';
+    import { createBoard3D } from '../../src/render/board3d.js';
+    import { PALETTE_INK, createCelMaterial, createInkPipeline } from '../../src/render/three/ink.js';
+    import { loadCelGLB } from '../../src/render/three/glbLoader.js';
+    import { TILE_POSITIONS, LOT_POSITIONS } from '../../src/render/three/layout.js';
+    import { terrainHeight } from '../../src/render/three/scenicLayout.js';
+
+    const params = new URLSearchParams(location.search);
+    let viewMode = params.get('view') === 'lineup' ? 'lineup' : 'board';
+    let focusParam = params.get('focus');
+    let activeFund = Math.max(0, Math.min(3, Number(params.get('fund') ?? 3)));
+
+    const boardCanvas = document.getElementById('board-canvas');
+    const lineupCanvas = document.getElementById('lineup-canvas');
+    const labelsEl = document.getElementById('labels');
+    const statsEl = document.getElementById('stats');
+    const btnLineup = document.getElementById('btn-lineup');
+    const btnBoard = document.getElementById('btn-board');
+    const btnFocus = document.getElementById('btn-focus');
+    const btnRot = document.getElementById('btn-rot');
+    const fundBtns = [...document.querySelectorAll('.fund-btn')];
+
+    // -----------------------------------------------------------------------
+    // 1. Nạp manifest A25 + palette-vietnam-16.png + 9 GLB
+    // -----------------------------------------------------------------------
+    const manifest = await fetch('../../assets/3d/xomla-vietnam.json').then(r => {
+      if (!r.ok) throw new Error(`Không tải được xomla-vietnam.json (${r.status})`);
+      return r.json();
+    });
+
+    const paletteJson = await fetch('../../assets/3d/palette-vietnam.json').then(r => r.json());
+    const SEAT_COLORS_6 = [...paletteJson.seatColors, ...(paletteJson.seatColorsExtra || [])];
+
+    const paletteTex = await new Promise((resolve, reject) => {
+      new THREE.TextureLoader().load(`../../${manifest.paletteTexture}`, tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        tex.flipY = false;
+        tex.needsUpdate = true;
+        resolve(tex);
+      }, undefined, reject);
+    });
+
+    const loadedModels = new Map();
+    await Promise.all(manifest.models.map(async m => {
+      const glb = await loadCelGLB(`../../${m.file}`, {
+        map: paletteTex,
+        threshold: 0.16,
+        shadowStrength: 0.65,
+      });
+      loadedModels.set(m.id, { spec: m, glb });
+    }));
+
+    function cloneGLB(glb) {
+      const c = glb.scene.clone(true);
+      c.traverse(ch => {
+        if (ch.isMesh) {
+          ch.castShadow = true;
+          ch.receiveShadow = true;
+        }
+      });
+      return c;
+    }
+
+    function mergeTexturedGeometries(items) {
+      let totalVerts = 0, totalIdx = 0;
+      for (const { geom } of items) {
+        totalVerts += geom.attributes.position.count;
+        totalIdx += geom.index ? geom.index.count : geom.attributes.position.count;
+      }
+      const positions = new Float32Array(totalVerts * 3);
+      const normals = new Float32Array(totalVerts * 3);
+      const uvs = new Float32Array(totalVerts * 2);
+      const indices = new Uint32Array(totalIdx);
+      let vOff = 0, iOff = 0;
+      const v = new THREE.Vector3(), n = new THREE.Vector3(), normalMat = new THREE.Matrix3();
+      for (const { geom, matrix } of items) {
+        normalMat.getNormalMatrix(matrix);
+        const pos = geom.attributes.position, nrm = geom.attributes.normal, uv = geom.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(matrix);
+          positions[(vOff + i) * 3] = v.x;
+          positions[(vOff + i) * 3 + 1] = v.y;
+          positions[(vOff + i) * 3 + 2] = v.z;
+          if (nrm) n.fromBufferAttribute(nrm, i).applyMatrix3(normalMat).normalize();
+          else n.set(0, 1, 0);
+          normals[(vOff + i) * 3] = n.x;
+          normals[(vOff + i) * 3 + 1] = n.y;
+          normals[(vOff + i) * 3 + 2] = n.z;
+          if (uv) { uvs[(vOff + i) * 2] = uv.getX(i); uvs[(vOff + i) * 2 + 1] = uv.getY(i); }
+        }
+        if (geom.index) {
+          for (let i = 0; i < geom.index.count; i++) indices[iOff + i] = geom.index.getX(i) + vOff;
+          iOff += geom.index.count;
+        } else {
+          for (let i = 0; i < pos.count; i++) indices[iOff + i] = i + vOff;
+          iOff += pos.count;
+        }
+        vOff += pos.count;
+      }
+      const merged = new THREE.BufferGeometry();
+      merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      merged.setIndex(new THREE.BufferAttribute(indices, 1));
+      merged.computeBoundingSphere();
+      return merged;
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Cảnh cỡ bàn thật (40 ô, gộp static batch + 1 hũ quỹ động = +2 draw calls)
+    // -----------------------------------------------------------------------
+    const xomlaBoardGroup = new THREE.Group();
+    xomlaBoardGroup.name = 'a25-xomla-on-board';
+    const staticBatchItems = [];
+    const dummy = new THREE.Object3D();
+
+    // 2a. Đình làng đặt ở bãi cỏ giữa-đông-nam bàn (x=2.55, z=1.85), tách sạch Cầu Rồng & sông; ẩn địa danh Chợ Bến Thành trùng vị trí
+    const DINH_X = 2.55;
+    const DINH_Z = 1.85;
+    const DINH_Y = Math.max(0.0, terrainHeight(DINH_X, DINH_Z));
+    const DINH_ROT_Y = Math.PI; // mặt trước (-Z) xoay ra phía +Z hướng camera
+
+    const dinhEntry = loadedModels.get('dinh-lang');
+    if (dinhEntry) {
+      dummy.position.set(DINH_X, DINH_Y, DINH_Z);
+      dummy.rotation.set(0, DINH_ROT_Y, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      for (const m of dinhEntry.glb.meshes) {
+        staticBatchItems.push({ geom: m.geometry, matrix: dummy.matrix.clone() });
+      }
+    }
+
+    // 2b. Mây sương phủ 12 ô chưa mở (cạnh Tây 11–18 & cạnh Bắc 21–24), biến thiên tỉ lệ & góc để tự nhiên
+    const FOG_TILES = [11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24];
+    const FOG_YAWS = [0.18, 1.15, -0.65, 2.75, 0.92, -1.42, 1.88, 0.42, -0.95, 2.35, 0.72, -2.5];
+    const FOG_SCALES = [1.08, 0.94, 1.12, 0.98, 1.05, 0.92, 1.10, 0.96, 1.06, 0.93, 1.09, 0.97];
+    FOG_TILES.forEach((tileIdx, k) => {
+      const tp = TILE_POSITIONS[tileIdx];
+      const variantId = manifest.fogVariants[k % manifest.fogVariants.length];
+      const entry = loadedModels.get(variantId);
+      if (!tp || !entry) return;
+      const sc = FOG_SCALES[k % FOG_SCALES.length];
+      const ox = Math.sin(k * 2.1) * 0.08;
+      const oz = Math.cos(k * 1.7) * 0.08;
+      dummy.position.set(tp.x + ox, 0.14, tp.z + oz);
+      dummy.rotation.set(0, FOG_YAWS[k % FOG_YAWS.length], 0);
+      dummy.scale.set(sc, 0.95 + (k % 3) * 0.08, sc);
+      dummy.updateMatrix();
+      for (const m of entry.glb.meshes) {
+        staticBatchItems.push({ geom: m.geometry, matrix: dummy.matrix.clone() });
+      }
+    });
+
+    // 2c. Cây phướn hội làng cắm ở 3 ô hội làng đã mở (ô 2, 7, 33 — đặt trên bệ lô/cỏ sát mép ô)
+    const FEST_TILES = [
+      { tile: 2, rotY: 0.15 },
+      { tile: 7, rotY: -0.25 },
+      { tile: 33, rotY: Math.PI / 2 },
+    ];
+    const poleEntry = loadedModels.get(manifest.festivalPole);
+    if (poleEntry) {
+      for (const ft of FEST_TILES) {
+        const lp = LOT_POSITIONS[ft.tile] || TILE_POSITIONS[ft.tile];
+        if (!lp) continue;
+        dummy.position.set(lp.x, 0.136, lp.z);
+        dummy.rotation.set(0, ft.rotY, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        for (const m of poleEntry.glb.meshes) {
+          staticBatchItems.push({ geom: m.geometry, matrix: dummy.matrix.clone() });
+        }
+      }
+    }
+
+    if (staticBatchItems.length) {
+      const mergedStatic = mergeTexturedGeometries(staticBatchItems);
+      const mat = createCelMaterial({
+        color: '#FFFFFF',
+        map: paletteTex,
+        threshold: 0.16,
+        shadowStrength: 0.65,
+      });
+      const mesh = new THREE.Mesh(mergedStatic, mat);
+      mesh.name = 'a25-xomla-static-batched';
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      xomlaBoardGroup.add(mesh);
+    }
+
+    // 2d. Hũ quỹ đình 4 mức trên bệ sân đình (chuyển nhanh bằng visible)
+    const [ax, ay, az] = manifest.communalHouse.fundAnchor;
+    const boardJarGroup = new THREE.Group();
+    boardJarGroup.name = 'a25-board-fund-jars';
+    // Áp dụng cùng xoay DINH_ROT_Y (= PI => x'=-x, z'=-z)
+    const ca = Math.cos(DINH_ROT_Y), sa = Math.sin(DINH_ROT_Y);
+    boardJarGroup.position.set(
+      DINH_X + ax * ca + az * sa,
+      DINH_Y + ay,
+      DINH_Z - ax * sa + az * ca,
+    );
+    boardJarGroup.rotation.y = DINH_ROT_Y;
+    const boardJars = manifest.communalHouse.fundLevels.map((id, idx) => {
+      const inst = cloneGLB(loadedModels.get(id).glb);
+      inst.visible = idx === activeFund;
+      boardJarGroup.add(inst);
+      return inst;
+    });
+    xomlaBoardGroup.add(boardJarGroup);
+
+    let attachedBoard = false;
+    const board = createBoard3D(boardCanvas, {
+      map: 'vietnam',
+      rendererFactory(c) {
+        const renderer = new THREE.WebGLRenderer({
+          canvas: c,
+          antialias: true,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: true,
+        });
+        const origRender = renderer.render.bind(renderer);
+        renderer.render = (scene, camera) => {
+          if (scene?.isScene && scene.children.length > 5) {
+            if (!attachedBoard) {
+              scene.add(xomlaBoardGroup);
+              attachedBoard = true;
+            }
+            // Ẩn địa danh Dải đất nằm trong vùng sân Đình làng (góc đông-nam x > 0.8, z > 0.2) để Đình + Hũ quỹ không chồng khối
+            const wp = new THREE.Vector3();
+            scene.traverse(obj => {
+              if (!obj.name) return;
+              if (obj.name.startsWith('stack-') || obj.name.includes('landmark') || obj.name.includes('ben-thanh') || obj.name.includes('pho-hien') || obj.name.includes('lang-nom')) {
+                obj.getWorldPosition(wp);
+                if (wp.x > 0.8 && wp.z > 0.2 && wp.x < 4.5 && wp.z < 4.0) {
+                  obj.visible = false;
+                }
+              }
+            });
+          }
+          return origRender(scene, camera);
+        };
+        return renderer;
+      },
+      onStats(s) {
+        if (viewMode === 'board') {
+          statsEl.textContent = `Xóm lạ cỡ bàn · Hũ bậc ${activeFund} · ${s.calls} lần vẽ · ${s.triangles} △ · ${s.fps} FPS`;
+        }
+      },
+    });
+
+    board.update({
+      owner: Array(40).fill(null),
+      houses: Array(40).fill(0),
+      players: [
+        { id: 'non-la', name: 'Cô Hai', color: SEAT_COLORS_6[0], pos: 0 },
+        { id: 'xich-lo', name: 'Bác Ba', color: SEAT_COLORS_6[1], pos: 10 },
+        { id: 'ao-dai', name: 'Minh Thư', color: SEAT_COLORS_6[2], pos: 20 },
+      ],
+    });
+
+    if (focusParam !== null && Number.isInteger(Number(focusParam))) {
+      board.focus(Number(focusParam));
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Cảnh xếp riêng 9 mẫu (Lineup cận cảnh)
+    // -----------------------------------------------------------------------
+    const lRenderer = new THREE.WebGLRenderer({
+      canvas: lineupCanvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    lRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    lRenderer.shadowMap.enabled = true;
+    lRenderer.shadowMap.type = THREE.BasicShadowMap;
+    lRenderer.info.autoReset = false;
+    lRenderer.setClearColor(PALETTE_INK.sky.horizon);
+
+    const lInk = createInkPipeline(lRenderer, {
+      strokeWidth: 2.0,
+      jitter: 1.0,
+      shadowColor: PALETTE_INK.shadow,
+    });
+
+    const lScene = new THREE.Scene();
+    lScene.background = new THREE.Color(PALETTE_INK.sky.horizon);
+
+    const lCamera = new THREE.OrthographicCamera(-5, 5, 3, -3, 0.5, 45);
+    const lSun = new THREE.DirectionalLight(PALETTE_INK.light, 1.0);
+    lSun.position.set(-5.5, 11.5, 7.5);
+    lSun.castShadow = true;
+    lSun.shadow.mapSize.set(2048, 2048);
+    lSun.shadow.camera.left = -7.5;
+    lSun.shadow.camera.right = 7.5;
+    lSun.shadow.camera.top = 5.5;
+    lSun.shadow.camera.bottom = -5.5;
+    lSun.shadow.bias = -0.0007;
+    lSun.shadow.normalBias = 0.025;
+    lScene.add(lSun);
+
+    const groundMat = createCelMaterial({ color: PALETTE_INK.terrain.road, threshold: 0.14, shadowStrength: 0.45 });
+    const groundMesh = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 10), groundMat);
+    groundMesh.position.set(0, -0.06, 0.2);
+    groundMesh.receiveShadow = true;
+    lScene.add(groundMesh);
+
+    const lineupSlots = [];
+    function placeLineupItem(id, x, z, rotY = Math.PI, labelOverride = null) {
+      const entry = loadedModels.get(id);
+      if (!entry) return null;
+      const pivot = new THREE.Group();
+      pivot.position.set(x, 0, z);
+      const inst = cloneGLB(entry.glb);
+      inst.rotation.y = rotY;
+      pivot.add(inst);
+      lScene.add(pivot);
+
+      const st = entry.spec;
+      const tagEl = document.createElement('div');
+      tagEl.className = 'tag';
+      tagEl.innerHTML = `${labelOverride || st.label}<span class="sub">${st.triangles}△ · ${(st.fileBytes / 1024).toFixed(1)}KB</span>`;
+      labelsEl.appendChild(tagEl);
+      lineupSlots.push({ x, z, tagEl });
+      return pivot;
+    }
+
+    // Hàng sau: Đình làng (trái, có hũ quỹ hoạt động trên sân) + 4 mức hũ quỹ xếp ngang (phải)
+    const lineupDinhPivot = placeLineupItem('dinh-lang', -2.35, -0.85, Math.PI, 'Đình làng (trung tâm)');
+    const lineupDinhJars = manifest.communalHouse.fundLevels.map((id, idx) => {
+      const inst = cloneGLB(loadedModels.get(id).glb);
+      inst.position.set(-ax, ay, -az); // xoay PI
+      inst.rotation.y = Math.PI;
+      inst.visible = idx === activeFund;
+      lineupDinhPivot.add(inst);
+      return inst;
+    });
+
+    placeLineupItem('fund-jar-0', 0.05, -0.85, Math.PI, 'Hũ quỹ 0 (rỗng)');
+    placeLineupItem('fund-jar-1', 0.95, -0.85, Math.PI, 'Hũ quỹ 1 (vài xu)');
+    placeLineupItem('fund-jar-2', 1.85, -0.85, Math.PI, 'Hũ quỹ 2 (lưng)');
+    placeLineupItem('fund-jar-3', 2.75, -0.85, Math.PI, 'Hũ quỹ 3 (đầy tràn)');
+    placeLineupItem('festival-pole', 3.95, -0.65, Math.PI - 0.25, 'Cây phướn hội làng');
+
+    // Hàng trước: 3 biến thể mây sương trải rộng thoáng
+    placeLineupItem('fog-cloud-1', -2.65, 1.35, 0.15, 'Mây sương 1');
+    placeLineupItem('fog-cloud-2', -0.55, 1.35, -0.1, 'Mây sương 2');
+    placeLineupItem('fog-cloud-3', 1.55, 1.35, 0.2, 'Mây sương 3');
+
+    let lineupYaw = 0.22;
+    let lastLineupCalls = 0;
+
+    function updateLineupCamera() {
+      const w = Math.max(1, lineupCanvas.clientWidth || window.innerWidth);
+      const h = Math.max(1, lineupCanvas.clientHeight || window.innerHeight);
+      const aspect = w / h;
+      const halfW = 4.65;
+      const halfH = halfW / aspect;
+      lCamera.left = -halfW;
+      lCamera.right = halfW;
+      lCamera.top = halfH;
+      lCamera.bottom = -halfH;
+      const dist = 16;
+      const pitch = 0.56;
+      lCamera.position.set(
+        Math.sin(lineupYaw) * Math.cos(pitch) * dist,
+        0.5 + Math.sin(pitch) * dist,
+        Math.cos(lineupYaw) * Math.cos(pitch) * dist,
+      );
+      lCamera.lookAt(0.25, 0.35, 0.15);
+      lCamera.updateProjectionMatrix();
+      lRenderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      lRenderer.setSize(w, h, false);
+      lInk.resize(w, h);
+    }
+
+    const projV = new THREE.Vector3();
+    function updateLineupLabels() {
+      if (viewMode !== 'lineup') {
+        labelsEl.style.display = 'none';
+        return;
+      }
+      labelsEl.style.display = 'block';
+      const w = lineupCanvas.clientWidth || window.innerWidth;
+      const h = lineupCanvas.clientHeight || window.innerHeight;
+      for (const s of lineupSlots) {
+        projV.set(s.x, -0.05, s.z + 0.52).project(lCamera);
+        const sx = (projV.x * 0.5 + 0.5) * w;
+        const sy = (-projV.y * 0.5 + 0.5) * h;
+        s.tagEl.style.left = `${sx.toFixed(1)}px`;
+        s.tagEl.style.top = `${(sy + 8).toFixed(1)}px`;
+      }
+    }
+
+    function applyFund(level) {
+      activeFund = Math.max(0, Math.min(3, level));
+      fundBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.fund) === activeFund));
+      boardJars.forEach((m, i) => { m.visible = i === activeFund; });
+      lineupDinhJars.forEach((m, i) => { m.visible = i === activeFund; });
+    }
+
+    function setView(mode, focusTile = null) {
+      viewMode = mode;
+      const isLineup = mode === 'lineup';
+      lineupCanvas.classList.toggle('hidden', !isLineup);
+      boardCanvas.classList.toggle('hidden', isLineup);
+      btnLineup.classList.toggle('active', isLineup);
+      btnBoard.classList.toggle('active', !isLineup && focusTile === null);
+      btnFocus.classList.toggle('active', !isLineup && focusTile !== null);
+      if (!isLineup) {
+        board.focus(focusTile);
+        labelsEl.style.display = 'none';
+      } else {
+        updateLineupCamera();
+      }
+    }
+
+    btnLineup.addEventListener('click', () => setView('lineup'));
+    btnBoard.addEventListener('click', () => setView('board', null));
+    btnFocus.addEventListener('click', () => setView('board', 14));
+    btnRot.addEventListener('click', () => {
+      if (viewMode === 'lineup') lineupYaw = lineupYaw > 0 ? -0.28 : 0.22;
+      else board.rotateCamera(1);
+    });
+    fundBtns.forEach(b => b.addEventListener('click', () => applyFund(Number(b.dataset.fund))));
+    window.addEventListener('resize', () => { if (viewMode === 'lineup') updateLineupCamera(); });
+
+    setView(viewMode, focusParam !== null && Number.isInteger(Number(focusParam)) ? Number(focusParam) : null);
+    applyFund(activeFund);
+
+    let readyDone = false;
+    board.ready.then(() => {
+      setTimeout(() => { readyDone = true; }, 700);
+    });
+
+    function tickLineup() {
+      requestAnimationFrame(tickLineup);
+      if (viewMode !== 'lineup') return;
+      updateLineupCamera();
+      lRenderer.info.reset();
+      lInk.render(lScene, lCamera, []);
+      lastLineupCalls = lRenderer.info.render.calls;
+      updateLineupLabels();
+      statsEl.textContent = `Xem riêng 9 mẫu Xóm lạ · max 728△ · ${lastLineupCalls} lần vẽ · hũ quỹ bậc ${activeFund}`;
+    }
+    requestAnimationFrame(tickLineup);
+
+    // Hợp đồng kiểm thử style_check.mjs
+    const a25ReportObjects = manifest.models.map(m => ({
+      id: `a25-${m.id}`,
+      kind: m.kind === 'communalHouse' ? 'landmark' : 'house',
+      tris: m.triangles,
+      colors: m.colors.map(hex => ({ hex, sourceHex: null })),
+    }));
+
+    window.__s5 = {
+      isReady: () => readyDone,
+      setView,
+      setFund: applyFund,
+      board,
+      manifest,
+    };
+    window.__a25 = window.__s5;
+    window.__styleReport = () => {
+      const base = board.getStyleReport();
+      return {
+        ...base,
+        drawCalls: viewMode === 'lineup' ? (lastLineupCalls || 20) : base.drawCalls,
+        objects: [...base.objects, ...a25ReportObjects],
+      };
+    };
+  </script>
+</body>
+</html>

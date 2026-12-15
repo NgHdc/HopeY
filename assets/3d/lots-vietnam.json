@@ -1,0 +1,258 @@
+{
+  "map": "vietnam",
+  "version": 1,
+  "name": "Lô đất và nhà Dải đất (A24)",
+  "paletteTexture": "assets/3d/palette-vietnam-16.png",
+  "styleFile": "assets/3d/style-vietnam.json",
+  "lotSize": {
+    "w": 0.88,
+    "d": 0.9
+  },
+  "frontAxis": "-Z",
+  "flagNodeName": "flag_cloth",
+  "states": [
+    {
+      "id": "empty",
+      "label": "Lô trống",
+      "level": null,
+      "file": "assets/3d/models/lots/lot-empty.glb",
+      "size": [
+        0.82,
+        0.191,
+        0.82
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 396,
+      "fileBytes": 31988,
+      "flagNode": null,
+      "colors": [
+        "#85634D",
+        "#DDD2B8",
+        "#7E977D",
+        "#6E8D76",
+        "#C9BEAA",
+        "#9BB092",
+        "#B8A278"
+      ]
+    },
+    {
+      "id": "owned",
+      "label": "Có chủ",
+      "level": null,
+      "file": "assets/3d/models/lots/lot-owned.glb",
+      "size": [
+        0.82,
+        0.809,
+        0.82
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 316,
+      "fileBytes": 27184,
+      "flagNode": "flag_cloth",
+      "colors": [
+        "#85634D",
+        "#5E4537",
+        "#D8A638",
+        "#E5C160",
+        "#7E977D",
+        "#6E8D76",
+        "#C9BEAA",
+        "#9BB092",
+        "#B8A278",
+        "#E2DAC7"
+      ]
+    },
+    {
+      "id": "mortgaged",
+      "label": "Cầm cố",
+      "level": null,
+      "file": "assets/3d/models/lots/lot-mortgaged.glb",
+      "size": [
+        0.82,
+        0.428,
+        0.82
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 240,
+      "fileBytes": 18384,
+      "flagNode": null,
+      "colors": [
+        "#DFCCA6",
+        "#85634D",
+        "#5E4537",
+        "#A89B86",
+        "#B5A082",
+        "#8E7962"
+      ]
+    },
+    {
+      "id": "house-1",
+      "label": "Nhà cấp 1",
+      "level": 1,
+      "file": "assets/3d/models/lots/house-1.glb",
+      "size": [
+        0.76,
+        0.532,
+        0.78
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 152,
+      "fileBytes": 13044,
+      "flagNode": null,
+      "colors": [
+        "#AE5242",
+        "#BD6A52",
+        "#EFE7D8",
+        "#DFCCA6",
+        "#85634D",
+        "#4E647A",
+        "#6E8D76",
+        "#C48A6C",
+        "#E2DAC7"
+      ]
+    },
+    {
+      "id": "house-2",
+      "label": "Nhà cấp 2",
+      "level": 2,
+      "file": "assets/3d/models/lots/house-2.glb",
+      "size": [
+        0.8,
+        0.822,
+        0.82
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 208,
+      "fileBytes": 17028,
+      "flagNode": null,
+      "colors": [
+        "#AE5242",
+        "#BD6A52",
+        "#EFE7D8",
+        "#DFCCA6",
+        "#CBD4C6",
+        "#85634D",
+        "#4E647A",
+        "#6E8D76",
+        "#C9BEAA",
+        "#C48A6C",
+        "#E2DAC7"
+      ]
+    },
+    {
+      "id": "house-3",
+      "label": "Nhà cấp 3",
+      "level": 3,
+      "file": "assets/3d/models/lots/house-3.glb",
+      "size": [
+        0.82,
+        0.962,
+        0.84
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 244,
+      "fileBytes": 18780,
+      "flagNode": null,
+      "colors": [
+        "#AE5242",
+        "#BD6A52",
+        "#EFE7D8",
+        "#DFCCA6",
+        "#CBD4C6",
+        "#85634D",
+        "#4E647A",
+        "#C9BEAA",
+        "#C48A6C",
+        "#E2DAC7"
+      ]
+    },
+    {
+      "id": "house-4",
+      "label": "Nhà cấp 4",
+      "level": 4,
+      "file": "assets/3d/models/lots/house-4.glb",
+      "size": [
+        0.84,
+        1.052,
+        0.84
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 352,
+      "fileBytes": 26344,
+      "flagNode": null,
+      "colors": [
+        "#AE5242",
+        "#BD6A52",
+        "#566B84",
+        "#DFCCA6",
+        "#CBD4C6",
+        "#85634D",
+        "#4E647A",
+        "#DDD2B8",
+        "#C9BEAA",
+        "#E2DAC7"
+      ]
+    },
+    {
+      "id": "hotel",
+      "label": "Khách sạn",
+      "level": 5,
+      "file": "assets/3d/models/lots/hotel.glb",
+      "size": [
+        0.84,
+        1.301,
+        0.87
+      ],
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "triangles": 420,
+      "fileBytes": 32892,
+      "flagNode": null,
+      "colors": [
+        "#AE5242",
+        "#EFE7D8",
+        "#DFCCA6",
+        "#CBD4C6",
+        "#85634D",
+        "#5E4537",
+        "#4E647A",
+        "#D8A638",
+        "#E5C160",
+        "#C93A2B",
+        "#C9BEAA",
+        "#E2DAC7"
+      ]
+    }
+  ]
+}
