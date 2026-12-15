@@ -38,26 +38,31 @@ export function createClassicLayout(base = null) {
     POND_X, POND_Z, POND_RX, POND_RZ,
   } = CLASSIC_BOUNDS;
 
-  // Dòng sông uốn nhẹ từ Hồ Sen trung tâm (POND_X, POND_Z) qua gầm cầu Nam (BRIDGE_X, +5.5) ra thẳng mép Nam (+7.8).
-  // Không có đầu sông nhọn cụt trong mặt đất để tránh vệt tối ở mũi sông.
+  // Dòng sông uốn chữ S mềm từ vũng Hồ Sen cong tự nhiên qua gầm cầu Nam (BRIDGE_X, +5.5) ra mép Nam (+7.8).
   function riverCenterX(z) {
-    if (z >= 3.2) return BRIDGE_X;
-    const t = Math.max(0, Math.min(1, (3.2 - z) / (3.2 - POND_Z)));
+    const zTop = POND_Z + POND_RZ * 0.68;
+    const zBridge = BRIDGE_Z - 0.45;
+    if (z >= zBridge) return BRIDGE_X;
+    const t = Math.max(0, Math.min(1, (zBridge - z) / (zBridge - zTop)));
     const smooth = t * t * (3 - 2 * t);
-    const curve = Math.sin(t * Math.PI) * 0.34;
-    return BRIDGE_X + (POND_X - BRIDGE_X) * smooth + curve;
+    const sway = Math.sin(t * Math.PI * 1.15) * 0.36;
+    return BRIDGE_X + (POND_X + 0.22 - BRIDGE_X) * smooth + sway;
   }
 
   function riverHalfWidth(z) {
-    const roadPinch = Math.exp(-((z - BRIDGE_Z) ** 2) / 1.9);
-    const midSwell = Math.exp(-((z - 1.4) ** 2) / 4.2);
-    return 0.44 + midSwell * 0.16 - roadPinch * 0.10;
+    const roadPinch = Math.exp(-((z - BRIDGE_Z) ** 2) / 2.2);
+    const midSwell = Math.exp(-((z - 1.0) ** 2) / 5.5);
+    const mouthFlare = Math.exp(-((z - (POND_Z + POND_RZ * 0.7)) ** 2) / 1.4) * 0.24;
+    return 0.44 + midSwell * 0.14 + mouthFlare - roadPinch * 0.09;
   }
 
   function pondNormDist(x, z) {
     const dx = (x - POND_X) / POND_RX;
     const dz = (z - POND_Z) / POND_RZ;
-    return Math.hypot(dx, dz);
+    const ang = Math.atan2(dz, dx);
+    // Dáng hồ uốn cong hữu cơ (không tròn đều như lỗ khoá)
+    const lobe = 1.0 + 0.16 * Math.sin(2.0 * ang + 0.7) + 0.09 * Math.cos(3.0 * ang - 0.4);
+    return Math.hypot(dx, dz) / lobe;
   }
 
   // Khoảng cách có dấu tương đối tới mặt nước (âm bên trong lòng sông/hồ, dương trên bờ).

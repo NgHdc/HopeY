@@ -27,13 +27,13 @@ export function buildClassicRiverAndBridge(palette, layout) {
     POND_X, POND_Z, POND_RX, POND_RZ,
   } = layout;
 
-  // 1. Dải mặt sông từ Hồ Sen (POND_Z) chảy thẳng ra mép Nam (BOARD_MAX_Z) — không có mũi cụt tạo vệt tối
+  // 1. Dải mặt sông từ cửa Nam Hồ Sen (zStart) chảy mượt ra mép Nam (BOARD_MAX_Z) — không đâm ngang vào giữa hồ
   const segZ = 64;
   const segX = 14;
   const positions = [];
   const uvs = [];
   const indices = [];
-  const zStart = POND_Z + 0.10;
+  const zStart = POND_Z + POND_RZ * 0.74;
   const zEnd = BOARD_MAX_Z;
   for (let iz = 0; iz <= segZ; iz++) {
     const tz = iz / segZ;
@@ -80,16 +80,17 @@ export function buildClassicRiverAndBridge(palette, layout) {
       }
       void main() {
         float edge = min(vUv.x, 1.0 - vUv.x);
-        vec3 col = mix(uWater, uDeep, step(0.28, edge) * 0.34);
-        float bankFoam = (1.0 - smoothstep(0.015, 0.055, edge)) * 0.50;
+        float joinFade = smoothstep(0.0, 0.14, vUv.y);
+        vec3 col = mix(uWater, uDeep, step(0.30, edge) * 0.28 * joinFade);
+        float bankFoam = (1.0 - smoothstep(0.015, 0.055, edge)) * 0.48 * joinFade;
         float flow = fract(vUv.y - uTime * 0.028);
         float r1 = curvedRipple(vec2(vUv.x, flow), 0.28, 0.16, 0.09, 0.018, 0.010);
         float r2 = curvedRipple(vec2(vUv.x, flow), 0.72, 0.46, 0.08, 0.016, 0.010);
         float r3 = curvedRipple(vec2(vUv.x, flow), 0.40, 0.76, 0.10, 0.017, 0.010);
-        float inkLine = clamp(max(r1, max(r2, r3)), 0.0, 1.0);
+        float inkLine = clamp(max(r1, max(r2, r3)), 0.0, 1.0) * joinFade;
         float g1 = curvedRipple(vec2(vUv.x, fract(vUv.y - uTime * 0.036)), 0.64, 0.28, 0.08, 0.014, 0.009);
         float g2 = curvedRipple(vec2(vUv.x, fract(vUv.y - uTime * 0.036)), 0.30, 0.64, 0.07, 0.013, 0.009);
-        col = mix(col, uFoam, clamp(bankFoam + max(g1, g2) * 0.46, 0.0, 0.64));
+        col = mix(col, uFoam, clamp(bankFoam + max(g1, g2) * 0.44 * joinFade, 0.0, 0.62));
         col = mix(col, uInk, inkLine * 0.34);
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
@@ -100,13 +101,46 @@ export function buildClassicRiverAndBridge(palette, layout) {
   waterMesh.name = 'classic-river-surface';
   group.add(waterMesh);
 
-  // 2. Mặt nước Hồ Sen trung tâm (bo tròn mượt, cùng cao độ WATER_Y, hơi tụt 0.001 tránh giao cắt Z-fighting với dòng sông)
-  const pondGeom = new THREE.CircleGeometry(1, 28);
+  // 2. Mặt nước Hồ Sen trung tâm dáng uốn cong hữu cơ (khớp pondNormDist, không tròn cứng kiểu lỗ khoá)
+  const pondGeom = new THREE.CircleGeometry(1, 36);
+  const pPos = pondGeom.attributes.position;
+  for (let i = 1; i < pPos.count; i++) {
+    const vx = pPos.getX(i);
+    const vy = pPos.getY(i);
+    const ang = Math.atan2(-vy, vx);
+    const lobe = 1.0 + 0.16 * Math.sin(2.0 * ang + 0.7) + 0.09 * Math.cos(3.0 * ang - 0.4);
+    pPos.setXY(i, vx * lobe, vy * lobe);
+  }
   pondGeom.rotateX(-Math.PI / 2);
-  pondGeom.scale(POND_RX + 0.12, 1, POND_RZ + 0.12);
-  const pondMat = cel({ color: P.terrain.water, threshold: -1.0, shadowStrength: 0.0 });
+  pondGeom.scale(POND_RX + 0.14, 1, POND_RZ + 0.14);
+  pondGeom.computeVertexNormals();
+  const pondMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uWater: { value: new THREE.Color(P.terrain.water) },
+      uDeep: { value: new THREE.Color(P.terrain.waterDeep) },
+      uFoam: { value: new THREE.Color(P.terrain.waterFoam) },
+      uInk: { value: new THREE.Color(P.ink) },
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uWater; uniform vec3 uDeep; uniform vec3 uFoam; uniform vec3 uInk;
+      varying vec2 vUv;
+      void main() {
+        float r = length(vUv);
+        vec3 col = mix(uDeep, uWater, step(0.55, r));
+        // Ẩn bọt bờ ngay cửa nối sông (phía Nam: vUv.y < -0.55, |vUv.x| < 0.42)
+        float outletMask = 1.0 - (1.0 - smoothstep(-0.72, -0.48, vUv.y)) * (1.0 - smoothstep(0.28, 0.50, abs(vUv.x)));
+        float shoreFoam = smoothstep(0.84, 0.96, r) * 0.42 * outletMask;
+        float ring = smoothstep(0.018, 0.0, abs(r - 0.68)) * step(0.1, sin(atan(vUv.y, vUv.x) * 3.0 + 0.8));
+        col = mix(col, uFoam, shoreFoam);
+        col = mix(col, uInk, ring * 0.24);
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
   const pondMesh = new THREE.Mesh(pondGeom, pondMat);
-  pondMesh.position.set(POND_X, WATER_Y - 0.002, POND_Z);
+  pondMesh.position.set(POND_X, WATER_Y - 0.001, POND_Z);
   pondMesh.name = 'classic-lotus-pond';
   group.add(pondMesh);
 

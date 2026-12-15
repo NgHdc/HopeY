@@ -24,6 +24,8 @@ export function buildClassicLotPads(palette, layout, tiles, ownedSet = new Set([
   const stripMat = cel({ color: '#EAE3D4', threshold: 0.10 });
 
   const cGrass = new THREE.Color(P.terrain.lotGrass);
+  const cGrassWarm = new THREE.Color(P.terrain.grassLight);
+  const cCourtyard = new THREE.Color(P.terrain.sand);
   const cOwned = new THREE.Color(P.terrain.lotOwned);
 
   const padInst = new THREE.InstancedMesh(unitBox, padMat, TILE_COUNT);
@@ -56,7 +58,11 @@ export function buildClassicLotPads(palette, layout, tiles, ownedSet = new Set([
     dummy.scale.set(w, padH, d);
     dummy.updateMatrix();
     padInst.setMatrixAt(i, dummy.matrix);
-    padInst.setColorAt(i, ownedSet.has(i) ? cOwned : cGrass);
+    // Đổi sắc nhẹ giữa lô có chủ, lô cỏ ấm, và sân giấy ngà cho ô đặc biệt để không bị dải xanh lặp đều
+    const padCol = ownedSet.has(i)
+      ? cOwned
+      : (tile.type !== 'prop' ? cCourtyard : (i % 2 === 0 ? cGrassWarm : cGrass));
+    padInst.setColorAt(i, padCol);
 
     dummy.position.set(p.x, 0.014, p.z);
     dummy.rotation.set(0, yaw, 0);

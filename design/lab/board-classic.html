@@ -311,12 +311,11 @@
       const h = window.innerHeight;
       const aspect = w / Math.max(1, h);
       const isNarrow = aspect < 0.75;
-      const yaw = CAMERA_YAWS[yawIdx];
-      // Góc nhìn dọc (390×844) nâng độ dốc lên 56° để bàn cao thoáng, đọc rõ đủ 40 ô và không thừa trời trống
-      const pitch = isNarrow ? (Math.PI * 56 / 180) : CAMERA_PITCH;
+      // Ở 390×844 xoay yaw nhỏ hơn (0.06π) và dốc 64° để bàn nở cao hơn, giảm khoảng trời trống trên/dưới
+      const yaw = isNarrow ? (CAMERA_YAWS[yawIdx] - Math.PI * 0.08) : CAMERA_YAWS[yawIdx];
+      const pitch = isNarrow ? (Math.PI * 64 / 180) : CAMERA_PITCH;
       const frame = boardFrame(null, w, h, yaw, pitch);
-      // Siết biên gọn (chừa lề >= 12 px hai bên ở 390 và phủ thoáng ở 1440, không thừa khoảng trời trống lớn)
-      const tighten = isNarrow ? 0.935 : 0.93;
+      const tighten = isNarrow ? 0.945 : 0.93;
       const frustum = (frame.frustum * tighten) / userZoom;
       const halfH = frustum * 0.5;
       const halfW = halfH * aspect;
@@ -324,8 +323,8 @@
       const cp = Math.cos(pitch);
       const target = {
         x: frame.target.x,
-        y: isNarrow ? 0.35 : 0.45,
-        z: isNarrow ? 0.25 : 0.15,
+        y: isNarrow ? 0.25 : 0.45,
+        z: isNarrow ? 0.35 : 0.15,
       };
 
       camera.left = -halfW;
@@ -414,9 +413,10 @@
       lastCalls = renderer.info.render.calls;
       lastTris = renderer.info.render.triangles;
       frames++; fpsAcc += dt;
-      if (fpsAcc >= 0.5) {
-        statsEl.textContent = `FPS ${Math.round(frames / fpsAcc)} · ${lastCalls} lần vẽ · ${lastTris} △`;
-        frames = 0; fpsAcc = 0;
+      if (frames === 1 || fpsAcc >= 0.25) {
+        const fps = Math.max(1, Math.round(frames / Math.max(0.016, fpsAcc)));
+        statsEl.textContent = `FPS ${fps} · ${lastCalls} lần vẽ · ${lastTris} △`;
+        if (fpsAcc >= 0.25) { frames = 0; fpsAcc = 0; }
       }
     }
     requestAnimationFrame(loop);
