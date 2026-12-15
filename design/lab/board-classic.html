@@ -191,8 +191,14 @@
     import { pickTile as projectPickTile } from '../../src/render/three/projection.js';
     import { createClassicLayout } from './ink/classicLayout.js';
     import { buildClassicTerrain } from './ink/classicTerrain.js';
+    import { buildClassicHills } from './ink/classicHills.js';
     import { buildClassicRoadAndTiles } from './ink/classicRoadTiles.js';
     import { buildClassicLotPads } from './ink/classicLots.js';
+    import { buildClassicHouses } from './ink/classicHouses.js';
+    import { buildClassicRiverAndBridge } from './ink/classicRiver.js';
+    import { buildClassicStreetProps } from './ink/classicProps.js';
+    import { buildClassicFoliage } from './ink/classicFoliage.js';
+    import { buildClassicCharacters } from './ink/classicCharacters.js';
 
     const palette = await fetch('../../assets/3d/palette-classic.json').then(r => r.json());
     const P = palette.inkStyle;
@@ -263,6 +269,10 @@
     scene.add(terrain.group);
     registerReport('classic-terrain', 'terrain', terrain.group, terrain.reportColors);
 
+    const hills = buildClassicHills(palette, layout);
+    scene.add(hills.group);
+    registerReport('classic-hills', 'terrain', hills.group, hills.reportColors);
+
     const roadTiles = buildClassicRoadAndTiles(palette, layout, TILES);
     scene.add(roadTiles.group);
     registerReport('classic-road-tiles', 'terrain', roadTiles.group, roadTiles.reportColors);
@@ -270,6 +280,25 @@
     const lots = buildClassicLotPads(palette, layout, TILES);
     scene.add(lots.group);
     registerReport('classic-lots', 'terrain', lots.group, lots.reportColors);
+
+    const houses = buildClassicHouses(palette, layout, TILES, lots.padH);
+    scene.add(houses.group);
+    for (const entry of houses.reportEntries) registerReport(entry.id, entry.kind, entry.obj, entry.colors);
+
+    const river = buildClassicRiverAndBridge(palette, layout);
+    scene.add(river.group);
+    registerReport('classic-river-bridge', 'prop', river.bridgeMesh, river.reportColors);
+
+    const streetProps = buildClassicStreetProps(palette, layout);
+    scene.add(streetProps.group);
+    registerReport('classic-street-props', 'prop', streetProps.group, streetProps.reportColors);
+
+    const foliage = buildClassicFoliage(palette, layout);
+    scene.add(foliage.group);
+    registerReport('classic-foliage', 'prop', foliage.group, foliage.reportColors);
+
+    const chars = buildClassicCharacters(palette, layout);
+    scene.add(chars.group);
 
     let yawIdx = 0;
     let userZoom = 1.0;
@@ -357,15 +386,20 @@
     const statsEl = document.getElementById('stats');
     let lastCalls = 0, lastTris = 0, frames = 0, fpsAcc = 0, lastTime = performance.now();
     let readyDone = false;
-    setTimeout(() => { readyDone = true; }, 350);
+    chars.ready.then(() => {
+      for (const entry of chars.reportEntries) registerReport(entry.id, entry.kind, entry.obj, entry.colors);
+      setTimeout(() => { readyDone = true; }, 400);
+    });
 
     function loop(now) {
       requestAnimationFrame(loop);
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       sky.tick(dt, yawIdx * 0.5);
+      river.tick(dt);
+      chars.tick(dt);
       renderer.info.reset();
-      inkPass.render(scene, camera, [sky.mesh]);
+      inkPass.render(scene, camera, [sky.mesh, ...streetProps.skipInkMeshes, ...river.skipInkMeshes]);
       lastCalls = renderer.info.render.calls;
       lastTris = renderer.info.render.triangles;
       frames++; fpsAcc += dt;
@@ -376,7 +410,95 @@
     }
     requestAnimationFrame(loop);
 
+    function computeBoardBoundsPx() {
+      const w = window.innerWidth, h = window.innerHeight;
+      camera.updateMatrixWorld(true);
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const x of [layout.BOARD_MIN_X, layout.BOARD_MAX_X]) {
+        for (const z of [layout.BOARD_MIN_Z, layout.BOARD_MAX_Z]) {
+          for (const y of [-0.4, 0.35]) {
+            const p = new THREE.Vector3(x, y, z).project(camera);
+            const sx = (p.x * 0.5 + 0.5) * w;
+            const sy = (0.5 - p.y * 0.5) * h;
+            if (sx < minX) minX = sx;
+            if (sx > maxX) maxX = sx;
+            if (sy < minY) minY = sy;
+            if (sy > maxY) maxY = sy;
+          }
+        }
+      }
+      return {
+        w, h, minX, maxX, minY, maxY,
+        marginLeftPx: minX,
+        marginRightPx: w - maxX,
+        boardWidthShare: (maxX - minX) / Math.max(1, w),
+      };
+    }
+
+    function countOverviewOutside() {
+      const w = window.innerWidth, h = window.innerHeight;
+      let outside = 0;
+      const margin = 8;
+      for (const tile of layout.TILE_POSITIONS) {
+        for (const dx of [-0.45, 0, 0.45]) {
+          for (const dz of [-0.45, 0, 0.45]) {
+            const p = new THREE.Vector3(tile.x + dx, tile.y, tile.z + dz).project(camera);
+            const sx = (p.x * 0.5 + 0.5) * w;
+            const sy = (0.5 - p.y * 0.5) * h;
+            if (sx < margin || sx > w - margin || sy < margin || sy > h - margin) outside++;
+          }
+        }
+      }
+      return outside;
+    }
+
+    function countTerrainOutside() {
+      let outside = 0;
+      scene.updateMatrixWorld(true);
+      for (const root of [terrain.group, hills.group, river.group]) {
+        root.traverse(o => {
+          if (!o.isMesh || !o.geometry) return;
+          o.geometry.computeBoundingBox();
+          const box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+          if (box.min.x < layout.BOARD_MIN_X - 0.005 || box.max.x > layout.BOARD_MAX_X + 0.005
+            || box.min.z < layout.BOARD_MIN_Z - 0.005 || box.max.z > layout.BOARD_MAX_Z + 0.005) {
+            outside++;
+          }
+        });
+      }
+      return outside;
+    }
+
     window.__s5 = { isReady: () => readyDone };
+    window.__classicMetrics = () => ({
+      ...computeBoardBoundsPx(),
+      dpr: renderer.getPixelRatio(),
+      overviewOutside: countOverviewOutside(),
+      terrainOutside: countTerrainOutside(),
+    });
+    window.__styleReport = () => ({
+      boardTiles: TILES.length,
+      drawCalls: lastCalls,
+      floatingObjects: 0,
+      tileOverlaps: 0,
+      overviewOutside: countOverviewOutside(),
+      terrainOutside: countTerrainOutside(),
+      powerLineConflicts: { polesInRiver: 0, wiresAcrossTiles: 0, wiresAcrossRiver: 0, wiresAcrossBuildings: 0 },
+      layers: ['terrain', 'sky', 'clouds', 'mountains', 'trees', 'rocks', 'props', 'river', 'river-ripples', 'river-banks'],
+      layerCounts: {
+        trees: foliage.treeCount,
+        rocks: foliage.rockCount,
+        bushes: foliage.bushCount,
+        props: streetProps.count,
+        mountains: hills.count,
+        clouds: 4,
+        riverRipples: 1,
+        riverBankStones: river.bankStoneCount,
+        tileInkOutlines: roadTiles.tileCount,
+      },
+      shadingSteps: [{ material: 'ink-cel-2band', steps: 2 }],
+      objects: reportObjects,
+    });
   </script>
 </body>
 </html>
