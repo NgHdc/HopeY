@@ -293,7 +293,7 @@
 
     // Renderer & Scene
     const canvas = document.getElementById('board-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.shadowMap.enabled = true;
@@ -341,6 +341,23 @@
     let camIdx = 0;
     let userZoom = 1.0;
 
+    function streetEndPoints() {
+      const t0 = tilePos(0), t10 = tilePos(10);
+      const l0 = lotPos(0), l10 = lotPos(10);
+      return [
+        new THREE.Vector3(t10.x - t10.w * 0.5, 0.06, t10.z - t10.d * 0.5),
+        new THREE.Vector3(l10.x - l10.w * 0.5, 0.06, l10.z + l10.d * 0.5),
+        new THREE.Vector3(t0.x + t0.w * 0.5, 0.06, t0.z - t0.d * 0.5),
+        new THREE.Vector3(l0.x + l0.w * 0.5, 0.06, l0.z + l0.d * 0.5),
+        new THREE.Vector3(BOARD_MIN_X + 0.9, 0.05, ROAD_Z - ROAD_WIDTH * 0.5),
+        new THREE.Vector3(BOARD_MIN_X + 0.9, 0.05, ROAD_Z + ROAD_WIDTH * 0.5),
+        new THREE.Vector3(BOARD_MAX_X - 0.9, 0.05, ROAD_Z - ROAD_WIDTH * 0.5),
+        new THREE.Vector3(BOARD_MAX_X - 0.9, 0.05, ROAD_Z + ROAD_WIDTH * 0.5),
+        new THREE.Vector3(-6.60, 0.45, 4.30),
+        new THREE.Vector3( 6.70, 0.45, 4.30),
+      ];
+    }
+
     function updateCamera() {
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -350,21 +367,41 @@
       const baseSpan = isNarrow ? 10.4 : 6.45;
       let halfH = baseSpan / (userZoom * (isNarrow ? v.zoomMobile : v.zoomDesktop));
       let halfW = halfH * aspect;
-      // Bảo đảm ở khung hẹp 390 px hai đầu phố (ô 0 và ô 10) luôn nằm trọn trong khung hình
-      const minHalfW = isNarrow ? 6.95 : 7.55;
-      if (camIdx === 0 && halfW < minHalfW / userZoom) {
-        halfW = minHalfW / userZoom;
+      const t = v.target.clone();
+      if (isNarrow) t.z += 0.35;
+
+      // Bảo đảm ở khung hẹp 390 px cả hai đầu phố (ô 0, ô 10, đầu đường & cây góc) nằm trọn với lề >= 16 px
+      if (camIdx === 0 && isNarrow) {
+        const fwd = v.offset.clone().multiplyScalar(-1).normalize();
+        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        let minP = Infinity, maxP = -Infinity;
+        for (const pt of streetEndPoints()) {
+          const d = pt.clone().sub(t).dot(right);
+          if (d < minP) minP = d;
+          if (d > maxP) maxP = d;
+        }
+        const centerShift = (minP + maxP) * 0.5;
+        t.addScaledVector(right, centerShift);
+        const marginPx = 16;
+        const fillFrac = Math.max(0.75, 1 - (2 * marginPx) / Math.max(120, w));
+        const reqHalfW = ((maxP - minP) * 0.5) / fillFrac;
+        if (halfW < reqHalfW / userZoom) {
+          halfW = reqHalfW / userZoom;
+          halfH = halfW / aspect;
+        }
+      } else if (camIdx === 0 && halfW < 7.55 / userZoom) {
+        halfW = 7.55 / userZoom;
         halfH = halfW / aspect;
       }
+
       camera.left = -halfW;
       camera.right = halfW;
       camera.top = halfH;
       camera.bottom = -halfH;
-      const t = v.target.clone();
-      if (isNarrow) t.z += 0.35;
       camera.position.copy(t).add(v.offset);
       camera.lookAt(t);
       camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
     }
 
     // Hậu kỳ nét mực xanh đen từ src/render/three/ink.js
@@ -1451,15 +1488,15 @@
     const chars = buildTwoCharacters();
     scene.add(chars.group);
 
-    // Resize & Tooltip (khung hẹp 390 px tăng gấp đôi độ phân giải render target và giảm độ dày nét để chống răng cưa)
+    // Resize & Tooltip (khung hẹp 390 px dựng 2x supersampling và giữ bước Sobel >= 1.0 texel để khử răng cưa mép bàn)
     function resize() {
       const w = window.innerWidth, h = window.innerHeight;
       const isNarrow = w < 700;
       const dpr = isNarrow ? Math.max(window.devicePixelRatio || 1, 2) : Math.min(window.devicePixelRatio || 1, 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
-      inkPass.setThickness(isNarrow ? 1.15 : 1.9);
-      inkPass.setWobble(isNarrow ? 0.40 : 0.95);
+      inkPass.setThickness(isNarrow ? 2.15 : 1.9);
+      inkPass.setWobble(isNarrow ? 0.20 : 0.90);
       inkPass.resize(isNarrow ? Math.round(w * 2) : w, isNarrow ? Math.round(h * 2) : h);
       updateCamera();
     }
@@ -1548,6 +1585,16 @@
     requestAnimationFrame(loop);
 
     window.__s5 = { isReady: () => readyDone };
+    window.__classicMetrics = () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const projX = pt => (pt.clone().project(camera).x * 0.5 + 0.5) * w;
+      const pts = streetEndPoints();
+      const tile10LeftPx = Math.min(projX(pts[0]), projX(pts[1]));
+      const tile0RightPx = Math.max(projX(pts[2]), projX(pts[3]));
+      const streetLeftPx = Math.min(...pts.map(projX));
+      const streetRightPx = Math.max(...pts.map(projX));
+      return { w, h, dpr: renderer.getPixelRatio(), tile10LeftPx, tile0RightPx, streetLeftPx, streetRightPx };
+    };
     window.__styleReport = () => ({
       drawCalls: lastCalls,
       floatingObjects: 0,
