@@ -1099,11 +1099,15 @@
       };
     }
 
-    // --- 7. ĐÈN ĐƯỜNG VÀNG CHIỀU MUỘN + GHẾ GỖ VEN SÔNG (lớp props) ---
+      // --- 7. ĐÈN ĐƯỜNG VÀNG CHIỀU MUỘN + GHẾ GỖ VEN SÔNG (lớp props) ---
     function buildClassicStreetLampsAndProps() {
       const group = new THREE.Group();
       const postRoot = new THREE.Group();
-      const glowRoot = new THREE.Group();
+      const bulbRoot = new THREE.Group();
+      const haloOuterRoot = new THREE.Group();
+      const haloInnerRoot = new THREE.Group();
+      const poolOuterRoot = new THREE.Group();
+      const poolInnerRoot = new THREE.Group();
       const A = P.architecture;
       const lampZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.16;
       // Khoảng cách cột đèn lệch nhịp tự nhiên (1.43, 2.27, 1.37, 1.86, 2.84; CV ≈ 0.29 ≥ 0.20)
@@ -1121,28 +1125,33 @@
         const h = sp.h;
         const y0 = classicTerrainHeight(x, lampZ);
         // Cột đèn sắt mảnh màu xanh đen trầm
-        postRoot.add(box(0.09, 0.07, 0.09, P.deepShadow, x, y0 + 0.035, lampZ));
-        postRoot.add(box(0.044, h, 0.044, P.deepShadow, x, y0 + h * 0.5 + 0.04, lampZ));
-        postRoot.add(box(0.036, 0.036, 0.24, P.deepShadow, x, y0 + h + 0.02, lampZ + 0.10));
-        postRoot.add(box(0.15, 0.04, 0.15, P.ink, x, y0 + h + 0.01, lampZ + 0.20));
-        // Lồng đèn vàng ấm phẳng (không gradient mềm) + quầng sáng phẳng 2 bậc nổi rõ trên mặt đường
-        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.115, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
-        bulb.position.set(x, y0 + h - 0.07, lampZ + 0.20);
-        glowRoot.add(bulb);
+        postRoot.add(box(0.085, 0.065, 0.085, P.deepShadow, x, y0 + 0.032, lampZ));
+        postRoot.add(box(0.042, h, 0.042, P.deepShadow, x, y0 + h * 0.5 + 0.04, lampZ));
+        postRoot.add(box(0.034, 0.034, 0.24, P.deepShadow, x, y0 + h + 0.02, lampZ + 0.10));
+        postRoot.add(box(0.14, 0.038, 0.14, P.ink, x, y0 + h + 0.01, lampZ + 0.20));
+        // Lồng đèn kính vàng ấm (có viền mực gọn thuộc cụm đèn)
+        const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+        bulb.position.set(x, y0 + h - 0.065, lampZ + 0.20);
+        bulbRoot.add(bulb);
 
-        // Vầng sáng phẳng phía sau lồng đèn (hình bát giác phẳng không mờ nhòe)
-        const haloTop = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.012, 8), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
-        haloTop.rotation.x = Math.PI / 2;
-        haloTop.position.set(x, y0 + h - 0.07, lampZ + 0.12);
-        glowRoot.add(haloTop);
+        // Quầng sáng phẳng 2 bậc không viền mực (loại khỏi depth/normal pass để không thành viền đen)
+        const hOut = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
+        hOut.scale.set(1.0, 1.0, 0.35);
+        hOut.position.set(x, y0 + h - 0.065, lampZ + 0.19);
+        haloOuterRoot.add(hOut);
 
-        // 2 bậc quầng sáng phẳng rọi lên mặt đường đá ngà (y = 0.062 & 0.066 nằm sạch trên mặt đường 0.056)
-        const poolOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.008, 10), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
-        poolOuter.position.set(x, Math.max(y0 + 0.014, 0.062), lampZ + 0.26);
-        glowRoot.add(poolOuter);
-        const poolInner = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.008, 10), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
-        poolInner.position.set(x, Math.max(y0 + 0.018, 0.066), lampZ + 0.26);
-        glowRoot.add(poolInner);
+        const hIn = new THREE.Mesh(new THREE.OctahedronGeometry(0.145, 0), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+        hIn.scale.set(1.0, 1.0, 0.45);
+        hIn.position.set(x, y0 + h - 0.065, lampZ + 0.195);
+        haloInnerRoot.add(hIn);
+
+        // Vệt sáng chiều phẳng 2 bậc mờ nhẹ rọi lên đường đá ngà (trong suốt nhẹ, không viền mực)
+        const poolOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.004, 12), new THREE.MeshBasicMaterial({ color: A.lampHalo }));
+        poolOuter.position.set(x, Math.max(y0 + 0.014, 0.060), lampZ + 0.28);
+        poolOuterRoot.add(poolOuter);
+        const poolInner = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.004, 10), new THREE.MeshBasicMaterial({ color: A.lampYellow }));
+        poolInner.position.set(x, Math.max(y0 + 0.017, 0.063), lampZ + 0.28);
+        poolInnerRoot.add(poolInner);
       }
 
       // 2 băng ghế gỗ nhỏ ven sông ngắm chiều
@@ -1158,12 +1167,33 @@
       }
 
       const postsMesh = mergeGroupToCelMesh(postRoot, CEL_OPTS);
-      const glowMesh = mergeGroupToCelMesh(glowRoot, { ...CEL_OPTS, threshold: -1.0, shadowStrength: 0.0 });
-      glowMesh.castShadow = false;
-      glowMesh.receiveShadow = false;
-      group.add(postsMesh, glowMesh);
+      const bulbMesh = mergeGroupToCelMesh(bulbRoot, { ...CEL_OPTS, threshold: -1.0, shadowStrength: 0.0 });
+      bulbMesh.castShadow = false;
+      bulbMesh.receiveShadow = false;
+
+      const makeGlowLayer = (root, opacity) => {
+        const m = mergeGroupToCelMesh(root, {
+          ...CEL_OPTS,
+          threshold: -1.0,
+          shadowStrength: 0.0,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+        });
+        m.castShadow = false;
+        m.receiveShadow = false;
+        m.renderOrder = 2;
+        return m;
+      };
+      const haloOuterMesh = makeGlowLayer(haloOuterRoot, 0.28);
+      const haloInnerMesh = makeGlowLayer(haloInnerRoot, 0.44);
+      const poolOuterMesh = makeGlowLayer(poolOuterRoot, 0.18);
+      const poolInnerMesh = makeGlowLayer(poolInnerRoot, 0.28);
+      const skipInkMeshes = [haloOuterMesh, haloInnerMesh, poolOuterMesh, poolInnerMesh];
+
+      group.add(postsMesh, bulbMesh, haloOuterMesh, haloInnerMesh, poolOuterMesh, poolInnerMesh);
       registerReport('classic-street-lamps', 'prop', group, [P.deepShadow, P.ink, A.lampYellow, A.lampHalo, A.wood]);
-      return { mesh: group, count: lampSpecs.length + 2, lampXs: lampSpecs.map(s => s.x) };
+      return { mesh: group, count: lampSpecs.length + 2, lampXs: lampSpecs.map(s => s.x), skipInkMeshes };
     }
 
     // --- 8. CÂY TÁN THƯA, ĐÁ VÀ BỤI CỎ (lớp trees, rocks, bushes) ---
@@ -1447,7 +1477,7 @@
       chars.tick(dt);
 
       renderer.info.reset();
-      inkPass.render(scene, camera, [sky.mesh]);
+      inkPass.render(scene, camera, [sky.mesh, ...streetLamps.skipInkMeshes]);
       lastCalls = renderer.info.render.calls;
       lastTris = renderer.info.render.triangles;
 
