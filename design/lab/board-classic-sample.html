@@ -207,7 +207,9 @@
       WATER_Y,
     } from '../../src/render/three/scenicLayout.js';
 
-    // Sông riêng cho mẫu Phố Giấy: đi chính giữa cầu (BRIDGE_X = -0.42) và lọt gọn khe giữa lô 5 (+0.42) và lô 6 (-1.26)
+    // Sông riêng cho mẫu Phố Giấy: đi chính giữa cầu (BRIDGE_X = -0.42), lọt khe giữa lô 5–6 và bo tròn mượt ở bến trước (không khoét khấc đáy bàn)
+    const RIVER_COVE_START_Z = 5.95;
+    const RIVER_END_Z = 7.15;
     function riverCenterX(z) {
       if (z >= 2.2) return BRIDGE_X;
       const u = 2.2 - z;
@@ -218,10 +220,18 @@
       const midBell = Math.exp(-((z + 0.8) ** 2) / 5.5);
       return 0.48 + midBell * 0.34 - roadBell * 0.14;
     }
-    function classicTerrainHeight(x, z) {
+    function riverDist(x, z) {
       const rx = riverCenterX(z);
       const rw = riverHalfWidth(z);
-      const d = Math.abs(x - rx);
+      const dx = Math.abs(x - rx);
+      if (z <= RIVER_COVE_START_Z) return dx;
+      const dz = z - RIVER_COVE_START_Z;
+      const endLen = RIVER_END_Z - RIVER_COVE_START_Z;
+      return Math.hypot(dx / Math.max(0.01, rw), dz / endLen) * rw;
+    }
+    function classicTerrainHeight(x, z) {
+      const rw = riverHalfWidth(z);
+      const d = riverDist(x, z);
       let carve = 0;
       if (d < rw + 0.42) {
         const t = Math.max(0, Math.min(1, (d - rw * 0.62) / (rw * 0.38 + 0.42)));
@@ -390,9 +400,8 @@
         const h = classicTerrainHeight(x, z);
         pos.setY(i, h);
 
-        const rx = riverCenterX(z);
         const rw = riverHalfWidth(z);
-        const dRiver = Math.abs(x - rx);
+        const dRiver = riverDist(x, z);
 
         // Nền giấy ngà ấm chủ đạo, pha nhẹ mảng cỏ vàng-xô thơm kiểu sổ ký hoạ chiều muộn
         const patch = (0.5 + 0.5 * Math.sin(x * 0.58 + z * 0.36) * Math.cos(z * 0.50 - x * 0.24)) > 0.46 ? 0.78 : 0.42;
@@ -943,11 +952,12 @@
       const group = new THREE.Group();
       const segZ = 80, segX = 16;
       const positions = [], uvs = [], indices = [];
+      const waterMaxZ = RIVER_END_Z + 0.25;
       for (let iz = 0; iz <= segZ; iz++) {
         const tz = iz / segZ;
-        const z = BOARD_MIN_Z + (BOARD_MAX_Z - BOARD_MIN_Z) * tz;
+        const z = BOARD_MIN_Z + (waterMaxZ - BOARD_MIN_Z) * tz;
         const cx = riverCenterX(z);
-        const hw = riverHalfWidth(z) + 0.14;
+        const hw = riverHalfWidth(z) + 0.16;
         for (let ix = 0; ix <= segX; ix++) {
           const tx = ix / segX;
           positions.push(cx + (tx * 2 - 1) * hw, WATER_Y, z);
@@ -1009,39 +1019,14 @@
       waterMesh.name = 'classic-river-surface';
       group.add(waterMesh);
 
-      // Mặt cắt nước ở mép đáy sa bàn (z = BOARD_MAX_Z) khép kín gọn gàng như mô hình giấy, không bị hở gãy
-      {
-        const zFront = BOARD_MAX_Z - 0.002;
-        const cxF = riverCenterX(zFront);
-        const hwF = riverHalfWidth(zFront) + 0.08;
-        const capSeg = 16;
-        const cp = [], cn = [];
-        for (let i = 0; i < capSeg; i++) {
-          const x0 = cxF + ((i / capSeg) * 2 - 1) * hwF;
-          const x1 = cxF + (((i + 1) / capSeg) * 2 - 1) * hwF;
-          const yb0 = Math.min(WATER_Y - 0.01, classicTerrainHeight(x0, zFront));
-          const yb1 = Math.min(WATER_Y - 0.01, classicTerrainHeight(x1, zFront));
-          cp.push(
-            x0, WATER_Y, zFront, x0, yb0, zFront, x1, WATER_Y, zFront,
-            x1, WATER_Y, zFront, x0, yb0, zFront, x1, yb1, zFront,
-          );
-          for (let k = 0; k < 6; k++) cn.push(0, 0, 1);
-        }
-        const capGeom = new THREE.BufferGeometry();
-        capGeom.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
-        capGeom.setAttribute('normal', new THREE.Float32BufferAttribute(cn, 3));
-        const capMesh = new THREE.Mesh(capGeom, cel({ color: P.terrain.waterDeep, threshold: -1.0, shadowStrength: 0.0 }));
-        group.add(capMesh);
-      }
-
-      // Đá kè bờ sông gom cụm tự nhiên (không rải đều máy móc, bám sát terrainHeight -> 0 vật nổi)
+      // Đá kè bờ sông gom cụm tự nhiên dọc hai bờ và bo nhẹ quanh vũng bến phía trước (0 vật nổi)
       const bankSpecs = [];
       let bSeed = 91;
       const bRand = () => ((bSeed = (bSeed * 1664525 + 1013904223) >>> 0) / 4294967296);
       for (let i = 0; i < 34; i++) {
         if (bRand() < 0.24) continue; // Tạo khoảng trống tự nhiên giữa các cụm đá
         const t = (i + bRand() * 0.85) / 34;
-        const z = BOARD_MIN_Z + 0.45 + (BOARD_MAX_Z - BOARD_MIN_Z - 0.90) * t;
+        const z = BOARD_MIN_Z + 0.45 + (RIVER_COVE_START_Z + 0.25 - (BOARD_MIN_Z + 0.45)) * t;
         if (Math.abs(z - ROAD_Z) < 0.82) continue;
         const cx = riverCenterX(z), hw = riverHalfWidth(z);
         for (const side of [-1, 1]) {
@@ -1050,6 +1035,14 @@
           const sc = 0.065 + bRand() * 0.095;
           bankSpecs.push({ x: sx, z, sc, ry: bRand() * 6.28, dark: bRand() < 0.35 });
         }
+      }
+      // 4 viên đá nhỏ bo theo đường cong vũng bến phía trước
+      for (const ang of [-1.05, -0.45, 0.35, 0.95]) {
+        const rwC = riverHalfWidth(RIVER_COVE_START_Z) + 0.12;
+        const endLen = RIVER_END_Z - RIVER_COVE_START_Z + 0.12;
+        const sx = BRIDGE_X + Math.sin(ang) * rwC;
+        const sz = RIVER_COVE_START_Z + Math.cos(ang) * endLen;
+        bankSpecs.push({ x: sx, z: sz, sc: 0.075 + bRand() * 0.045, ry: bRand() * 6.28, dark: bRand() < 0.4 });
       }
       const stGeom = new THREE.DodecahedronGeometry(1, 0);
       stGeom.computeBoundingBox();
