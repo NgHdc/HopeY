@@ -5,6 +5,12 @@
 > Kế hoạch 0.10.0 cũ: `git show v0.10.0:docs/NEXT_RELEASE.md`.
 
 ## Tình trạng
+- **BÀN GIAO 2026-12-15 (đọc trước):**
+  - Hàng việc đêm 14/12 xong. Ảnh do subagent xem: **A24, A25 đạt → đã merge** `agy/assets` tới `6e0d22d` vào `dev` (có kèm A23a mẫu, A28 ảnh bìa; test 151/151; chưa push). **U22 cần sửa** (390 px chỉ thấy cột ô trái, dải xanh lòi mép ô 13), **U23 hỏng** (mây quá to, 390 px toàn mây), **U24 cần sửa** (6 quân chồng nhau, nhãn "6 quân" đè, quân tí hon ở 390 px). `codex/art-pipeline` (`4459aa4`, `4b18bce`, `fdec026`, test 151 + render 53 xanh) **chưa merge**.
+  - Hàng việc mới đang chạy (người dùng đồng ý 2026-12-15, node PID 30236): A23a2 (Agy làm tiếp từ `323653e`, Claude commit hộ bản dở) → U22b → U23b → U24b (Codex, mỗi việc viết phép đo hỏng trước rồi mới sửa). Việc cũ chuyển vào `../agents-hub/queue/done/`.
+  - Phiên sau: đọc `queue/queue.log` → subagent xem `tools/art/u2{2,3,4}-*.png` + `design/lab/check/a23a2-*.png` → hỏi người dùng merge `codex/art-pipeline` → K8 bước 2 (mở `supports3d` cho Xóm lạ, e2e) → 5–6 người trên sa bàn (màu `seatColorsExtra` của A25) → push `dev` lên `/next/`, hỏi phát hành 0.11.1. Gửi người dùng ảnh mẫu Phố Giấy A23a2; duyệt rồi mới A23b.
+  - Chờ người dùng: đo hình/s trên máy thật (`?local=2&gfx=3d&fps`); chọn dùng ảnh bìa A28 không.
+  - Lưu ý: ảnh kiểm của Agy còn dây điện qua ô 13–14 vì lab dùng bản `src/render` cũ (trước U22). Lab chạy 2–3 hình/s chỉ vì máy ảo vẽ bằng CPU.
 - ✅ **2026-12-14: đã phát hành 0.11.0** (người dùng đồng ý; `main` `50f3104`, tag `v0.11.0`). 3D tắt sẵn. Hình/s trên máy thật **chưa đo**. Rollback: `deploy/current.txt` → `v0.10.0`.
 - **Đợt 0.11.x đang chạy (người dùng 2026-12-14: việc nặng, lâu giao Agy chạy Gemini 4 Neon Medium = model mặc định của CLI Agy).** Hub chỉ chạy **một agent một lúc**:
   1. **A23a** (Agy, đang chạy): `style-classic.json` + mẫu 1 cạnh Phố Giấy → **người dùng duyệt mẫu** rồi mới A23b (đủ 40 ô).
