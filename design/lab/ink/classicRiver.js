@@ -100,13 +100,13 @@ export function buildClassicRiverAndBridge(palette, layout) {
   waterMesh.name = 'classic-river-surface';
   group.add(waterMesh);
 
-  // 2. Mặt nước Hồ Sen trung tâm (bo tròn mượt, cùng cao độ WATER_Y)
+  // 2. Mặt nước Hồ Sen trung tâm (bo tròn mượt, cùng cao độ WATER_Y, hơi tụt 0.001 tránh giao cắt Z-fighting với dòng sông)
   const pondGeom = new THREE.CircleGeometry(1, 28);
   pondGeom.rotateX(-Math.PI / 2);
   pondGeom.scale(POND_RX + 0.12, 1, POND_RZ + 0.12);
   const pondMat = cel({ color: P.terrain.water, threshold: -1.0, shadowStrength: 0.0 });
   const pondMesh = new THREE.Mesh(pondGeom, pondMat);
-  pondMesh.position.set(POND_X, WATER_Y + 0.002, POND_Z);
+  pondMesh.position.set(POND_X, WATER_Y - 0.002, POND_Z);
   pondMesh.name = 'classic-lotus-pond';
   group.add(pondMesh);
 

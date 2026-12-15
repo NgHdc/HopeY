@@ -59,14 +59,14 @@ export function buildClassicTerrain(palette, layout) {
       const bankT = 1 - Math.max(0, Math.min(1, wm / 0.55));
       tmp.lerp(cBank, bankT * 0.72);
     }
-    // Chỉ nhuộm bùn/đáy sông ở dưới mặt nước thật để không bao giờ tạo vệt sẫm lộ lên bờ
-    if (h < WATER_Y + 0.02) {
-      const mudT = Math.max(0, Math.min(1, (WATER_Y + 0.02 - h) / 0.14));
-      tmp.lerp(cMud, mudT * 0.70);
+    // Chỉ nhuộm bùn/đáy sông ở hẳn dưới mặt nước thật để không bao giờ lộ vệt sẫm ở bờ hay đầu sông
+    if (h < WATER_Y - 0.03) {
+      const mudT = Math.max(0, Math.min(1, (WATER_Y - 0.03 - h) / 0.14));
+      tmp.lerp(cMud, mudT * 0.65);
     }
-    if (h < WATER_Y - 0.08) {
-      const bedT = Math.max(0, Math.min(1, (WATER_Y - 0.08 - h) / 0.18));
-      tmp.lerp(cBed, bedT * 0.90);
+    if (h < WATER_Y - 0.12) {
+      const bedT = Math.max(0, Math.min(1, (WATER_Y - 0.12 - h) / 0.18));
+      tmp.lerp(cBed, bedT * 0.85);
     }
 
     const edge = Math.min(1, Math.max(
