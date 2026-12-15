@@ -180,7 +180,7 @@ export function buildInkTerrain() {
 }
 
 /** Vẽ decal nét mực sắc nét trên phiến đá ô (128×128, không còn pixel thô). */
-export function makeInkTileTexture(tile, ownerColor = null) {
+export function makeInkTileTexture(tile, ownerColor = null, narrow = false) {
   const size = 128;
   const cv = document.createElement('canvas');
   cv.width = size;
@@ -204,7 +204,20 @@ export function makeInkTileTexture(tile, ownerColor = null) {
   ctx.lineJoin = 'round';
   ctx.strokeRect(3, 3, size - 6, size - 6);
 
-  if (tile.type === 'prop') {
+  if (tile.type === 'fog') {
+    // Keep the same blank decal for every hidden identity and position.
+  } else if (tile.type === 'fest') {
+    ctx.fillStyle = PALETTE_INK.accent2;
+    ctx.fillRect(11, 29, 106, 43);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(11, 29, 106, 43);
+    ctx.fillStyle = ink;
+    ctx.font = '700 22px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('HỘI LÀNG', 64, 50, 98);
+  } else if (tile.type === 'prop') {
     // Dải màu quận ở mép giáp lô đất
     ctx.fillStyle = band;
     ctx.fillRect(7, size - 34, size - 14, 27);
@@ -229,10 +242,25 @@ export function makeInkTileTexture(tile, ownerColor = null) {
 
     // Số ô nét đậm sạch
     ctx.fillStyle = ink;
-    ctx.font = '800 44px "Segoe UI", system-ui, sans-serif';
+    ctx.font = `800 ${narrow ? 53 : 44}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(tile.index), size / 2, 48);
+    ctx.fillText(String(tile.index), size / 2, narrow ? 34 : 48);
+    if (narrow && tile.short) {
+      ctx.font = '700 27px "Segoe UI", system-ui, sans-serif';
+      const words = String(tile.short).split(/\s+/);
+      const lines = [''];
+      for (const word of words) {
+        const next = [lines.at(-1), word].filter(Boolean).join(' ');
+        if (ctx.measureText(next).width > 108 && lines.at(-1) && lines.length < 2) lines.push(word);
+        else lines[lines.length - 1] = next;
+      }
+      lines.slice(0, 2).forEach((line, n) => {
+        const y = lines.length === 1 ? 82 : 78 + n * 20;
+        if (n === 1) { ctx.strokeStyle = PALETTE_INK.terrain.stone; ctx.lineWidth = 4; ctx.strokeText(line, size / 2, y, 112); }
+        ctx.fillText(line, size / 2, y, 112);
+      });
+    }
   } else {
     // Ô đặc biệt: viền màu nhỏ trên/dưới + biểu tượng vẽ mực gọn
     ctx.fillStyle = band;
@@ -304,10 +332,15 @@ export function makeInkTileTexture(tile, ownerColor = null) {
     }
 
     ctx.fillStyle = ink;
-    ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
+    ctx.font = `800 ${narrow ? 38 : 22}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(tile.index), size / 2, 92);
+    if (narrow && tile.short) {
+      ctx.fillStyle = PALETTE_INK.terrain.stone;
+      ctx.font = '700 17px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(String(tile.short), size / 2, 114, 112);
+    }
   }
 
   // Dấu chủ sở hữu góc trên phải
@@ -473,13 +506,15 @@ export function buildInkRiverAndRoadBridge() {
 
   const segZ = 56;
   const segX = 10;
+  const waterMinZ = BOARD_MIN_Z + 0.16;
+  const waterMaxZ = BOARD_MAX_Z - 0.16;
   const positions = [];
   const uvs = [];
   const indices = [];
 
   for (let iz = 0; iz <= segZ; iz++) {
     const tz = iz / segZ;
-    const z = BOARD_MIN_Z + (BOARD_MAX_Z - BOARD_MIN_Z) * tz;
+    const z = waterMinZ + (waterMaxZ - waterMinZ) * tz;
     const cx = riverCenterX(z);
     const hw = riverHalfWidth(z) + 0.22;
     for (let ix = 0; ix <= segX; ix++) {
@@ -645,12 +680,12 @@ export function buildInkRiverAndRoadBridge() {
 
   // Mặt cắt nước 2 biên bắc/nam
   const capMat = createCelMaterial({ color: PALETTE_INK.terrain.waterDeep });
-  for (const [zEdge, dir] of [[BOARD_MAX_Z, 1], [BOARD_MIN_Z, -1]]) {
+  for (const [zEdge, dir] of [[waterMaxZ, 1], [waterMinZ, -1]]) {
     const cx = riverCenterX(zEdge);
     const hw = riverHalfWidth(zEdge) + 0.02;
     const capH = 0.42;
     const cap = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, capH), capMat);
-    cap.position.set(cx, WATER_Y - capH * 0.5, zEdge + dir * 0.004);
+    cap.position.set(cx, WATER_Y - capH * 0.5, zEdge);
     if (dir < 0) cap.rotation.y = Math.PI;
     group.add(cap);
   }

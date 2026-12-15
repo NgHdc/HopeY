@@ -1,11 +1,12 @@
 import * as THREE from '../../vendor/three/three.module.js';
-import { MAPS, mapOf } from '../core/maps/index.js';
-import { TILE_COUNT, TILE_POSITIONS } from './three/layout.js';
+import { MAPS } from '../core/maps/index.js';
+import { TILE_COUNT, TILE_POSITIONS, LOT_POSITIONS } from './three/layout.js';
 import { tileScreen as projectTile, pickTile } from './three/projection.js';
 import { PALETTE_INK, createInkPipeline } from './three/ink.js';
 import { buildTerrain } from './three/terrain.js';
 import { buildTiles } from './three/tiles.js';
 import { buildLots } from './three/lots.js';
+import { buildLotManifestLayer } from './three/lotsManifest.js';
 import { buildRiver } from './three/river.js';
 import { buildLandmarks } from './three/landmarks.js';
 import { buildVietnamManifestLayer } from './three/boardVietnamManifest.js';
@@ -18,9 +19,11 @@ import { buildInkDragonBridge } from './three/dragonBridge.js';
 import { buildInkCharacters } from './three/characters.js';
 import { seatColor } from './three/seatColors.js';
 import { buildInkHousesLayer } from './three/houses.js';
-import { terrainHeight } from './three/scenicLayout.js';
+import { terrainHeight, BOARD_MIN_X, BOARD_MAX_X, BOARD_MIN_Z, BOARD_MAX_Z } from './three/scenicLayout.js';
 import { boardFrame, CAMERA_PITCH, CAMERA_YAWS } from './three/framing.js';
-import { countTileOverlaps } from './three/footprints.js';
+import { countTileOverlaps, countPowerLineConflicts } from './three/footprints.js';
+import { sceneTiles, hiddenPositions } from './three/xomla.js';
+import { buildFog } from './three/fog.js';
 
 export function detectWebGL() {
   try {
@@ -36,11 +39,12 @@ const ANGLES = CAMERA_YAWS;
 export function createBoard3D(canvas, options = {}) {
   if (!canvas) throw new TypeError('createBoard3D cần canvas');
   const map = MAPS[options.map] || MAPS.vietnam;
+  const crowdedRoster = Array.isArray(options.roster) && options.roster.length > 4;
   const renderer = options.rendererFactory
     ? options.rendererFactory(canvas)
     : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = options.shadows !== false;
+  renderer.shadowMap.enabled = options.shadows !== false && !crowdedRoster;
   renderer.shadowMap.type = THREE.BasicShadowMap;
   renderer.info.autoReset = false;
   renderer.setClearColor(PALETTE_INK.sky.mid);
@@ -88,6 +92,9 @@ export function createBoard3D(canvas, options = {}) {
     dragon.group.rotation.y = bridge.rotY || 0;
   }).catch(() => { /* board.ready reports manifest failures. */ });
   const scenicHouses = scenicEnabled ? buildInkHousesLayer() : null;
+  const a24Lots = scenicEnabled && map.id === 'vietnam' && options.lotManifest !== false
+    ? buildLotManifestLayer(options.lotManifest ?? true, map.tiles) : null;
+  let a24Ready = false;
   // The official ring already draws special tiles; retain the low-poly houses without duplicating those props.
   if (scenicHouses) for (const i of [0, 2, 4, 5, 7, 10]) scenicHouses.group.children[i].visible = false;
   const characters = scenicEnabled && options.characters !== false ? buildInkCharacters(options.roster) : null;
@@ -97,13 +104,19 @@ export function createBoard3D(canvas, options = {}) {
     scene.add(sky.mesh, mountains, trees.group, props.group, scenicRiver.group, dragon.group);
   }
   if (scenicHouses) scene.add(scenicHouses.group);
-  if (characters) scene.add(characters.group);
+  if (a24Lots) {
+    scene.add(a24Lots.group);
+    a24Lots.ready.then(loaded => { if (!disposed) { a24Ready = loaded; scenicHouses?.setA24Active(loaded); } });
+  }
+  if (characters) scene.add(characters.group, characters.rings, characters.badges);
   const tokens = characters?.group.children || [];
   let width = 1, height = 1, frustum = 17, yaw = ANGLES[0], zoom = 1, quality = options.quality === 'low' ? 'low' : 'high';
+  characters?.setYaw(yaw);
   let target = { x: 0, y: 0.55, z: 0 }, desired = null, focusIndex = null, disposed = false, raf = 0;
   let lastStats = { fps: 0, calls: 0, triangles: 0 };
   let frameCount = 0, fpsStart = 0;
   const tokenTimers = new Set();
+  let fog = null;
   const viewProjection = () => ({ width, height, yaw, pitch: PITCH, zoom, target, frustum });
 
   function updateCamera() {
@@ -121,6 +134,9 @@ export function createBoard3D(canvas, options = {}) {
     const h = Math.max(1, Math.round(rect.height || canvas.clientHeight || 600));
     if (!force && w === width && h === height) return;
     width = w; height = h;
+    renderer.shadowMap.enabled = options.shadows !== false && !crowdedRoster && w / h >= 0.75 && quality === 'high';
+    sun.castShadow = renderer.shadowMap.enabled;
+    tiles.setNarrowLabels(w / h < 0.75);
     const dpr = quality === 'low' ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); ink.resize(w, h);
     desired = boardFrame(focusIndex, width, height, yaw);
@@ -144,15 +160,34 @@ export function createBoard3D(canvas, options = {}) {
   }
   function update(view) {
     if (!view) return;
-    const viewMap = Array.isArray(view.layout) ? mapOf({ ...view, map: view.map || map.id }) : map;
-    tiles.setMapTiles(viewMap.tiles);
-    lots.setMapTiles(viewMap.tiles);
-    lots.update(view);
-    scenicHouses?.applyHouses(view.houses);
-    scenicHouses?.applyOwners(view.owner, view.players || []);
-    manifestLayer?.updateOwners(view);
+    const shuffled = Array.isArray(view.layout);
+    const activeTiles = sceneTiles(view, map);
+    const hidden = hiddenPositions(view);
+    const hiddenSet = new Set(hidden);
+    const safeView = shuffled ? { ...view,
+      owner: Array.from({ length: TILE_COUNT }, (_, i) => hiddenSet.has(i) ? null : view.owner?.[i]),
+      houses: Array.from({ length: TILE_COUNT }, (_, i) => hiddenSet.has(i) ? 0 : view.houses?.[i]),
+    } : view;
+    tiles.setMapTiles(activeTiles);
+    lots.setMapTiles(activeTiles);
+    lots.update(safeView);
+    scenicHouses?.setMapTiles(activeTiles, shuffled);
+    scenicHouses?.applyHouses(safeView.houses);
+    scenicHouses?.applyOwners(safeView.owner, view.players || []);
+    if (a24Lots) {
+      a24Lots.group.visible = a24Ready && !shuffled;
+      scenicHouses?.setA24Active(a24Ready && !shuffled);
+      if (!shuffled) a24Lots.update(safeView);
+    }
+    // These central models and corner props encode the original board positions.
+    if (manifestLayer) manifestLayer.group.visible = !shuffled;
+    if (dragon) dragon.group.visible = !shuffled;
+    landmarks.group.visible = !shuffled;
+    if (!shuffled) manifestLayer?.updateOwners(view);
+    if (shuffled && !fog) { fog = buildFog(); scene.add(fog.group); }
+    fog?.update(hidden);
     for (let i = 0; i < TILE_COUNT; i++) {
-      const seat = view.owner?.[i];
+      const seat = safeView.owner?.[i];
       tiles.setOwner(i, seat == null ? null : seatColor(view.players, seat));
     }
     characters?.applyPlayers(view.players || []);
@@ -183,9 +218,11 @@ export function createBoard3D(canvas, options = {}) {
     desired = boardFrame(focusIndex, width, height, yaw);
     if (options.headless) { target = desired.target; frustum = desired.frustum; cameraBounds(); updateCamera(); }
   }
+  function setPickable(indices) { tiles.setPickable(indices); }
   function setQuality(value) {
     quality = value === 'low' ? 'low' : 'high';
-    renderer.shadowMap.enabled = quality === 'high'; sun.castShadow = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = quality === 'high' && options.shadows !== false && !crowdedRoster && width / height >= 0.75;
+    sun.castShadow = renderer.shadowMap.enabled;
     ink.setQuality(quality, width, height);
     renderer.setPixelRatio(quality === 'low' ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
@@ -194,6 +231,7 @@ export function createBoard3D(canvas, options = {}) {
   function rotateCamera(step = 1) {
     const index = (ANGLES.findIndex(a => Math.abs(a - yaw) < 0.001) + step + 4) % 4;
     yaw = ANGLES[index]; desired = boardFrame(focusIndex, width, height, yaw);
+    characters?.setYaw(yaw);
     if (options.headless) { target = desired.target; frustum = desired.frustum; cameraBounds(); updateCamera(); }
     return index;
   }
@@ -214,6 +252,7 @@ export function createBoard3D(canvas, options = {}) {
     sky?.tick(dt, yaw);
     scenicRiver?.tick(dt);
     scenicHouses?.tick(dt);
+    fog?.tick(dt);
     characters?.tick(dt);
     renderer.info.reset(); ink.render(scene, camera, sky ? [sky.mesh] : []);
     frameCount++;
@@ -225,6 +264,25 @@ export function createBoard3D(canvas, options = {}) {
   }
   if (!options.headless && globalThis.requestAnimationFrame) raf = globalThis.requestAnimationFrame(frame);
   function getStyleReport() {
+    const frame = boardFrame(focusIndex, width, height, yaw);
+    const scale = height / frame.frustum;
+    let overviewOutside = 0;
+    for (const tile of TILE_POSITIONS) for (const dx of [-0.5, 0, 0.5]) for (const dz of [-0.5, 0, 0.5]) {
+      const x = tile.x + dx - frame.target.x, y = tile.y - frame.target.y, z = tile.z + dz - frame.target.z;
+      const sx = width / 2 + (Math.cos(yaw) * x - Math.sin(yaw) * z) * scale;
+      const sy = height / 2 - (-Math.sin(yaw) * Math.sin(PITCH) * x + Math.cos(PITCH) * y
+        - Math.cos(yaw) * Math.sin(PITCH) * z) * scale;
+      if (sx < 12 || sx > width - 12 || sy < 12 || sy > height - 12) overviewOutside++;
+    }
+    let terrainOutside = 0;
+    for (const root of [terrain, scenicRiver?.group]) root?.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry.computeBoundingBox();
+      const box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      if (box.min.x < BOARD_MIN_X - 0.001 || box.max.x > BOARD_MAX_X + 0.001
+        || box.min.z < BOARD_MIN_Z - 0.001 || box.max.z > BOARD_MAX_Z + 0.001)
+        terrainOutside++;
+    });
     camera.updateMatrixWorld();
     const viewFrustum = new THREE.Frustum().setFromProjectionMatrix(
       new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -349,7 +407,9 @@ export function createBoard3D(canvas, options = {}) {
       let tris = 0; const colors = new Set();
       tokens[i].traverse(o => { if (!o.isMesh || !o.geometry) return;
         tris += (o.geometry.index?.count || o.geometry.attributes.position.count) / 3;
-        if (o.material?.color) colors.add(`#${o.material.color.getHexString().toUpperCase()}`);
+        // Vertex-colored GLBs use white only as a multiplier; it is not a visible paint color.
+        if (o.material?.color && !(o.material.vertexColors && o.material.color.getHex() === 0xffffff))
+          colors.add(`#${o.material.color.getHexString().toUpperCase()}`);
       });
       objects.push({ id: tokens[i].name, kind: 'character', tris, colors: [...colors].map(hex => ({ hex, sourceHex: null })) });
     }
@@ -367,8 +427,15 @@ export function createBoard3D(canvas, options = {}) {
       ...(manifestLayer?.getFootprints?.() || []),
     ];
     const tileOverlaps = countTileOverlaps(footprints);
-    return { drawCalls: lastStats.calls || renderer.info.render.calls, layers, layerCounts,
-      layerCountsInView, floatingObjects, floatingDetails, tileOverlaps, shadingSteps, objects };
+    const powerLineConflicts = countPowerLineConflicts(
+      [...(props?.group.userData.powerLines?.poles || []), ...(manifestLayer?.getPowerLines?.().poles || [])],
+      [...(props?.group.userData.powerLines?.wires || []), ...(manifestLayer?.getPowerLines?.().wires || [])],
+      [...LOT_POSITIONS.map(p => [p.x, p.z, 0.43]), ...(manifestLayer?.getFootprints?.() || [])],
+      manifestLayer?.getWaterways?.() || []);
+    return { drawCalls: lastStats.calls || renderer.info.render.calls, boardTiles: TILE_COUNT,
+      a24Loaded: a24Ready,
+      overviewOutside, terrainOutside, layers, layerCounts,
+      layerCountsInView, floatingObjects, floatingDetails, tileOverlaps, powerLineConflicts, shadingSteps, objects };
   }
   function dispose() {
     if (disposed) return;
@@ -376,7 +443,7 @@ export function createBoard3D(canvas, options = {}) {
     if (globalThis.window?.__styleReport === getStyleReport) delete globalThis.window.__styleReport;
     if (raf) globalThis.cancelAnimationFrame?.(raf);
     for (const timer of tokenTimers) globalThis.clearTimeout(timer);
-    sky?.dispose(); trees?.dispose(); props?.dispose(); scenicRiver?.dispose(); dragon?.dispose(); scenicHouses?.dispose(); characters?.dispose();
+    sky?.dispose(); trees?.dispose(); props?.dispose(); scenicRiver?.dispose(); dragon?.dispose(); scenicHouses?.dispose(); characters?.dispose(); fog?.dispose(); a24Lots?.dispose();
     scene.traverse(o => {
       if (o.userData?.sharedAsset) return;
       o.geometry?.dispose();
@@ -385,8 +452,8 @@ export function createBoard3D(canvas, options = {}) {
     ink.dispose(); renderer.dispose();
   }
   if (globalThis.window) globalThis.window.__styleReport = getStyleReport;
-  return { map: map.id, tiles: map.tiles, ready: Promise.all([landmarks.ready, manifestLayer?.ready, characters?.ready]), update, tileScreen, pick,
-    moveToken, emote, focus, setQuality, fx, dispose, rotateCamera,
+  return { map: map.id, tiles: map.tiles, ready: Promise.all([landmarks.ready, manifestLayer?.ready, characters?.ready, a24Lots?.ready]), update, tileScreen, pick,
+    moveToken, emote, focus, setPickable, setQuality, fx, dispose, rotateCamera,
     setThickness: ink.setThickness, setWobble: ink.setWobble,
     getStats: () => lastStats, getStyleReport };
 }

@@ -2,12 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { hsl, hueDistance, oklch, oklabDeltaE, resolvePalettePath, evaluateStyle, HUE_GREY_THRESHOLD } from '../../tools/art/style_check_core.mjs';
-import { overlapsTileRoad, countTileOverlaps } from '../../src/render/three/footprints.js';
+import { overlapsTileRoad, countTileOverlaps, countPowerLineConflicts } from '../../src/render/three/footprints.js';
+import { riverCenterX } from '../../src/render/three/scenicLayout.js';
 
 const style = { maxChroma: .2, maxLightness: .9, maxHueShift: 25, budgets: { drawCalls: 300, trisHouse: 1500, trisLandmark: 5000, trisCharacter: 3000 } };
 const page = (colors, overrides = {}) => ({ url: 'lab', report: { drawCalls: 262, objects: [{ id: 'stone', kind: 'landmark', tris: 1400, colors }], ...overrides }, consoleErrors: [] });
 const result = (pages, palette = { stone: '#EFEAE0' }, rules = style) => evaluateStyle(rules, palette, pages);
 const check = (r, name) => r.checks.find(c => c.name === name);
+
+test('style checker rejects clipped tile projections and terrain outside board bounds', () => {
+  const good = page([], { boardTiles: 40, overviewOutside: 0, terrainOutside: 0 });
+  assert.equal(check(result([good]), 'overviewOutside').pass, true);
+  assert.equal(check(result([good]), 'terrainOutside').pass, true);
+  assert.equal(check(result([page([], { boardTiles: 40, overviewOutside: 1, terrainOutside: 1 })]), 'overviewOutside').pass, false);
+  assert.equal(check(result([page([], { boardTiles: 40, overviewOutside: 1, terrainOutside: 1 })]), 'terrainOutside').pass, false);
+  assert.equal(check(result([page([], { boardTiles: 40 })]), 'overviewOutside').pass, false);
+});
 
 test('OKLCH đo trắng và màu kem ít đậm, đỏ rực đậm', () => {
   assert.ok(oklch('#FFFFFF').chroma < 0.00001);
@@ -100,6 +110,25 @@ test('tileOverlaps catches scenery footprint crossing a tile or road', () => {
   assert.equal(check(result([page([], { layers: ['terrain'], tileOverlaps: 0 })]), 'tileOverlaps').pass, true);
   assert.equal(check(result([page([], { layers: ['terrain'], tileOverlaps: 1 })]), 'tileOverlaps').pass, false);
   assert.equal(check(result([page([], { layers: ['terrain'] })]), 'tileOverlaps').pass, false);
+});
+
+test('power lines measure poles in water and plan crossings over road, river and buildings', () => {
+  const conflicts = countPowerLineConflicts(
+    [{ x: riverCenterX(3.15), z: 3.15 }],
+    [[{ x: -6, z: 2.4 }, { x: 1, z: 2.4 }]],
+    [[-4, 2.4, 0.3]]);
+  assert.ok(conflicts.polesInRiver > 0);
+  assert.ok(conflicts.wiresAcrossTiles > 0);
+  assert.ok(conflicts.wiresAcrossRiver > 0);
+  assert.ok(conflicts.wiresAcrossBuildings > 0);
+  const branch = countPowerLineConflicts([{ x: -1.95, z: 2.41 }], [], [],
+    [{ points: [[-3.4, 2.05], [-1.3, 2.35]], halfWidth: 0.44 }]);
+  assert.equal(branch.polesInRiver, 1);
+  assert.equal(check(result([page([], { layers: ['terrain'], powerLineConflicts: conflicts })]), 'powerLineConflicts').pass, false);
+  assert.equal(check(result([page([], { layers: ['terrain'] })]), 'powerLineConflicts').pass, false);
+  const clear = countPowerLineConflicts([{ x: 3, z: 2.4 }], [], []);
+  assert.deepEqual(clear, { polesInRiver: 0, wiresAcrossTiles: 0, wiresAcrossRiver: 0, wiresAcrossBuildings: 0 });
+  assert.equal(check(result([page([], { layers: ['terrain'], powerLineConflicts: clear })]), 'powerLineConflicts').pass, true);
 });
 
 test('minLayerCounts bắt cảnh thưa dù lớp vẫn hiện', () => {

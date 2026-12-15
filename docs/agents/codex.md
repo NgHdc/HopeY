@@ -205,4 +205,38 @@
 - Done: `board3d` passes the optional roster to the character builder and tracks every roster seat; existing character loading already isolates duplicate IDs and applies avatar rules by `cfg.id`.
 - Files/checks: `src/render/board3d.js`, `tests/render/characters.test.mjs`; render 40/40 and project 147/147 passed. Next: Claude commits these changes for 0.11.0.
 
+## 2026-12-14 · U22
+- Done: `powerLineConflicts` caught 5 defects on the original Vietnam board, then 0 after replacing poles/wires with roadside stalls and bikes; `tileOverlaps` remains 0.
+- Done: portrait `boardFrame` fits five complete tiles in the 90–644 px safe area; narrow tile numbers/labels grew, and `setPickable(indices|null)` draws outlined flat rings plus corner markers.
+- Files: `src/render/{board3d.js,three/{boardVietnamManifest,footprints,framing,props,terrainInk,tiles}.js}`, `tools/art/{style_check_core,capture_u22}.mjs`, two `u22-*.png` screenshots, render tests.
+- Checks: render 43/43, project 151/151, Vietnam style pass, 282 desktop/182 phone draw calls; port 5184 stopped. Visual review: labels 14/16 remain somewhat crowded on 390; the corner marker is still visually heavier than the ring. Next: queue runner commits; Claude reviews screenshots.
 
+## 2026-12-14 · U23
+- Done: shuffled tiles, decals, labels, lots and revealed special props follow `layout`; hidden identities share one fog scene tile, festivals get a flat banner, and clouds part in 400 ms or instantly with reduced motion. The normal board keeps its prior path.
+- Conservative choice: hide position-bound central landmarks and manifest corners throughout Xóm lạ, since remapping them could disclose unseen identities; Claude can restore them when position-independent art is available.
+- Checks: render 47/47, project 151/151, Vietnam style pass (normal 284, Xóm lạ 196 calls), screenshots `tools/art/u23-{1440,390}.png` (204/132 calls); port 5187 stopped after capture.
+- Vision criticisms: repeated straight fog bands, dark/yellow sawtooth along the inner edge, exposed beige lot feet and a floating-cloud look; 390 focus shows one edge and HUD crowds the top. Next: A25 cloud art and Claude HUD review. Proposed BOARD row: `U23 | 3D Xóm lạ | codex | review | claude | render 47/47, npm 151/151, style pass`; BOARD is outside this task's explicit edit-only paths.
+
+## 2026-12-15 · U24
+- Done: six-seat roster, seat-colored instanced rings, camera-aligned 3×2 crowd placement with a compact count label, and optional A24 lot loader with states empty/owned/mortgaged/levels 1–5; missing assets retain legacy lots.
+- Conservative choice: `lotManifest` stays opt-in until Agy's GLBs join this branch; no Agy assets were copied. The loader uses A24's UV palette and recolors `flag_cloth` from `view.players[seat].color`.
+- Files: `src/render/board3d.js`, `src/render/three/{characters,houses,lotStates,lotsManifest}.js`, render tests, `tools/art/{board3d-demo.html,capture_u24.mjs,u24-1440.png,u24-390.png}`.
+- Checks: render 53/53, project 151/151, Vietnam style pass, screenshots 288/286 draw calls. Vision criticism: six are countable at 1440; at 390 the count label is small and seems to float behind the group, individual figures remain hard to count, and figures touch tiles 1/39; cream edge only slightly helps dark purple. A24 visual integration awaits assets; Claude can enable the manifest after merge.
+
+
+## 2026-12-15 · U22b
+- Done: added failing 40-tile centre/corner viewport check (initially tile 0 at x≈924 on 390 px), then made portrait focus use whole-board framing and inset the river ends/caps.
+- Conservative choice: portrait focus now preserves the entire board; this makes tile text and pieces small at 390 px, so a separate reading mode needs design review.
+- Files: `src/render/{board3d.js,three/framing.js,three/terrainInk.js}`, `tests/render/{board3d,style_check}.test.mjs`, `tools/art/{style_check*.mjs,capture_u22.mjs,u22-1440.png,u22-390.png}`.
+- Checks: render 56/56, project 151/151, Vietnam style pass at 390 and 1440 (0 projected points/meshes outside, 272 calls); captures 280 calls, 120/37 KB. Vision: all 40 tiles visible and blue strip gone; phone board/text remain small, large sky/bottom gaps, HUD covers sky, repeated empty lots, angular left mountains, straight river segment. No blockers; port 5184 stopped.
+
+## 2026-12-15 · U23b
+- Done: added a geometry check that failed on the old two-layer fog (20 fills for 10 hidden tiles), then made one low inked cloud per hidden tile; plan bounds stay within each tile +5%, cover it, and total fill area stays within hidden tile area for 10/20/36 hidden tiles.
+- Conservative choice: keep the reveal as a 400 ms contraction of the same cloud; do not change camera/HUD outside render ownership. The demo now opens 20 alternating tiles for `u23-{1440,390}.png`.
+- Files: `src/render/three/fog.js`, `tests/render/board3d.test.mjs`, `tools/art/{board3d-demo.html,capture_u23.mjs,u23-1440.png,u23-390.png}`. Checks: render 57/57, project 151/151, Vietnam style pass at 1440/390, captures 212 draw calls; PNGs 361/104 KB.
+- Vision criticisms: cloud edges now fit tiles but still resemble white scalloped slabs rather than soft clouds; at 390 the board fills only the upper half, tile numbers are hard to read, and a large blank area remains below. Next: A25 cloud art and Claude camera/HUD review; queue runner commits this task.
+## 2026-12-15 · U24b
+- Done: red-first 2–6 figure footprint check; tile-contained formations, no count sprite; real A24 manifest loads by default with file test. Six-player shadows are disabled to stay below 300 draw calls.
+- Files: `src/render/board3d.js`, `src/render/three/{characters,houses}.js`, `tests/render/{characters,lotStates}.test.mjs`, `tools/art/{board3d-demo.html,capture_u24.mjs,u24-1440.png,u24-390.png}`.
+- Checks: render 63/63, project 151/151, Vietnam style pass at 1440/390; final captures 170/204 calls, 123/37 KB, A24 loaded. Conservative limit: 390×844 overview frustum 51.60 makes a six-player figure 0.60×0.70×cos(44°)×844/51.60 = 4.94 px, so 14 px requires a closer camera or separate reading view outside render ownership.
+- Vision criticisms: at 1440 heads and foot rings remain tightly packed beside the corner gate; at 390 figures cannot be counted or identified, tile text is hard to read, and large sky/ground gaps remain. Next: lead to review mobile framing/HUD; no blocker to this render patch.
