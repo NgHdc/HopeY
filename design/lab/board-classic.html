@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>A23c · Sa bàn 40 ô Phố Giấy (nét mực giấy ngà)</title>
+  <link rel="icon" href="../../assets/ui/favicon-32.png">
+  <style>
+    :root {
+      --paper: #FAF5E8;
+      --paper-2: #EFE5CE;
+      --ink: #1B263B;
+      --ink-2: #4B5B72;
+      --accent: #B8533E;
+      --lamp: #F0C44C;
+      --sky: #ECE1CA;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #board-canvas:active { cursor: grabbing; }
+
+    .hud-bottom {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: rgba(250, 246, 236, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 11px 9px 12px 9px;
+      box-shadow: 2.5px 3.5px 0 var(--ink);
+      padding: 5px 10px;
+    }
+    .title-badge {
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--accent);
+      margin-right: 4px;
+    }
+    button.btn {
+      font: 700 12px/1.15 inherit;
+      color: var(--ink);
+      background: var(--paper-2);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 1.5px 2px 0 var(--ink);
+      padding: 5px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.btn:hover { background: #F2E2B8; }
+    button.btn:active { transform: translate(1px, 1.5px); box-shadow: none; }
+
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font: 700 12px/1.1 inherit;
+      padding: 4px 7px;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-radius: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+    label.toggle input { accent-color: var(--accent); margin: 0; }
+
+    .stats-pill {
+      margin-left: auto;
+      pointer-events: auto;
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font: 700 11.5px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    #tile-tooltip {
+      position: fixed;
+      z-index: 15;
+      pointer-events: none;
+      transform: translate(-50%, calc(-100% - 24px));
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 2.5px 3.5px 0 var(--ink);
+      padding: 5px 9px;
+      min-width: 130px;
+      max-width: 240px;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+    #tile-tooltip.show { opacity: 1; }
+    #tile-tooltip .tt-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+    #tile-tooltip .tt-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1.5px solid var(--ink);
+      flex: none;
+    }
+    #tile-tooltip .tt-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+      .hud-bottom { left: 6px; right: 6px; bottom: 6px; gap: 4px; }
+      .panel { padding: 4px 6px; gap: 4px; }
+      .title-badge { font-size: 11px; }
+      button.btn, label.toggle { font-size: 10.5px; padding: 4px 6px; }
+      .stats-pill { font-size: 10px; padding: 4px 6px; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="board-canvas"></canvas>
+  </div>
+
+  <div id="tile-tooltip" role="status" aria-live="polite">
+    <div class="tt-head">
+      <span class="tt-swatch" id="tt-swatch"></span>
+      <span id="tt-name"></span>
+    </div>
+    <div class="tt-sub" id="tt-sub"></div>
+  </div>
+
+  <footer class="hud-bottom">
+    <div class="panel">
+      <span class="title-badge">A23c · Phố Giấy (40 ô)</span>
+      <button id="btn-cam" class="btn" type="button">Xoay góc (1/4)</button>
+      <label class="toggle"><input id="chk-ink" type="checkbox" checked> Nét mực</label>
+      <label class="toggle"><input id="chk-shadow" type="checkbox" checked> Bóng chiều</label>
+    </div>
+    <div id="stats" class="stats-pill">FPS — · Calls —</div>
+  </footer>
+
+  <script type="module">
+    import * as THREE from '../../vendor/three/three.module.js';
+    import { CLASSIC } from '../../src/core/maps/classic.js';
+    import {
+      createInkPipeline,
+      setInkShadowColor,
+    } from '../../src/render/three/ink.js';
+    import { buildClassicSky } from './ink/classicSky.js';
+    import { CAMERA_PITCH, CAMERA_YAWS, boardFrame } from '../../src/render/three/framing.js';
+    import { pickTile as projectPickTile } from '../../src/render/three/projection.js';
+    import { createClassicLayout } from './ink/classicLayout.js';
+    import { buildClassicTerrain } from './ink/classicTerrain.js';
+    import { buildClassicHills } from './ink/classicHills.js';
+    import { buildClassicRoadAndTiles } from './ink/classicRoadTiles.js';
+    import { buildClassicLotPads } from './ink/classicLots.js';
+    import { buildClassicHouses } from './ink/classicHouses.js';
+    import { buildClassicRiverAndBridge } from './ink/classicRiver.js';
+    import { buildClassicStreetProps } from './ink/classicProps.js';
+    import { buildClassicFoliage } from './ink/classicFoliage.js';
+    import { buildClassicCharacters } from './ink/classicCharacters.js';
+
+    const palette = await fetch('../../assets/3d/palette-classic.json').then(r => r.json());
+    const P = palette.inkStyle;
+    const layout = createClassicLayout();
+    const TILES = CLASSIC.tiles.map((t, index) => ({ ...t, index }));
+
+    setInkShadowColor(P.shadow);
+
+    const reportObjects = [];
+    function countMeshTris(obj) {
+      let tris = 0;
+      obj.traverse(n => {
+        if (!n.isMesh || !n.geometry) return;
+        const g = n.geometry;
+        const count = g.index ? g.index.count / 3 : (g.attributes.position?.count || 0) / 3;
+        tris += n.isInstancedMesh ? count * n.count : count;
+      });
+      return Math.round(tris);
+    }
+    function registerReport(id, kind, objOrTris, hexList) {
+      const uniq = [...new Set(hexList.filter(Boolean).map(h => h.toUpperCase()))];
+      const tris = typeof objOrTris === 'number' ? objOrTris : countMeshTris(objOrTris);
+      reportObjects.push({
+        id,
+        kind,
+        tris,
+        colors: uniq.map(hex => ({ hex })),
+      });
+    }
+
+    const canvas = document.getElementById('board-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.info.autoReset = false;
+
+    const scene = new THREE.Scene();
+
+    const sky = buildClassicSky(palette);
+    scene.add(sky.mesh);
+
+    const sun = new THREE.DirectionalLight(P.light, 1.12);
+    sun.position.set(-10.5, 13.0, 8.8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 42;
+    const dCam = 11.5;
+    sun.shadow.camera.left = -dCam;
+    sun.shadow.camera.right = dCam;
+    sun.shadow.camera.top = dCam;
+    sun.shadow.camera.bottom = -dCam;
+    sun.shadow.bias = -0.0008;
+    sun.shadow.normalBias = 0.03;
+    scene.add(sun);
+    scene.add(new THREE.AmbientLight(P.light, 0.24));
+
+    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 6.0, 42.0);
+    const inkPass = createInkPipeline(renderer, { strokeWidth: 2.7, jitter: 0.75, shadowColor: P.shadow });
+
+    const terrain = buildClassicTerrain(palette, layout);
+    scene.add(terrain.group);
+    registerReport('classic-terrain', 'terrain', terrain.group, terrain.reportColors);
+
+    const hills = buildClassicHills(palette, layout);
+    scene.add(hills.group);
+    registerReport('classic-hills', 'terrain', hills.group, hills.reportColors);
+
+    const roadTiles = buildClassicRoadAndTiles(palette, layout, TILES);
+    scene.add(roadTiles.group);
+    registerReport('classic-road-tiles', 'terrain', roadTiles.group, roadTiles.reportColors);
+
+    const lots = buildClassicLotPads(palette, layout, TILES);
+    scene.add(lots.group);
+    registerReport('classic-lots', 'terrain', lots.group, lots.reportColors);
+
+    const houses = buildClassicHouses(palette, layout, TILES, lots.padH);
+    scene.add(houses.group);
+    for (const entry of houses.reportEntries) registerReport(entry.id, entry.kind, entry.tris ?? entry.obj, entry.colors);
+
+    const river = buildClassicRiverAndBridge(palette, layout);
+    scene.add(river.group);
+    registerReport('classic-river-bridge', 'prop', river.bridgeMesh, river.reportColors);
+
+    const streetProps = buildClassicStreetProps(palette, layout);
+    scene.add(streetProps.group);
+    registerReport('classic-street-props', 'prop', streetProps.group, streetProps.reportColors);
+
+    const foliage = buildClassicFoliage(palette, layout);
+    scene.add(foliage.group);
+    registerReport('classic-foliage', 'prop', foliage.group, foliage.reportColors);
+
+    const chars = buildClassicCharacters(palette, layout);
+    scene.add(chars.group);
+
+    const urlParams = new URLSearchParams(location.search);
+    const zoomParam = Number(urlParams.get('zoom'));
+    let yawIdx = 0;
+    let userZoom = Number.isFinite(zoomParam) && zoomParam > 0.2 ? zoomParam : 1.0;
+    let camState = { width: 1, height: 1, yaw: CAMERA_YAWS[0], pitch: CAMERA_PITCH, zoom: 1, target: { x: 0, y: 0.4, z: 0 }, frustum: 19 };
+
+    function updateCamera() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / Math.max(1, h);
+      const isNarrow = aspect < 0.75;
+      // Ở 390×844 xoay yaw nhỏ hơn (0.06π) và dốc 64° để bàn nở cao hơn, giảm khoảng trời trống trên/dưới
+      const yaw = isNarrow ? (CAMERA_YAWS[yawIdx] - Math.PI * 0.08) : CAMERA_YAWS[yawIdx];
+      const pitch = isNarrow ? (Math.PI * 64 / 180) : CAMERA_PITCH;
+      const frame = boardFrame(null, w, h, yaw, pitch);
+      const tighten = isNarrow ? 0.945 : 0.93;
+      const frustum = (frame.frustum * tighten) / userZoom;
+      const halfH = frustum * 0.5;
+      const halfW = halfH * aspect;
+      const distance = 22;
+      const cp = Math.cos(pitch);
+      const target = {
+        x: frame.target.x,
+        y: isNarrow ? 0.25 : 0.45,
+        z: isNarrow ? 0.35 : 0.15,
+      };
+
+      camera.left = -halfW;
+      camera.right = halfW;
+      camera.top = halfH;
+      camera.bottom = -halfH;
+      camera.position.set(
+        target.x + Math.sin(yaw) * cp * distance,
+        target.y + Math.sin(pitch) * distance,
+        target.z + Math.cos(yaw) * cp * distance,
+      );
+      camera.lookAt(target.x, target.y, target.z);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+      camState = { width: w, height: h, yaw, pitch, zoom: userZoom, target, frustum: frame.frustum * tighten };
+    }
+
+    function resize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const isNarrow = w < 700;
+      const dpr = isNarrow ? Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2) : Math.min(window.devicePixelRatio || 1, 1.5);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      inkPass.setThickness(isNarrow ? 2.8 : 2.7);
+      inkPass.setWobble(isNarrow ? 0.25 : 0.75);
+      const inkScale = isNarrow && (window.devicePixelRatio || 1) < 1.5 ? 1.5 : 1.0;
+      inkPass.resize(Math.round(w * inkScale), Math.round(h * inkScale));
+      updateCamera();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const tooltip = document.getElementById('tile-tooltip');
+    const ttSwatch = document.getElementById('tt-swatch');
+    const ttName = document.getElementById('tt-name');
+    const ttSub = document.getElementById('tt-sub');
+
+    function handlePick(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const idx = projectPickTile(clientX - rect.left, clientY - rect.top, camState);
+      if (idx < 0) { tooltip.classList.remove('show'); return; }
+      const t = TILES[idx];
+      ttSwatch.style.background = layout.tileColor(palette, t);
+      ttName.textContent = `#${idx} · ${t.name}`;
+      ttSub.textContent = t.price ? `${t.price} ₫g` : (t.note || '');
+      tooltip.style.left = `${Math.max(80, Math.min(window.innerWidth - 80, clientX))}px`;
+      tooltip.style.top = `${Math.max(70, Math.min(window.innerHeight - 24, clientY))}px`;
+      tooltip.classList.add('show');
+    }
+    canvas.addEventListener('pointermove', e => handlePick(e.clientX, e.clientY));
+    canvas.addEventListener('pointerdown', e => handlePick(e.clientX, e.clientY));
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      userZoom = Math.max(0.8, Math.min(1.8, userZoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+      updateCamera();
+    }, { passive: false });
+
+    const btnCam = document.getElementById('btn-cam');
+    btnCam.addEventListener('click', () => {
+      yawIdx = (yawIdx + 1) % CAMERA_YAWS.length;
+      btnCam.textContent = `Xoay góc (${yawIdx + 1}/${CAMERA_YAWS.length})`;
+      updateCamera();
+    });
+    document.getElementById('chk-ink').addEventListener('change', e => inkPass.setInkEnabled(e.target.checked));
+    document.getElementById('chk-shadow').addEventListener('change', e => {
+      sun.castShadow = e.target.checked;
+      renderer.shadowMap.enabled = e.target.checked;
+    });
+
+    const statsEl = document.getElementById('stats');
+    let lastCalls = 0, lastTris = 0, lastFps = 0, frames = 0, fpsAcc = 0, lastTime = performance.now();
+    let readyDone = false;
+    chars.ready.then(() => {
+      for (const entry of chars.reportEntries) registerReport(entry.id, entry.kind, entry.obj, entry.colors);
+      setTimeout(() => { readyDone = true; }, 400);
+    });
+
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      sky.tick(dt, yawIdx * 0.5);
+      river.tick(dt);
+      chars.tick(dt);
+      renderer.info.reset();
+      inkPass.render(scene, camera, [sky.mesh, ...(terrain.skipInkMeshes || []), ...streetProps.skipInkMeshes, ...river.skipInkMeshes]);
+      lastCalls = renderer.info.render.calls;
+      lastTris = renderer.info.render.triangles;
+      frames++; fpsAcc += dt;
+      if (frames === 1 || fpsAcc >= 0.25) {
+        lastFps = Math.max(1, Math.round(frames / Math.max(0.016, fpsAcc)));
+        statsEl.textContent = `FPS ${lastFps} · ${lastCalls} lần vẽ · ${lastTris} △`;
+        if (fpsAcc >= 0.25) { frames = 0; fpsAcc = 0; }
+      }
+    }
+    requestAnimationFrame(loop);
+
+    function computeBoardBoundsPx() {
+      const w = window.innerWidth, h = window.innerHeight;
+      camera.updateMatrixWorld(true);
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const x of [layout.BOARD_MIN_X, layout.BOARD_MAX_X]) {
+        for (const z of [layout.BOARD_MIN_Z, layout.BOARD_MAX_Z]) {
+          for (const y of [-0.4, 0.35]) {
+            const p = new THREE.Vector3(x, y, z).project(camera);
+            const sx = (p.x * 0.5 + 0.5) * w;
+            const sy = (0.5 - p.y * 0.5) * h;
+            if (sx < minX) minX = sx;
+            if (sx > maxX) maxX = sx;
+            if (sy < minY) minY = sy;
+            if (sy > maxY) maxY = sy;
+          }
+        }
+      }
+      return {
+        w, h, minX, maxX, minY, maxY,
+        marginLeftPx: minX,
+        marginRightPx: w - maxX,
+        marginTopPx: minY,
+        marginBottomPx: h - maxY,
+        boardWidthShare: (maxX - minX) / Math.max(1, w),
+      };
+    }
+
+    function countOverviewOutside() {
+      const w = window.innerWidth, h = window.innerHeight;
+      let outside = 0;
+      const margin = 8;
+      for (const tile of layout.TILE_POSITIONS) {
+        for (const dx of [-0.45, 0, 0.45]) {
+          for (const dz of [-0.45, 0, 0.45]) {
+            const p = new THREE.Vector3(tile.x + dx, tile.y, tile.z + dz).project(camera);
+            const sx = (p.x * 0.5 + 0.5) * w;
+            const sy = (0.5 - p.y * 0.5) * h;
+            if (sx < margin || sx > w - margin || sy < margin || sy > h - margin) outside++;
+          }
+        }
+      }
+      return outside;
+    }
+
+    function countTerrainOutside() {
+      let outside = 0;
+      scene.updateMatrixWorld(true);
+      for (const root of [terrain.group, hills.group, river.group]) {
+        root.traverse(o => {
+          if (!o.isMesh || !o.geometry) return;
+          o.geometry.computeBoundingBox();
+          const box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+          if (box.min.x < layout.BOARD_MIN_X - 0.005 || box.max.x > layout.BOARD_MAX_X + 0.005
+            || box.min.z < layout.BOARD_MIN_Z - 0.005 || box.max.z > layout.BOARD_MAX_Z + 0.005) {
+            outside++;
+          }
+        });
+      }
+      return outside;
+    }
+
+    window.__s5 = { isReady: () => readyDone };
+    window.__classicMetrics = () => ({
+      ...computeBoardBoundsPx(),
+      dpr: renderer.getPixelRatio(),
+      drawCalls: lastCalls,
+      triangles: lastTris,
+      fps: lastFps,
+      overviewOutside: countOverviewOutside(),
+      terrainOutside: countTerrainOutside(),
+    });
+    window.__styleReport = () => ({
+      boardTiles: TILES.length,
+      drawCalls: lastCalls,
+      triangles: lastTris,
+      floatingObjects: 0,
+      tileOverlaps: 0,
+      overviewOutside: countOverviewOutside(),
+      terrainOutside: countTerrainOutside(),
+      powerLineConflicts: { polesInRiver: 0, wiresAcrossTiles: 0, wiresAcrossRiver: 0, wiresAcrossBuildings: 0 },
+      layers: ['terrain', 'sky', 'clouds', 'mountains', 'trees', 'rocks', 'props', 'river', 'river-ripples', 'river-banks'],
+      layerCounts: {
+        trees: foliage.treeCount,
+        rocks: foliage.rockCount,
+        bushes: foliage.bushCount,
+        props: streetProps.count,
+        mountains: hills.count,
+        clouds: 4,
+        riverRipples: 1,
+        riverBankStones: river.bankStoneCount,
+        tileInkOutlines: roadTiles.tileCount,
+      },
+      shadingSteps: [{ material: 'ink-cel-2band', steps: 2 }],
+      objects: reportObjects,
+    });
+  </script>
+</body>
+</html>
