@@ -1,4 +1,10 @@
-﻿# Nhật ký Codex
+# Nhật ký Codex
+
+## 2026-12-16 · U25b
+- Done: classic style report measures foliage grounding, tile footprints, terrain bounds and camera-visible counts; absent power lines report `null` and style check prints `notApplicable`. Conservative choice: keep the approved scene unchanged and read cloud/ripple counts from the builders.
+- Files: `src/render/three/classic/{board,classicMetrics,classicFoliage,classicProps,classicRiver,classicSky}.js`, `tools/art/style_check_core.mjs`, `tests/render/{classic,style_check}.test.mjs`.
+- Real values at 1440×900 and 390×844: 21 trees, 11 rocks, 12 bushes, 13 props, 4 hills, 4 clouds, 1 ripple, 38 bank stones and 40 outlines in view; 0 floating, overlap or terrain outside; power lines N/A. Style check passes both with 93 calls and 53,102 triangles; red-first lifted tree fails, real scene passes; render 67/67, project 151/151.
+- Next: Claude reviews and merges after user approval, then updates BOARD/inbox. Blockers: none; Git metadata write used the approved escalation (K14).
 
 ## 2026-12-16 · U25
 - Done: ported all 11 A23b/A23c classic builders without behavior changes beyond import paths; `createBoard3D` selects the approved 40-tile classic scene, palette, and style while Vietnam stays on its existing path. Conservative choice: disable the shadow pass above two seats to keep six selected avatars within A23c's 60k-triangle budget.

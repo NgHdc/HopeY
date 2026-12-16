@@ -99,6 +99,7 @@ export function buildClassicFoliage(palette, layout, options = {}) {
 
   const n = treeSpots.length;
   const trunks = new THREE.InstancedMesh(trunkG, trunkM, n);
+  trunks.name = 'classic-tree-trunks';
   trunks.castShadow = true;
   trunks.receiveShadow = true;
   // Gộp cả 3 chùm tán mỗi cây vào đúng 1 InstancedMesh (n * 3) để giảm 6 draw call
@@ -148,6 +149,7 @@ export function buildClassicFoliage(palette, layout, options = {}) {
   if (canopies.instanceColor) canopies.instanceColor.needsUpdate = true;
 
   const rocks = new THREE.InstancedMesh(rockG, rockM, rockSpots.length);
+  rocks.name = 'classic-rocks';
   rocks.castShadow = false;
   rocks.receiveShadow = true;
   rockSpots.forEach(([x, z, s], i) => {
@@ -164,6 +166,7 @@ export function buildClassicFoliage(palette, layout, options = {}) {
   rocks.instanceMatrix.needsUpdate = true;
 
   const bushes = new THREE.InstancedMesh(bushG, bushM, bushSpots.length);
+  bushes.name = 'classic-bushes';
   bushes.castShadow = false;
   bushes.receiveShadow = true;
   bushSpots.forEach(([x, z, s], i) => {

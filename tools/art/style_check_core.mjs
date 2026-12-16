@@ -131,7 +131,10 @@ export function evaluateStyle(style, palette, pages) {
       if (data.has('floatingObjects')) measure('floatingObjects', report.floatingObjects, label);
       if (report.tileOverlaps !== undefined) measure('tileOverlaps', report.tileOverlaps, label);
       else if (report.layers?.includes('terrain')) measure('tileOverlaps', NaN, label);
-      if (report.powerLineConflicts !== undefined) {
+      if (report.powerLineConflicts === null) {
+        const item = data.get('powerLineConflicts');
+        item.notApplicable = (item.notApplicable || 0) + 1;
+      } else if (report.powerLineConflicts !== undefined) {
         const parts = ['polesInRiver', 'wiresAcrossTiles', 'wiresAcrossRiver', 'wiresAcrossBuildings'];
         const values = parts.map(key => report.powerLineConflicts?.[key]);
         measure('powerLineConflicts', values.every(Number.isInteger) ? values.reduce((a, b) => a + b, 0) : NaN, label);
@@ -238,6 +241,7 @@ export function evaluateStyle(style, palette, pages) {
   }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
   const checks = [...data].map(([name, item]) => ({ name, pass: item.pass,
-    worst: Number.isFinite(item.worst) ? Number(item.worst.toFixed(3)) : 0 }));
+    worst: item.notApplicable && item.worst === 0 ? null : Number.isFinite(item.worst) ? Number(item.worst.toFixed(3)) : 0,
+    ...(item.notApplicable ? { notApplicable: item.notApplicable } : {}) }));
   return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10), warnings: warnings.slice(0, 10) };
 }

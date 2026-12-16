@@ -288,6 +288,7 @@ export function buildClassicRiverAndBridge(palette, layout) {
     group,
     bridgeMesh,
     bankStoneCount: bankSpecs.length,
+    rippleCount: group.children.filter(child => child.name === 'classic-river-surface').length,
     skipInkMeshes: [bridgeGlowMesh, bridgeHaloMesh],
     reportColors: [A.bridgePier, A.bridgeDeck, A.wood, A.lampYellow, A.lampHalo, P.terrain.water, P.terrain.waterDeep, P.foliage.olive],
     tick(dt) {
