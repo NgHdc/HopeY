@@ -1,5 +1,12 @@
 ﻿# Nhật ký Codex
 
+## 2026-12-16 · U25
+- Done: ported all 11 A23b/A23c classic builders without behavior changes beyond import paths; `createBoard3D` selects the approved 40-tile classic scene, palette, and style while Vietnam stays on its existing path. Conservative choice: disable the shadow pass above two seats to keep six selected avatars within A23c's 60k-triangle budget.
+- Files: `src/render/board3d.js`, `src/render/three/classic/*`, `tests/render/classic.test.mjs`, `tools/art/capture_u25.mjs`, `tools/art/out/u25-classic-{1440,390}.png` (105/43 KB).
+- Checks: render 65/65, project 151/151; official classic `style_check` passes at 1440×900 and 390×844. Two seats: 53,102 triangles, 93 calls; six seats: 52,294 triangles, 95 calls. Headless Chrome/SwiftShader measured 3/5 FPS at 1440/390; these software-rendering values are not hardware FPS.
+- Next: Agy should switch `design/lab/board-classic.html` imports to `src/render/three/classic/` so lab and official renderer share one code path (K13). Lead should open `supports3d` for classic in `src/ui/**` and review gameplay there.
+- Blockers: none. Independent screenshot review found no tile clipping at 390; small icons and vertical blank space match the approved lab.
+
 ## 2026-12-10 · U18
 - Done: manifest driven Vietnam board, cached GLB bytes, instanced fences, four seat AnimationMixers with walk and emote, corrected mountain/wire/lot placement and seat colors.
 - Files: src/render/board3d.js, src/render/three/* (U18), tools/art/style_check_core.mjs, tests/render/*.test.mjs.

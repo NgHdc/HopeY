@@ -24,6 +24,7 @@ import { boardFrame, CAMERA_PITCH, CAMERA_YAWS } from './three/framing.js';
 import { countTileOverlaps, countPowerLineConflicts } from './three/footprints.js';
 import { sceneTiles, hiddenPositions } from './three/xomla.js';
 import { buildFog } from './three/fog.js';
+import { createClassicBoard3D } from './three/classic/board.js';
 
 export function detectWebGL() {
   try {
@@ -39,6 +40,7 @@ const ANGLES = CAMERA_YAWS;
 export function createBoard3D(canvas, options = {}) {
   if (!canvas) throw new TypeError('createBoard3D cần canvas');
   const map = MAPS[options.map] || MAPS.vietnam;
+  if (map.id === 'classic') return createClassicBoard3D(canvas, options, map);
   const crowdedRoster = Array.isArray(options.roster) && options.roster.length > 4;
   const renderer = options.rendererFactory
     ? options.rendererFactory(canvas)
