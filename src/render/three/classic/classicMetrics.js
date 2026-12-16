@@ -15,7 +15,7 @@ function eachInstance(mesh, visit) {
   }
 }
 
-export function countClassicFloating(foliage, layout) {
+export function countClassicFloating(foliage, layout, props, hills) {
   const details = [];
   for (const name of ['classic-tree-trunks', 'classic-rocks', 'classic-bushes']) {
     eachInstance(foliage?.group.getObjectByName(name), (box, index) => {
@@ -24,6 +24,17 @@ export function countClassicFloating(foliage, layout) {
       const gap = box.min.y - layout.terrainHeight(x, z);
       if (Math.abs(gap) > 0.025) details.push({ name, index, gap: +gap.toFixed(3) });
     });
+  }
+  for (const [name, layer, spots] of [
+    ['classic-lamp', props, (props?.lampSpecs || []).map(p => [p.x, p.z])],
+    ['classic-bench', props, (props?.benches || []).map(p => [p[0], p[1]])],
+    ['classic-hill', hills, (hills?.specs || []).map(p => [p.x, p.z])],
+  ]) {
+    if (!layer) continue;
+    layer.group.updateWorldMatrix(true, false);
+    const lift = layer.group.getWorldPosition(new THREE.Vector3()).y;
+    if (Math.abs(lift) > 0.025)
+      spots.forEach((_, index) => details.push({ name, index, gap: +lift.toFixed(3) }));
   }
   return { count: details.length, details };
 }
@@ -74,8 +85,9 @@ export function classicSceneMetrics({ layout, camera, terrain, river, foliage, h
     riverBankStones: instanceCount(bankStones),
     tileInkOutlines: layout.TILE_POSITIONS.filter(p => frustum.containsPoint(new THREE.Vector3(p.x, p.y, p.z))).length,
   };
-  return { floatingObjects: countClassicFloating(foliage, layout).count,
-    floatingDetails: countClassicFloating(foliage, layout).details,
+  const floating = countClassicFloating(foliage, layout, props, hills);
+  return { floatingObjects: floating.count,
+    floatingDetails: floating.details,
     tileOverlaps: countTileOverlaps(footprints), terrainOutside,
     powerLineConflicts: null, layerCountsInView: counts };
 }

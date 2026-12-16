@@ -77,3 +77,11 @@ test('classic in-view counts follow camera frustum', () => {
   assert.equal(wide, foliage.treeCount);
   assert.ok(narrow < wide, `${narrow} must be less than ${wide}`);
 });
+
+test('classic floating metric catches a lifted merged prop group', () => {
+  const layout = createClassicLayout();
+  const props = buildClassicStreetProps(palette, layout);
+  assert.equal(countClassicFloating(null, layout, props).count, 0);
+  props.group.position.y += 1;
+  assert.equal(countClassicFloating(null, layout, props).count, props.count);
+});
