@@ -140,5 +140,6 @@ export function buildClassicSky(palette) {
     mat.dispose();
   }
 
-  return { mesh, tick, dispose, reportColors: [P.sky.horizon, P.sky.mid, P.sky.top, P.sky.cloud, P.sky.cloudShadow] };
+  const cloudCount = (mat.fragmentShader.match(/float c\d+ = flatBrushCloud\(/g) || []).length;
+  return { mesh, tick, dispose, cloudCount, reportColors: [P.sky.horizon, P.sky.mid, P.sky.top, P.sky.cloud, P.sky.cloudShadow] };
 }

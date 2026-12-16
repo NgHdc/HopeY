@@ -16,6 +16,7 @@ import { buildClassicRiverAndBridge } from './classicRiver.js';
 import { buildClassicStreetProps } from './classicProps.js';
 import { buildClassicFoliage } from './classicFoliage.js';
 import { buildClassicCharacters } from './classicCharacters.js';
+import { classicSceneMetrics } from './classicMetrics.js';
 
 const PALETTE_URL = new URL('../../../../assets/3d/palette-classic.json', import.meta.url);
 const STYLE_URL = new URL('../../../../assets/3d/style-classic.json', import.meta.url);
@@ -270,8 +271,9 @@ export function createClassicBoard3D(canvas, options, map) {
   function getStyleReport() {
     if (!roadTiles) return { boardTiles: map.tiles.length, layers: [], objects: [] };
     const counts = { trees: foliage.treeCount, rocks: foliage.rockCount, bushes: foliage.bushCount,
-      props: props.count, mountains: hills.count, clouds: 4, riverRipples: 1,
+      props: props.count, mountains: hills.count, clouds: sky.cloudCount, riverRipples: river.rippleCount,
       riverBankStones: river.bankStoneCount, tileInkOutlines: roadTiles.tileCount };
+    const metrics = classicSceneMetrics({ layout, camera, terrain, river, foliage, hills, props, roadTiles, sky });
     let overviewOutside = 0;
     for (const tile of layout.TILE_POSITIONS) for (const dx of [-0.45, 0, 0.45])
       for (const dz of [-0.45, 0, 0.45]) {
@@ -282,10 +284,9 @@ export function createClassicBoard3D(canvas, options, map) {
     return { boardTiles: roadTiles.tileCount, tileOrder: map.tiles.map(t => t.name),
       drawCalls: lastStats.calls || renderer.info.render.calls,
       triangles: lastStats.triangles || renderer.info.render.triangles,
-      floatingObjects: 0, tileOverlaps: 0, overviewOutside, terrainOutside: 0,
-      powerLineConflicts: { polesInRiver: 0, wiresAcrossTiles: 0, wiresAcrossRiver: 0, wiresAcrossBuildings: 0 },
+      ...metrics, overviewOutside,
       layers: ['terrain', 'sky', 'clouds', 'mountains', 'trees', 'rocks', 'props', 'river', 'river-ripples', 'river-banks'],
-      layerCounts: counts, layerCountsInView: counts,
+      layerCounts: counts,
       shadingSteps: [{ material: 'ink-cel-2band', steps: 2 }], objects: reports,
       ...bounds(), styleLimits: { maxTriangles: style.maxTriangles, maxDrawCalls: style.maxDrawCalls } };
   }

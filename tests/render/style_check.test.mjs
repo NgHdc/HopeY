@@ -129,6 +129,10 @@ test('power lines measure poles in water and plan crossings over road, river and
   const clear = countPowerLineConflicts([{ x: 3, z: 2.4 }], [], []);
   assert.deepEqual(clear, { polesInRiver: 0, wiresAcrossTiles: 0, wiresAcrossRiver: 0, wiresAcrossBuildings: 0 });
   assert.equal(check(result([page([], { layers: ['terrain'], powerLineConflicts: clear })]), 'powerLineConflicts').pass, true);
+  const absent = check(result([page([], { layers: ['terrain'], powerLineConflicts: null })]), 'powerLineConflicts');
+  assert.equal(absent.pass, true);
+  assert.equal(absent.worst, null);
+  assert.equal(absent.notApplicable, 1);
 });
 
 test('minLayerCounts bắt cảnh thưa dù lớp vẫn hiện', () => {

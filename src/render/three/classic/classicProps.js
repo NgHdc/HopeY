@@ -157,6 +157,7 @@ export function buildClassicStreetProps(palette, layout) {
     group,
     count: lampSpecs.length + benches.length,
     lampSpecs,
+    benches,
     skipInkMeshes,
     reportColors: [P.deepShadow, P.ink, A.lampYellow, A.lampHalo, A.wood],
   };
