@@ -19,11 +19,12 @@ export function resolveGfx({ param = null, stored = null, webgl = true } = {}) {
 }
 
 /**
- * Ván này có lên sa bàn được không. 0.11.0: chỉ map Việt Nam, ván thường, tối đa 4 người.
- * Xóm lạ (ô xáo, sương), Phố Giấy và ván 5–6 người dùng bản Đơn giản.
+ * Ván này có lên sa bàn được không. 0.11.x: map Việt Nam và Phố Giấy (U25), ván thường, tối đa 4 người.
+ * Xóm lạ (ô xáo, sương) và ván 5–6 người dùng bản Đơn giản.
  */
+const MAPS_3D = new Set(['vietnam', 'classic']);
 export function supports3d(S, mapId) {
-  return Boolean(S) && mapId === 'vietnam' && !S.xl && !Array.isArray(S.layout) && S.players.length <= MAX_3D_SEATS;
+  return Boolean(S) && MAPS_3D.has(mapId) && !S.xl && !Array.isArray(S.layout) && S.players.length <= MAX_3D_SEATS;
 }
 
 /** Nhãn nút đổi chế độ (nút nói chế độ sẽ chuyển sang). */
