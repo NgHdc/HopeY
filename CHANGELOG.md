@@ -3,6 +3,24 @@
 Mọi thay đổi đáng kể được ghi ở đây. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 Quy trình phát hành và rollback: [`docs/RELEASE.md`](docs/RELEASE.md).
 
+## [0.11.1] — 2026-12-19 · Sa bàn Phố Giấy (thử nghiệm)
+
+Ghép vào game: Claude. Thiết kế bàn Phố Giấy: Agy (A23a–A23c). Sa bàn three.js: Codex (U22–U25b).
+
+### Thêm
+- **Đồ họa 3D (thử nghiệm) cho map Phố Giấy.** Đủ 40 ô thành một trang sổ ký họa phố phường bên sông: nhà, cầu, đèn đường, đồi và cây vẽ nét mực trên giấy ngà. Bật trong ngăn kéo "Đất · nhật ký · chat", nút **Đồ họa: 3D (thử nghiệm)**.
+
+### Sửa
+- Map Việt Nam 3D: khung hình trên điện thoại thấy trọn bàn cờ.
+
+### Giới hạn của bản thử nghiệm
+- 3D vẫn tắt sẵn, chỉ dùng cho ván thường tối đa 4 người. Xóm lạ và ván 5–6 người tự dùng đồ họa Đơn giản.
+- Bàn Phố Giấy 3D chưa có biểu cảm của quân. Trên điện thoại ô và quân còn nhỏ.
+- Chưa đo tốc độ trên điện thoại thật.
+
+### Không đổi
+- Luật chơi, chế độ online và ván đã lưu giữ nguyên, vẫn vào chung phòng được với bản 0.11.0.
+
 ## [0.11.0] — 2026-12-14 · Sa bàn (thử nghiệm)
 
 Ghép vào game: Claude (K7, K9). Sa bàn three.js: Codex (U17–U18b). Nhân vật, địa danh, công trình góc và bảng màu: Agy (A21–A22b).
