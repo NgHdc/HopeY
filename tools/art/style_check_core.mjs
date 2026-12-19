@@ -88,6 +88,9 @@ export function evaluateStyle(style, palette, pages) {
   if (style.maxShadingSteps !== undefined) specs.push(['shadingSteps', style.maxShadingSteps]);
   if (style.maxFloatingObjects !== undefined) specs.push(['floatingObjects', style.maxFloatingObjects]);
   specs.push(['tileOverlaps', 0]);
+  specs.push(['powerLineConflicts', 0]);
+  specs.push(['overviewOutside', 0]);
+  specs.push(['terrainOutside', 0]);
   if (style.minLayerCounts !== undefined) {
     if (!style.minLayerCounts || Array.isArray(style.minLayerCounts) || typeof style.minLayerCounts !== 'object' ||
         !Object.keys(style.minLayerCounts).length || Object.entries(style.minLayerCounts).some(([key, value]) =>
@@ -121,9 +124,21 @@ export function evaluateStyle(style, palette, pages) {
       measure('contract', 1, label);
     } else {
       measure('drawCalls', report.drawCalls, label);
+      if (report.boardTiles === 40) {
+        measure('overviewOutside', report.overviewOutside, label);
+        measure('terrainOutside', report.terrainOutside, label);
+      }
       if (data.has('floatingObjects')) measure('floatingObjects', report.floatingObjects, label);
       if (report.tileOverlaps !== undefined) measure('tileOverlaps', report.tileOverlaps, label);
       else if (report.layers?.includes('terrain')) measure('tileOverlaps', NaN, label);
+      if (report.powerLineConflicts === null) {
+        const item = data.get('powerLineConflicts');
+        item.notApplicable = (item.notApplicable || 0) + 1;
+      } else if (report.powerLineConflicts !== undefined) {
+        const parts = ['polesInRiver', 'wiresAcrossTiles', 'wiresAcrossRiver', 'wiresAcrossBuildings'];
+        const values = parts.map(key => report.powerLineConflicts?.[key]);
+        measure('powerLineConflicts', values.every(Number.isInteger) ? values.reduce((a, b) => a + b, 0) : NaN, label);
+      } else if (report.layers?.includes('terrain')) measure('powerLineConflicts', NaN, label);
       if (data.has('layers')) {
         if (!Array.isArray(style.requiredLayers) || style.requiredLayers.some(x => typeof x !== 'string') ||
             !Array.isArray(report.layers) || report.layers.some(x => typeof x !== 'string'))
@@ -226,6 +241,7 @@ export function evaluateStyle(style, palette, pages) {
   }
   for (const [name, item] of data) if (!item.pass && !failures.some(f => f.startsWith(`${name}:`))) failures.push(`${name}: thiếu giới hạn hợp lệ`);
   const checks = [...data].map(([name, item]) => ({ name, pass: item.pass,
-    worst: Number.isFinite(item.worst) ? Number(item.worst.toFixed(3)) : 0 }));
+    worst: item.notApplicable && item.worst === 0 ? null : Number.isFinite(item.worst) ? Number(item.worst.toFixed(3)) : 0,
+    ...(item.notApplicable ? { notApplicable: item.notApplicable } : {}) }));
   return { pass: checks.every(c => c.pass), checks, failures: failures.slice(0, 10), warnings: warnings.slice(0, 10) };
 }

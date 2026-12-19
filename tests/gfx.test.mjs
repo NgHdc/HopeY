@@ -7,12 +7,16 @@ test('resolveGfx: không WebGL thì luôn Đơn giản', () => {
   assert.equal(resolveGfx({ param: '3d', stored: '3d', webgl: false }), 'simple');
 });
 
-test('supports3d: chỉ map Việt Nam, ván thường, tối đa 4 người', () => {
+test('supports3d: map Việt Nam và Phố Giấy, ván thường, tối đa 4 người', () => {
   const S = n => ({ players: Array.from({ length: n }, () => ({})) });
   assert.equal(supports3d(S(2), 'vietnam'), true);
   assert.equal(supports3d(S(4), 'vietnam'), true);
   assert.equal(supports3d(S(5), 'vietnam'), false);
-  assert.equal(supports3d(S(2), 'classic'), false);
+  assert.equal(supports3d(S(2), 'classic'), true);
+  assert.equal(supports3d(S(4), 'classic'), true);
+  assert.equal(supports3d(S(5), 'classic'), false);
+  assert.equal(supports3d({ ...S(2), xl: {} }, 'classic'), false);
+  assert.equal(supports3d(S(2), 'unknown'), false);
   assert.equal(supports3d({ ...S(2), xl: {} }, 'vietnam'), false);
   assert.equal(supports3d({ ...S(2), layout: [] }, 'vietnam'), false);
   assert.equal(supports3d(null, 'vietnam'), false);

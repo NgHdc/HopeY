@@ -15,12 +15,24 @@ export function hasWebGL() {
   } catch { return false; }
 }
 
+/**
+ * Xóm lạ: thứ tự ô đã xáo, nhưng ô còn sương thì không đưa gì sang bộ vẽ (kể cả số quận),
+ * vì ván trên một máy giữ trạng thái đầy đủ. `fests`: chỉ ô hội làng đã mở, khóa là chỉ số ô gốc như S.xl.fests.
+ */
+function xomlaFor3d(S) {
+  const seen = S.xl.seen.map(Boolean), layout = S.layout.map((o, i) => (seen[i] ? o : -1));
+  const fests = Object.fromEntries(Object.entries(S.xl.fests || {}).filter(([o]) => layout.includes(+o)));
+  return { layout, seen, fests, xl: { fests } };
+}
+
 /** Trạng thái game → dữ liệu sa bàn cần. `pos`: vị trí đang hiển thị (lúc quân đang đi), null = theo S. */
 export function viewFor3d(S, pos = null) {
   return {
     map: S.map,
     owner: S.owner || {},
     houses: S.houses || {},
+    mort: S.mort || {},
+    ...(S.layout && S.xl ? xomlaFor3d(S) : {}),
     players: S.players.map((p, i) => (p.out ? null : { pos: pos?.[i] ?? p.pos, color: seatColorOf(i) })),
   };
 }

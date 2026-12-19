@@ -237,6 +237,10 @@ export function buildInkHousesLayer(padH = 0.06) {
       lotRoot.add(buildSpecialLotProp(tile, M));
     }
 
+    const shuffledSpecial = new THREE.Group();
+    shuffledSpecial.name = `ink-shuffled-special-${tile.index}`;
+    lotRoot.add(shuffledSpecial);
+
     // Cờ chủ sở hữu cắm góc lô
     const flagGroup = new THREE.Group();
     flagGroup.position.set(p.w * 0.5 - 0.10, 0, -p.d * 0.5 + 0.12);
@@ -261,6 +265,8 @@ export function buildInkHousesLayer(padH = 0.06) {
       housesGroup,
       flagGroup,
       clothMat,
+      shuffledSpecial,
+      shuffledKey: '',
       level: 0,
       ownerColor: null,
       popAnim: 1,
@@ -303,6 +309,32 @@ export function buildInkHousesLayer(padH = 0.06) {
     }
   }
 
+  function setMapTiles(mapTiles, hasLayout = false) {
+    for (let i = 0; i < records.length; i++) {
+      const rec = records[i];
+      const buildable = hasLayout ? mapTiles[i]?.type === 'prop' : EDGE_TILES[i].buildable;
+      if (rec.tile.buildable !== buildable) {
+        rec.tile = { ...rec.tile, buildable };
+        rebuildLot(rec, 0);
+      }
+      // Replace original-position props with the revealed tile's own prop.
+      if (!EDGE_TILES[i].buildable) rec.lotRoot.children[0].visible = !hasLayout;
+      const tile = mapTiles[i];
+      const key = hasLayout && (['station', 'tax', 'card'].includes(tile?.type) ||
+        (tile?.type === 'corner' && ['home', 'jail'].includes(tile.key)))
+        ? `${tile.type}:${tile.key || ''}` : '';
+      if (rec.shuffledKey !== key) {
+        for (const old of rec.shuffledSpecial.children) {
+          old.geometry?.dispose();
+          old.material?.dispose();
+        }
+        rec.shuffledSpecial.clear();
+        if (key) rec.shuffledSpecial.add(buildSpecialLotProp(tile, M));
+        rec.shuffledKey = key;
+      }
+    }
+  }
+
   function tick(dt) {
     for (const rec of records) {
       if (rec.popAnim < 1) {
@@ -322,5 +354,14 @@ export function buildInkHousesLayer(padH = 0.06) {
     clothGeom.dispose();
   }
 
-  return { group, ready, applyHouses, applyOwners, tick, dispose };
+  function setA24Active(active) {
+    for (const rec of records) {
+      if (!rec.tile.buildable) continue;
+      rec.lotRoot.visible = !active;
+      rec.housesGroup.visible = !active;
+      rec.flagGroup.visible = !active && Boolean(rec.ownerColor);
+    }
+  }
+
+  return { group, ready, setMapTiles, applyHouses, applyOwners, setA24Active, tick, dispose };
 }

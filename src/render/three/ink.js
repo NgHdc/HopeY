@@ -89,6 +89,7 @@ export const PALETTE_INK = {
 };
 
 export function inkTileColor(tile) {
+  if (tile.type === 'fog') return PALETTE_INK.terrain.stone;
   if (tile.type === 'prop') return PALETTE_INK.districts[tile.d] || PALETTE_INK.accent;
   if (tile.type === 'corner') return tile.key === 'jail' ? PALETTE_INK.special.jail : PALETTE_INK.special.home;
   return PALETTE_INK.special[tile.type] || PALETTE_INK.accent;

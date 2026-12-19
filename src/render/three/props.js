@@ -1,4 +1,4 @@
-// Vật đời thường Việt Nam dọc đường (cột điện có dây, quán nước vỉa hè, xe máy đỗ) + bụi cỏ chùm mép lô (S2 · Mục 6).
+// Vật đời thường Việt Nam dọc đường (quán nước vỉa hè, xe máy đỗ) + bụi cỏ chùm mép lô (S2 · Mục 6).
 // Toàn bộ vật tĩnh gộp bằng mergeGroupToCelMesh + bụi cỏ dùng 1 InstancedMesh -> chỉ tốn ~2 lần vẽ (< 300 calls).
 import * as THREE from '../../../vendor/three/three.module.js';
 import { EDGE_TILES, ROAD_Z, ROAD_WIDTH, lotPos, terrainHeight } from './scenicLayout.js';
@@ -22,47 +22,6 @@ function makeCyl(rt, rb, h, segs, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz
   m.position.set(x, y, z);
   m.rotation.set(rx, ry, rz);
   return m;
-}
-
-/** Dựng hàng cột điện bê tông + xà sứ + dây võng dọc mép trong đường. */
-function addUtilityPoles(root) {
-  const poleZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.18;
-  const poleXs = [-4.75, -1.95, 1.85, 4.75];
-  const poleH = 1.05;
-  const poleCol = '#9FA5A6';
-  const armCol = '#6E7478';
-  const wireCol = PALETTE_INK.ink;
-
-  const topAnchors = [];
-  for (const x of poleXs) {
-    const y0 = terrainHeight(x, poleZ);
-    // Thân cột bê tông
-    root.add(makeCyl(0.026, 0.038, poleH, 6, poleCol, x, y0 + poleH * 0.5, poleZ));
-    // Đế chân cột
-    root.add(makeBox(0.11, 0.06, 0.11, '#858B8C', x, y0 + 0.03, poleZ));
-    // Xà ngang trên đỉnh + 2 sứ cách điện
-    const topY = y0 + poleH - 0.08;
-    root.add(makeBox(0.04, 0.035, 0.34, armCol, x, topY, poleZ));
-    root.add(makeCyl(0.018, 0.022, 0.05, 5, '#E4DED0', x, topY + 0.035, poleZ - 0.12));
-    root.add(makeCyl(0.018, 0.022, 0.05, 5, '#E4DED0', x, topY + 0.035, poleZ + 0.12));
-    topAnchors.push({ x, y: topY + 0.05, z: poleZ });
-  }
-
-  // Nối dây điện võng giữa các cột (tây: 0-1, vượt sông: 1-2 cao hơn, đông: 2-3)
-  const pairs = [
-    [topAnchors[0], topAnchors[1], 0.14],
-    [topAnchors[2], topAnchors[3], 0.14],
-  ];
-  for (const [a, b, sag] of pairs) {
-    for (const dz of [-0.12, 0.12]) {
-      const p0 = new THREE.Vector3(a.x, a.y, a.z + dz);
-      const p2 = new THREE.Vector3(b.x, b.y, b.z + dz);
-      const mid = new THREE.Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - sag, (a.z + b.z) * 0.5 + dz);
-      const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
-      const wireGeom = new THREE.TubeGeometry(curve, 12, 0.0085, 4, false);
-      root.add(new THREE.Mesh(wireGeom, new THREE.MeshBasicMaterial({ color: wireCol })));
-    }
-  }
 }
 
 /** Quán nước vỉa hè (ô dù, bàn thấp, ấm trà, 2 ghế nhựa con). */
@@ -230,16 +189,20 @@ export function buildInkStreetProps() {
   const staticRoot = new THREE.Group();
   const sidewalkZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.42;
 
-  // 1. Hàng cột điện có dây võng dọc vỉa hè
-  addUtilityPoles(staticRoot);
+  // 1. Không đặt dây điện qua sông, ô đất hay mái nhà.
+  const powerLines = { poles: [], wires: [] };
 
   // 2. Hai quán nước vỉa hè (bên đông & bên tây sông)
   addTeaStall(staticRoot, 3.25, sidewalkZ - 0.08, '#AE5242', 0.12);
   addTeaStall(staticRoot, -3.55, sidewalkZ - 0.10, '#4E7A9C', -0.15);
+  addTeaStall(staticRoot, -3.8, -4.1, '#AE5242', 0.2);
+  addTeaStall(staticRoot, 3.8, -4.1, '#4E7A9C', -0.2);
 
   // 3. Hai xe máy đỗ sát lề đường
   addMotorbike(staticRoot, 4.10, sidewalkZ + 0.16, '#566B84', -0.22);
   addMotorbike(staticRoot, -2.55, sidewalkZ + 0.16, '#AE5242', 0.18);
+  addMotorbike(staticRoot, -3.8, -2.9, '#566B84', 0.15);
+  addMotorbike(staticRoot, 3.8, -2.9, '#AE5242', -0.15);
 
   const mergedProps = mergeGroupToCelMesh(staticRoot, { threshold: 0.14, shadowStrength: 0.64 });
   mergedProps.name = 'ink-street-props-merged';
@@ -249,13 +212,13 @@ export function buildInkStreetProps() {
   const tufts = buildLotGrassTufts();
   group.add(tufts.inst);
   group.userData.layerCounts = { props: 8, grassTufts: tufts.inst.count };
+  group.userData.powerLines = powerLines;
   const sidewalkAnchors = [3.25, -3.55, 4.10, -2.55].map((x, i) => {
     const z = sidewalkZ + (i < 2 ? (i === 0 ? -0.08 : -0.10) : 0.16);
     return { x, z, bottom: terrainHeight(x, z) };
   });
-  const poleZ = ROAD_Z - ROAD_WIDTH * 0.5 - 0.18;
-  group.userData.groundAnchors = sidewalkAnchors.concat([-4.75, -1.95, 1.85, 4.75].map(x =>
-    ({ x, z: poleZ, bottom: terrainHeight(x, poleZ) })));
+  group.userData.groundAnchors = sidewalkAnchors.concat([[-3.8, -4.1], [3.8, -4.1], [-3.8, -2.9], [3.8, -2.9]].map(([x, z]) =>
+    ({ x, z, bottom: terrainHeight(x, z) })));
 
   return {
     group,

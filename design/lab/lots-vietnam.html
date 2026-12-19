@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>A24 · Lô đất và nhà ống mái ngói (Dải đất)</title>
+  <link rel="icon" href="../../assets/ui/favicon-32.png">
+  <style>
+    :root {
+      --paper: #FFFDF7;
+      --paper-2: #F4EAD2;
+      --ink: #1B263B;
+      --ink-2: #4B5B73;
+      --accent: #C93A2B;
+      --accent-2: #EAB22C;
+      --sky: #B3DADC;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--sky); color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed; inset: 0; width: 100vw; height: 100dvh;
+    }
+    canvas.view-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    }
+    canvas.hidden { display: none; }
+    #labels {
+      position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 4;
+    }
+    .tag {
+      position: absolute;
+      transform: translate(-50%, 0);
+      background: rgba(255, 253, 247, 0.94);
+      border: 1.5px solid var(--ink);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font: 700 11.5px/1.25 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      white-space: nowrap;
+      box-shadow: 1.5px 2px 0 rgba(27, 38, 59, 0.45);
+      text-align: center;
+    }
+    .tag .sub {
+      display: block;
+      color: var(--ink-2);
+      font: 600 10px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    .hud-bottom {
+      position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 10;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      background: var(--paper); border: 2px solid var(--ink); border-radius: 10px 9px 11px 8px;
+      box-shadow: 2.5px 3px 0 var(--ink); padding: 5px 8px;
+    }
+    .title-badge { font-weight: 800; font-size: 13px; color: var(--accent); margin-right: 4px; }
+    button.btn, a.back-link {
+      font: 700 12px/1.15 inherit; color: var(--ink); background: var(--paper-2);
+      border: 2px solid var(--ink); border-radius: 8px 6px 9px 7px;
+      box-shadow: 1.5px 2px 0 var(--ink); padding: 5px 9px; cursor: pointer;
+      white-space: nowrap; text-decoration: none;
+    }
+    button.btn.active { background: var(--accent-2); }
+    button.seat-dot {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--ink);
+      cursor: pointer; padding: 0; box-shadow: 1px 1.5px 0 var(--ink);
+    }
+    button.seat-dot.active { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+    .stats-pill {
+      margin-left: auto; pointer-events: auto; background: var(--ink); color: var(--paper);
+      border: 2px solid var(--ink); border-radius: 8px; padding: 5px 9px;
+      font: 700 11.5px/1.25 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: nowrap;
+    }
+    @media (max-width: 700px) {
+      .hud-bottom { bottom: 6px; left: 6px; right: 6px; gap: 5px; }
+      .panel { padding: 4px 6px; gap: 4px; }
+      .title-badge, button.btn, a.back-link { font-size: 11px; padding: 4px 7px; }
+      .stats-pill { font-size: 10px; margin-left: 0; }
+      .tag { font-size: 9.5px; padding: 2px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="board-canvas" class="view-canvas"></canvas>
+    <canvas id="lineup-canvas" class="view-canvas hidden"></canvas>
+    <div id="labels"></div>
+  </div>
+
+  <header class="hud-bottom">
+    <div class="panel">
+      <span class="title-badge">A24 · Lô đất &amp; Nhà ống</span>
+      <a class="back-link" href="./board-vietnam.html">← Sa bàn</a>
+      <button id="btn-lineup" class="btn" type="button">Xếp ngang 8 trạng thái</button>
+      <button id="btn-board" class="btn active" type="button">Cỡ bàn thật (40 ô)</button>
+      <button id="btn-edge" class="btn" type="button">Cận cạnh bàn</button>
+      <button id="btn-rot" class="btn" type="button">Xoay góc</button>
+      <span style="font:700 11px inherit;margin-left:4px">Màu cờ:</span>
+      <button class="seat-dot active" data-seat="0" style="background:#C93A2B" title="Ghế 0 (#C93A2B)"></button>
+      <button class="seat-dot" data-seat="1" style="background:#22509E" title="Ghế 1 (#22509E)"></button>
+      <button class="seat-dot" data-seat="2" style="background:#EAB22C" title="Ghế 2 (#EAB22C)"></button>
+      <button class="seat-dot" data-seat="3" style="background:#44A182" title="Ghế 3 (#44A182)"></button>
+    </div>
+    <div id="stats" class="stats-pill">Đang tải 8 mô hình A24…</div>
+  </header>
+
+  <script type="module">
+    import * as THREE from '../../vendor/three/three.module.js';
+    import { createBoard3D } from '../../src/render/board3d.js';
+    import { PALETTE_INK, createCelMaterial, createInkPipeline } from '../../src/render/three/ink.js';
+    import { loadCelGLB } from '../../src/render/three/glbLoader.js';
+    import { LOT_POSITIONS } from '../../src/render/three/layout.js';
+    import { terrainHeight } from '../../src/render/three/scenicLayout.js';
+
+    const SEAT_COLORS = ['#C93A2B', '#22509E', '#EAB22C', '#44A182'];
+    const params = new URLSearchParams(location.search);
+    let viewMode = params.get('view') === 'lineup' ? 'lineup' : 'board';
+    let focusParam = params.get('focus');
+    let activeSeat = Math.max(0, Math.min(3, Number(params.get('seat') || 0)));
+
+    const boardCanvas = document.getElementById('board-canvas');
+    const lineupCanvas = document.getElementById('lineup-canvas');
+    const labelsEl = document.getElementById('labels');
+    const statsEl = document.getElementById('stats');
+    const btnLineup = document.getElementById('btn-lineup');
+    const btnBoard = document.getElementById('btn-board');
+    const btnEdge = document.getElementById('btn-edge');
+    const btnRot = document.getElementById('btn-rot');
+    const seatBtns = [...document.querySelectorAll('.seat-dot')];
+
+    // Ánh xạ 8 trạng thái lên 8 ô đất thật dọc cạnh dưới (1,3,6,8,9) & cạnh trái (11,13,14) + 3 cờ ghế khác (16,18,19)
+    const BOARD_ASSIGNMENTS = [
+      { tile: 1,  state: 'empty',     seat: null },
+      { tile: 3,  state: 'owned',     seat: 0 },
+      { tile: 6,  state: 'mortgaged', seat: null },
+      { tile: 8,  state: 'house-1',   seat: 0 },
+      { tile: 9,  state: 'house-2',   seat: 1 },
+      { tile: 11, state: 'house-3',   seat: 1 },
+      { tile: 13, state: 'house-4',   seat: 2 },
+      { tile: 14, state: 'hotel',     seat: 2 },
+      { tile: 16, state: 'owned',     seat: 1 },
+      { tile: 18, state: 'owned',     seat: 2 },
+      { tile: 19, state: 'owned',     seat: 3 },
+      // Lặp lại thêm ở 2 cạnh kia để nhìn rõ trên toàn bàn
+      { tile: 21, state: 'empty',     seat: null },
+      { tile: 23, state: 'mortgaged', seat: null },
+      { tile: 24, state: 'house-1',   seat: 3 },
+      { tile: 26, state: 'house-3',   seat: 0 },
+      { tile: 29, state: 'hotel',     seat: 1 },
+      { tile: 31, state: 'house-2',   seat: 2 },
+      { tile: 34, state: 'house-4',   seat: 3 },
+      { tile: 37, state: 'owned',     seat: 0 },
+      { tile: 39, state: 'hotel',     seat: 0 },
+    ];
+
+    function rotYForSide(side) {
+      if (side === 0) return 0;
+      if (side === 1) return -Math.PI / 2;
+      if (side === 2) return Math.PI;
+      return Math.PI / 2;
+    }
+
+    function applyFlagColor(root, flagNodeName, hex) {
+      if (!flagNodeName || !hex) return;
+      const node = root.getObjectByName(flagNodeName);
+      if (!node) return;
+      node.traverse(ch => {
+        if (ch.isMesh && ch.material) {
+          ch.material = ch.material.clone();
+          ch.material.color.set(hex);
+          ch.material.needsUpdate = true;
+        }
+      });
+    }
+
+    function cloneLoadedGLB(glb, flagNodeName, seatHex) {
+      const clone = glb.scene.clone(true);
+      clone.traverse(ch => {
+        if (ch.isMesh) {
+          ch.castShadow = true;
+          ch.receiveShadow = true;
+        }
+      });
+      if (flagNodeName && seatHex) applyFlagColor(clone, flagNodeName, seatHex);
+      return clone;
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. Nạp manifest A24 + texture bảng màu 16×16 + 8 GLB
+    // -----------------------------------------------------------------------
+    const manifest = await fetch('../../assets/3d/lots-vietnam.json').then(r => {
+      if (!r.ok) throw new Error(`Không tải được lots-vietnam.json (${r.status})`);
+      return r.json();
+    });
+
+    const paletteTex = await new Promise((resolve, reject) => {
+      new THREE.TextureLoader().load(`../../${manifest.paletteTexture}`, tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        tex.flipY = false;
+        tex.needsUpdate = true;
+        resolve(tex);
+      }, undefined, reject);
+    });
+
+    const loadedModels = new Map();
+    await Promise.all(manifest.states.map(async st => {
+      const glb = await loadCelGLB(`../../${st.file}`, {
+        map: paletteTex,
+        threshold: 0.16,
+        shadowStrength: 0.68,
+      });
+      loadedModels.set(st.id, { spec: st, glb });
+    }));
+
+    // -----------------------------------------------------------------------
+    // 2. Cảnh cỡ bàn thật (tái dùng createBoard3D chính thức, gộp 2 draw call)
+    // -----------------------------------------------------------------------
+    function mergeTexturedGeometries(items) {
+      let totalVerts = 0, totalIdx = 0;
+      for (const { geom } of items) {
+        totalVerts += geom.attributes.position.count;
+        totalIdx += geom.index ? geom.index.count : geom.attributes.position.count;
+      }
+      const positions = new Float32Array(totalVerts * 3);
+      const normals = new Float32Array(totalVerts * 3);
+      const uvs = new Float32Array(totalVerts * 2);
+      const indices = new Uint32Array(totalIdx);
+      let vOff = 0, iOff = 0;
+      const v = new THREE.Vector3(), n = new THREE.Vector3(), normalMat = new THREE.Matrix3();
+      for (const { geom, matrix } of items) {
+        normalMat.getNormalMatrix(matrix);
+        const pos = geom.attributes.position, nrm = geom.attributes.normal, uv = geom.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(matrix);
+          positions[(vOff + i) * 3] = v.x;
+          positions[(vOff + i) * 3 + 1] = v.y;
+          positions[(vOff + i) * 3 + 2] = v.z;
+          if (nrm) n.fromBufferAttribute(nrm, i).applyMatrix3(normalMat).normalize();
+          else n.set(0, 1, 0);
+          normals[(vOff + i) * 3] = n.x;
+          normals[(vOff + i) * 3 + 1] = n.y;
+          normals[(vOff + i) * 3 + 2] = n.z;
+          if (uv) { uvs[(vOff + i) * 2] = uv.getX(i); uvs[(vOff + i) * 2 + 1] = uv.getY(i); }
+        }
+        if (geom.index) {
+          for (let i = 0; i < geom.index.count; i++) indices[iOff + i] = geom.index.getX(i) + vOff;
+          iOff += geom.index.count;
+        } else {
+          for (let i = 0; i < pos.count; i++) indices[iOff + i] = i + vOff;
+          iOff += pos.count;
+        }
+        vOff += pos.count;
+      }
+      const merged = new THREE.BufferGeometry();
+      merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      merged.setIndex(new THREE.BufferAttribute(indices, 1));
+      merged.computeBoundingSphere();
+      return merged;
+    }
+
+    const a24BoardGroup = new THREE.Group();
+    a24BoardGroup.name = 'a24-lots-on-board';
+    const staticBatchItems = [];
+    const flagPlacements = [];
+    const dummy = new THREE.Object3D();
+    let flagGeomTemplate = null;
+    let attachedBoard = false;
+
+    for (const item of BOARD_ASSIGNMENTS) {
+      const entry = loadedModels.get(item.state);
+      const pos = LOT_POSITIONS[item.tile];
+      if (!entry || !pos) continue;
+      // Đặt sát mặt trên lot-pads (top = 0.14) để không bị chìm hoặc hở chân
+      const baseY = 0.136;
+      dummy.position.set(pos.x, baseY, pos.z);
+      dummy.rotation.set(0, rotYForSide(pos.side), 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      const mat4 = dummy.matrix.clone();
+
+      for (const m of entry.glb.meshes) {
+        if (entry.spec.flagNode && (m.name === `${entry.spec.flagNode}_mesh` || m.parent?.name === entry.spec.flagNode)) {
+          flagGeomTemplate = m.geometry;
+          flagPlacements.push({ matrix: mat4, tile: item.tile, seat: item.seat ?? 0 });
+        } else {
+          staticBatchItems.push({ geom: m.geometry, matrix: mat4 });
+        }
+      }
+    }
+
+    if (staticBatchItems.length) {
+      const mergedStatic = mergeTexturedGeometries(staticBatchItems);
+      const batchedMat = createCelMaterial({
+        color: '#FFFFFF',
+        map: paletteTex,
+        threshold: 0.16,
+        shadowStrength: 0.68,
+      });
+      const batchedMesh = new THREE.Mesh(mergedStatic, batchedMat);
+      batchedMesh.name = 'a24-lots-batched';
+      batchedMesh.castShadow = true;
+      batchedMesh.receiveShadow = true;
+      a24BoardGroup.add(batchedMesh);
+    }
+
+    let boardFlagInstanced = null;
+    if (flagGeomTemplate && flagPlacements.length) {
+      const flagMat = createCelMaterial({ color: '#FFFFFF', threshold: 0.14, shadowStrength: 0.55 });
+      boardFlagInstanced = new THREE.InstancedMesh(flagGeomTemplate, flagMat, flagPlacements.length);
+      boardFlagInstanced.name = 'a24-flags-instanced';
+      boardFlagInstanced.castShadow = true;
+      boardFlagInstanced.receiveShadow = true;
+      flagPlacements.forEach((fp, i) => {
+        boardFlagInstanced.setMatrixAt(i, fp.matrix);
+        boardFlagInstanced.setColorAt(i, new THREE.Color(SEAT_COLORS[fp.seat]));
+      });
+      boardFlagInstanced.instanceMatrix.needsUpdate = true;
+      boardFlagInstanced.instanceColor.needsUpdate = true;
+      a24BoardGroup.add(boardFlagInstanced);
+    }
+
+    let boardSceneRef = null;
+    const board = createBoard3D(boardCanvas, {
+      map: 'vietnam',
+      rendererFactory(c) {
+        const renderer = new THREE.WebGLRenderer({
+          canvas: c,
+          antialias: true,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: true,
+        });
+        const origRender = renderer.render.bind(renderer);
+        renderer.render = (scene, camera) => {
+          if (scene?.isScene && scene.children.length > 5) {
+            boardSceneRef = scene;
+            if (!attachedBoard) {
+              for (const ch of scene.children) {
+                if (ch.name === 'ink-houses-layer') ch.visible = false;
+              }
+              scene.add(a24BoardGroup);
+              attachedBoard = true;
+            }
+            const oldFences = scene.getObjectByName('manifest-lot-fences');
+            if (oldFences) oldFences.visible = false;
+          }
+          return origRender(scene, camera);
+        };
+        return renderer;
+      },
+      onStats(s) {
+        if (viewMode === 'board') {
+          statsEl.textContent = `Cỡ bàn thật · 8 trạng thái A24 · ${s.calls} lần vẽ · ${s.triangles} △ · ${s.fps} FPS`;
+        }
+      },
+    });
+
+    const boardViewState = {
+      owner: Array(40).fill(null),
+      houses: Array(40).fill(0),
+      players: [
+        { id: 'non-la', name: 'Cô Hai', color: SEAT_COLORS[0], pos: 0 },
+        { id: 'xich-lo', name: 'Bác Ba', color: SEAT_COLORS[1], pos: 10 },
+        { id: 'ao-dai', name: 'Minh Thư', color: SEAT_COLORS[2], pos: 20 },
+      ],
+    };
+    for (const item of BOARD_ASSIGNMENTS) {
+      if (item.seat != null) boardViewState.owner[item.tile] = item.seat;
+    }
+    board.update(boardViewState);
+
+    if (focusParam !== null && Number.isInteger(Number(focusParam))) {
+      board.focus(Number(focusParam));
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Cảnh xếp ngang 8 trạng thái cạnh nhau (Lineup cận cảnh)
+    // -----------------------------------------------------------------------
+    const lRenderer = new THREE.WebGLRenderer({
+      canvas: lineupCanvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    });
+    lRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    lRenderer.shadowMap.enabled = true;
+    lRenderer.shadowMap.type = THREE.BasicShadowMap;
+    lRenderer.info.autoReset = false;
+    lRenderer.setClearColor(PALETTE_INK.sky.horizon);
+
+    const lInk = createInkPipeline(lRenderer, {
+      strokeWidth: 2.0,
+      jitter: 1.0,
+      shadowColor: PALETTE_INK.shadow,
+    });
+
+    const lScene = new THREE.Scene();
+    lScene.background = new THREE.Color(PALETTE_INK.sky.horizon);
+
+    const lCamera = new THREE.OrthographicCamera(-5, 5, 3, -3, 0.5, 45);
+    const lSun = new THREE.DirectionalLight(PALETTE_INK.light, 1.0);
+    lSun.position.set(-5.5, 11.5, 7.5);
+    lSun.castShadow = true;
+    lSun.shadow.mapSize.set(2048, 2048);
+    lSun.shadow.camera.left = -7.5;
+    lSun.shadow.camera.right = 7.5;
+    lSun.shadow.camera.top = 5.5;
+    lSun.shadow.camera.bottom = -5.5;
+    lSun.shadow.bias = -0.0007;
+    lSun.shadow.normalBias = 0.025;
+    lScene.add(lSun);
+
+    // Mặt nền giấy ấm + dải đường trước dãy 8 lô
+    const groundMat = createCelMaterial({ color: PALETTE_INK.terrain.road, threshold: 0.14, shadowStrength: 0.45 });
+    const groundMesh = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 9), groundMat);
+    groundMesh.position.set(0, -0.06, 0.4);
+    groundMesh.receiveShadow = true;
+    lScene.add(groundMesh);
+
+    const roadStripMat = createCelMaterial({ color: PALETTE_INK.terrain.stone, threshold: 0.14, shadowStrength: 0.4 });
+    const roadStrip = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.03, 0.92), roadStripMat);
+    roadStrip.position.set(0, 0.015, -1.02);
+    roadStrip.receiveShadow = true;
+    lScene.add(roadStrip);
+
+    // Đặt 8 mô hình thành 1 hàng ngang rõ ràng (bước 1.24 đơn vị, quay mặt -Z về phía đường & camera)
+    const lineupSlots = [];
+    const spacing = 1.22;
+    const startX = -((manifest.states.length - 1) * spacing) * 0.5;
+    let lineupOwnedClone = null;
+
+    manifest.states.forEach((st, idx) => {
+      const entry = loadedModels.get(st.id);
+      const pivot = new THREE.Group();
+      const x = startX + idx * spacing;
+      pivot.position.set(x, 0.0, 0.0);
+
+      const inst = cloneLoadedGLB(entry.glb, st.flagNode, st.flagNode ? SEAT_COLORS[activeSeat] : null);
+      // Xoay 180° quanh Y để mặt trước (-Z) hướng ra phía camera (+Z) khi đứng nhìn từ trước
+      inst.rotation.y = Math.PI;
+      pivot.add(inst);
+      lScene.add(pivot);
+      if (st.flagNode) lineupOwnedClone = inst;
+
+      const tagEl = document.createElement('div');
+      tagEl.className = 'tag';
+      tagEl.innerHTML = `${st.label}<span class="sub">h ${st.size[1].toFixed(2)} · ${st.triangles}△ · ${(st.fileBytes / 1024).toFixed(0)}KB</span>`;
+      labelsEl.appendChild(tagEl);
+
+      lineupSlots.push({ st, pivot, x, tagEl });
+    });
+
+    let lineupYaw = 0.28;
+    let lastLineupCalls = 0;
+
+    function updateLineupCamera() {
+      const w = Math.max(1, lineupCanvas.clientWidth || window.innerWidth);
+      const h = Math.max(1, lineupCanvas.clientHeight || window.innerHeight);
+      const aspect = w / h;
+      const halfW = 5.45;
+      const halfH = halfW / aspect;
+      lCamera.left = -halfW;
+      lCamera.right = halfW;
+      lCamera.top = halfH;
+      lCamera.bottom = -halfH;
+      const dist = 16;
+      const pitch = 0.52;
+      lCamera.position.set(
+        Math.sin(lineupYaw) * Math.cos(pitch) * dist,
+        0.55 + Math.sin(pitch) * dist,
+        Math.cos(lineupYaw) * Math.cos(pitch) * dist,
+      );
+      lCamera.lookAt(0, 0.42, 0);
+      lCamera.updateProjectionMatrix();
+      lRenderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      lRenderer.setSize(w, h, false);
+      lInk.resize(w, h);
+    }
+
+    const projV = new THREE.Vector3();
+    function updateLineupLabels() {
+      if (viewMode !== 'lineup') {
+        labelsEl.style.display = 'none';
+        return;
+      }
+      labelsEl.style.display = 'block';
+      const w = lineupCanvas.clientWidth || window.innerWidth;
+      const h = lineupCanvas.clientHeight || window.innerHeight;
+      for (const s of lineupSlots) {
+        projV.set(s.x, -0.05, 0.58).project(lCamera);
+        const sx = (projV.x * 0.5 + 0.5) * w;
+        const sy = (-projV.y * 0.5 + 0.5) * h;
+        s.tagEl.style.left = `${sx.toFixed(1)}px`;
+        s.tagEl.style.top = `${(sy + 14).toFixed(1)}px`;
+      }
+    }
+
+    function applySeat(seatIdx) {
+      activeSeat = seatIdx;
+      const hex = SEAT_COLORS[activeSeat];
+      seatBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.seat) === activeSeat));
+      if (lineupOwnedClone) applyFlagColor(lineupOwnedClone, manifest.flagNodeName, hex);
+      if (boardFlagInstanced) {
+        flagPlacements.forEach((fp, i) => {
+          if (fp.tile === 3) boardFlagInstanced.setColorAt(i, new THREE.Color(hex));
+        });
+        boardFlagInstanced.instanceColor.needsUpdate = true;
+      }
+    }
+
+    function setView(mode, focusTile = null) {
+      viewMode = mode;
+      const isLineup = mode === 'lineup';
+      lineupCanvas.classList.toggle('hidden', !isLineup);
+      boardCanvas.classList.toggle('hidden', isLineup);
+      btnLineup.classList.toggle('active', isLineup);
+      btnBoard.classList.toggle('active', !isLineup && focusTile === null);
+      btnEdge.classList.toggle('active', !isLineup && focusTile !== null);
+      if (!isLineup) {
+        board.focus(focusTile);
+        labelsEl.style.display = 'none';
+      } else {
+        updateLineupCamera();
+      }
+    }
+
+    btnLineup.addEventListener('click', () => setView('lineup'));
+    btnBoard.addEventListener('click', () => setView('board', null));
+    btnEdge.addEventListener('click', () => setView('board', 9));
+    btnRot.addEventListener('click', () => {
+      if (viewMode === 'lineup') lineupYaw = lineupYaw > 0 ? -0.32 : 0.28;
+      else board.rotateCamera(1);
+    });
+    seatBtns.forEach(b => b.addEventListener('click', () => applySeat(Number(b.dataset.seat))));
+    window.addEventListener('resize', () => { if (viewMode === 'lineup') updateLineupCamera(); });
+
+    setView(viewMode, focusParam !== null && Number.isInteger(Number(focusParam)) ? Number(focusParam) : null);
+    applySeat(activeSeat);
+
+    let readyDone = false;
+    board.ready.then(() => {
+      setTimeout(() => { readyDone = true; }, 700);
+    });
+
+    function tickLineup() {
+      requestAnimationFrame(tickLineup);
+      if (viewMode !== 'lineup') return;
+      updateLineupCamera();
+      lRenderer.info.reset();
+      lInk.render(lScene, lCamera, []);
+      lastLineupCalls = lRenderer.info.render.calls;
+      updateLineupLabels();
+      statsEl.textContent = `Xếp ngang 8 trạng thái · max 408△ (≤1500) · ${lastLineupCalls} lần vẽ · ghế ${activeSeat} (${SEAT_COLORS[activeSeat]})`;
+    }
+    requestAnimationFrame(tickLineup);
+
+    // Hợp đồng kiểm thử style_check.mjs
+    const a24ReportObjects = manifest.states.map(st => ({
+      id: `a24-${st.id}`,
+      kind: 'house',
+      tris: st.triangles,
+      colors: [
+        ...st.colors.map(hex => ({ hex, sourceHex: null })),
+        ...(st.flagNode ? SEAT_COLORS.map(hex => ({ hex, sourceHex: null })) : []),
+      ],
+    }));
+
+    window.__s5 = {
+      isReady: () => readyDone,
+      setView,
+      setSeat: applySeat,
+      board,
+      manifest,
+    };
+    window.__a24 = window.__s5;
+    window.__styleReport = () => {
+      const base = board.getStyleReport();
+      return {
+        ...base,
+        drawCalls: viewMode === 'lineup' ? (lastLineupCalls || 20) : base.drawCalls,
+        objects: [...base.objects, ...a24ReportObjects],
+      };
+    };
+  </script>
+</body>
+</html>

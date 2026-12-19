@@ -15,6 +15,10 @@
     "#EAB22C",
     "#44A182"
   ],
+  "seatColorsExtra": [
+    "#A87AE8",
+    "#702848"
+  ],
   "terrain": {
     "grassLight": "#78B856",
     "grassMid": "#5B9E44",

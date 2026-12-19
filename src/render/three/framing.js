@@ -8,6 +8,8 @@ export const CAMERA_YAWS = [0.14, 0.64, 1.14, 1.64].map(n => n * Math.PI);
 export function boardFrame(index, width, height, yaw = CAMERA_YAWS[0], pitch = CAMERA_PITCH) {
   const aspect = Math.max(0.1, width / height);
   const focused = Number.isInteger(index) && index >= 0 && index < 40;
+  // A portrait canvas is the board overview; focusing one tile must not crop the other sides.
+  if (focused && aspect < 0.75) return boardFrame(null, width, height, yaw, pitch);
   let points;
   if (focused) {
     const side = Math.floor(index / 10);

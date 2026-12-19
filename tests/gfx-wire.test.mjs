@@ -29,6 +29,19 @@ test('viewFor3d: vị trí đang hiển thị (lúc đi) thắng vị trí trong
   assert.equal(viewFor3d(S, null).players[0].pos, 9);
 });
 
+test('viewFor3d Xóm lạ: ô còn sương không lộ gì, hội làng chưa mở không có trong dữ liệu', () => {
+  const S = createGame(['A', 'B'], { map: 'vietnam', xomla: true });
+  const fest = +Object.keys(S.xl.fests)[0], at = S.layout.indexOf(fest);
+  const v = viewFor3d(S);
+  S.xl.seen.forEach((seen, i) => assert.equal(v.layout[i], seen ? S.layout[i] : -1));
+  assert.equal(S.xl.seen[at], false);
+  assert.equal(fest in v.fests, false);
+  S.xl.seen[at] = true;
+  assert.equal(viewFor3d(S).fests[fest], S.xl.fests[fest]);
+  assert.equal(viewFor3d(S).layout[at], fest);
+  assert.equal(viewFor3d(createGame(['A', 'B'], { map: 'vietnam' })).layout, undefined);
+});
+
 test('focusFor3d: điện thoại bám ô, màn rộng chỉ lại gần khi game cần', () => {
   assert.equal(focusFor3d({ narrow: true, turnTile: 7 }), 7);
   assert.equal(focusFor3d({ narrow: true, turnTile: 7, viewTile: 12 }), 12);

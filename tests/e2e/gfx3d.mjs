@@ -79,10 +79,14 @@ const botPlay = n => `(async () => {
 })()`;
 
 try {
-  for (const [mode, w, h] of [['3d', 1440, 900], ['3d', 390, 844], ['simple', 1440, 900]]) {
-    const tag = `${mode}-${w}`;
-    const P = await openPage(`${BASE}?local=2&dev&gfx=${mode}`, w, h);
+  // K15: map × chế độ × khung hình. Map chọn qua localStorage như người chơi thật.
+  for (const [mode, w, h, map] of [['3d', 1440, 900, 'vietnam'], ['3d', 390, 844, 'vietnam'], ['simple', 1440, 900, 'vietnam'],
+    ['3d', 1440, 900, 'classic'], ['3d', 390, 844, 'classic']]) {
+    const tag = `${map}-${mode}-${w}`;
+    const P = await openPage(`${BASE}?dev`, w, h);
+    await P.ev(`localStorage.setItem('phogiay-map', JSON.stringify('${map}')); sessionStorage.clear(); location.href = '${BASE}?local=2&dev&gfx=${mode}'; true`); await sleep(1500);
     check(await until(() => P.ev(`__phogiay.app.screen === 'game'`), 8000), `${tag}: vào bàn cờ`);
+    check(await until(() => P.ev(`document.querySelector('.game.go')?.dataset.map === '${map}'`), 8000), `${tag}: đúng map`);
     if (mode === '3d') {
       check(await until(() => P.ev(`!!document.querySelector('.go-stage #board3d')`), 20000), `${tag}: canvas sa bàn nằm trong .go-stage`);
       check(await until(() => P.ev(`(window.__styleReport?.().drawCalls || 0) > 0`), 20000), `${tag}: sa bàn đang vẽ (drawCalls > 0)`);
@@ -93,7 +97,7 @@ try {
     }
     const res = await P.ev(botPlay(ACTIONS));
     // headless vẽ WebGL bằng CPU (SwiftShader, 2–4 hình/s): 3D chỉ đòi bot đi được vài bước
-    check(res.k >= (mode === '3d' ? 3 : 10), `${tag}: 2 bot chơi ${res.k} hành động trong ${res.sec}s, ${res.fps} hình/s${res.done ? ', ván xong' : ''} (phase ${res.phase}, animating ${res.animating})`);
+    check(res.k >= (mode === '3d' ? 3 : Math.min(10, ACTIONS)), `${tag}: 2 bot chơi ${res.k} hành động trong ${res.sec}s, ${res.fps} hình/s${res.done ? ', ván xong' : ''} (phase ${res.phase}, animating ${res.animating})`);
     if (mode === '3d') check(await P.ev(`!!document.querySelector('.go-stage #board3d')`), `${tag}: canvas còn sau nhiều lần vẽ lại`);
     await P.shot(`gfx-${tag}.png`);
     check(P.errs.length === 0, `${tag}: 0 lỗi console${P.errs.length ? ' — ' + P.errs.slice(0, 3).join(' | ').slice(0, 400) : ''}`);
@@ -103,13 +107,13 @@ try {
   // ván không lên được sa bàn (supports3d) hoặc chưa bật 3D: phải dùng bản Đơn giản, không tải three.js
   for (const [name, q, store] of [
     ['mặc định (chưa chọn)', 'local=2&dev'], ['Xóm lạ', 'local=2&dev&xomla&gfx=3d'], ['5 người', 'local=5&dev&gfx=3d'],
-    ['Phố Giấy', 'local=2&dev&gfx=3d', 'classic'],
+    ['Phố Giấy 5 người', 'local=5&dev&gfx=3d', 'classic'], ['Phố Giấy Xóm lạ', 'local=2&dev&xomla&gfx=3d', 'classic'],
   ]) {
     const P = await openPage(BASE + '?' + (store ? 'dev' : q));
     if (store) { await P.ev(`localStorage.setItem('phogiay-map', JSON.stringify('${store}')); sessionStorage.clear(); location.href = '${BASE}?${q}'; true`); await sleep(1500); }
     check(await until(() => P.ev(`__phogiay.app.screen === 'game' && !!document.querySelector('.go-stage')`), 8000), `${name}: vào bàn cờ`);
     await sleep(1500);
-    if (store) check(await P.ev(`document.querySelector('.game.go').dataset.map === '${store}'`), `${name}: đúng map`);
+    if (store && !/xomla/.test(q)) check(await P.ev(`document.querySelector('.game.go').dataset.map === '${store}'`), `${name}: đúng map`);
     check(await P.ev(`!document.querySelector('#board3d') && !document.body.classList.contains('gfx-3d') && !performance.getEntriesByType('resource').some(e => /three/.test(e.name))`), `${name}: bản Đơn giản, không tải three.js`);
     check(P.errs.length === 0, `${name}: 0 lỗi console ${P.errs.slice(0, 2).join(' | ').slice(0, 300)}`);
     await P.close();

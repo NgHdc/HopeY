@@ -316,11 +316,22 @@ export function buildVietnamManifestLayer(manifestUrl = 'assets/3d/board-vietnam
 
   const reportObjects = [];
   const footprints = [];
+  const waterways = [];
+  const powerLines = { poles: [], wires: [] };
   let landmarkFlagMesh = null;
   let landmarkDefs = [];
 
   const ready = (async () => {
     const manifest = await loadManifest(resolveAssetUrl(manifestUrl));
+    waterways.push(...(manifest.terrain?.rivers || []).filter(r => Array.isArray(r.points)));
+    for (const line of manifest.roadside?.powerPoles || []) {
+      const points = line.points || [];
+      powerLines.poles.push(...points.map(([x, z]) => ({ x, z, radius: 0.05 })));
+      for (let i = 1; i < points.length; i++) powerLines.wires.push([
+        { x: points[i - 1][0], z: points[i - 1][1] },
+        { x: points[i][0], z: points[i][1] },
+      ]);
+    }
 
     // 1. Nạp bảng màu 16×16 dùng chung cho 4 công trình góc
     const paletteTex = await new Promise((resolve, reject) => {
@@ -480,6 +491,8 @@ export function buildVietnamManifestLayer(manifestUrl = 'assets/3d/board-vietnam
     updateOwners,
     getReportObjects: () => reportObjects,
     getFootprints: () => footprints,
+    getWaterways: () => waterways,
+    getPowerLines: () => powerLines,
   };
 }
 
